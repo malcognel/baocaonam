@@ -305,6 +305,7 @@
           }
         } else save(v);
         await S.refresh(true);
+        S.render(); // đăng nhập xong thì vẽ lại trang đang mở (kể cả khi dữ liệu không đổi)
       } finally { btn.disabled = false; }
     }
     return h('div', { class: 'card', style: { maxWidth: '460px', margin: '12vh auto 0' } },

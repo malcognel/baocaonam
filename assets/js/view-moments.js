@@ -47,6 +47,15 @@
     return { rows, days: rows.length, r, n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
   }
 
+  /* mã đăng nhập không còn hiệu lực: xóa mã cũ và hiện ô nhập mã 6 số ngay trong trang (dùng lại màn đăng nhập chung) */
+  function askLogin(S, root) {
+    const n = Object.assign(D.getSettings(), { cloudKey: '', cloudRole: null });
+    D.setSettings(n); S.settings = n; S.role = null;
+    S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy nhập lại mã 6 số trong Google Authenticator.';
+    S.mom = null;
+    root.replaceChildren(SD.views.gate(S));
+  }
+
   /* một lần tải duy nhất cho mọi lần vẽ lại trang; quá 40 giây thì báo lỗi thay vì chờ mãi */
   let inflight = null;
   function load(S) {
@@ -95,7 +104,7 @@
               h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, '›'))
             : h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
               h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
-          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { S.refresh(true); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, '↻ Tải lại')),
+          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, '↻ Tải lại')),
         h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu = tiền hàng trừ giảm giá, chưa gồm VAT.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
 
       if (mode === 'day') { drawDay(j, dayKeys); return; }
@@ -190,7 +199,7 @@
     else {
       root.append(V.banner('info', 'Đang tải dữ liệu moments…'));
       load(S).then(draw).catch((e) => {
-        if (/Sai mã/.test(e.message)) { S.refresh(true); return; } // phiên hết hiệu lực: về màn đăng nhập như các trang khác
+        if (/Sai mã/.test(e.message)) { askLogin(S, root); return; }
         root.replaceChildren(V.banner('warn', 'Không tải được dữ liệu moments: ' + e.message + '. Hãy chắc chắn Apps Script đã triển khai phiên bản mới.')); });
     }
     return root;
