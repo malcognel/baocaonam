@@ -204,7 +204,7 @@
     const mbar = h('div', { class: 'mbar' },
       h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, '☰'),
       h('div', { class: 'ttl' }, route.label),
-      h('button', { class: 'btn orb', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, '🔍'),
+      h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, '🔍 ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
     appEl.append(mbar, scrim, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, content)));

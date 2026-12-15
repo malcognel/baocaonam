@@ -271,7 +271,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:15px}
 @media(max-width:1100px){
   .app{display:block;padding:10px}
   .mbar{display:flex;position:sticky;top:6px;z-index:30;align-items:center;gap:10px;padding:7px 10px;margin-bottom:10px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:24px;box-shadow:var(--gshadow)}
-  .mbar .ttl{flex:1;font-weight:750;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .ttl{flex:0 1 auto;max-width:42%;font-weight:750;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);height:100%;max-height:none;z-index:60;border-radius:0 26px 26px 0;transform:translateX(-106%);transition:transform .25s ease;background:var(--glass2);box-shadow:0 0 60px rgba(30,20,80,.35)}
   .app.nav-open .side{transform:none}
   .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,40,.42);z-index:55;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -316,7 +316,14 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:15px}
 
 /* tìm nhanh sản phẩm */
 .pstate{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.srchbtn{min-width:230px;justify-content:flex-start;color:var(--ink3);font-weight:500}
+.srchbtn{flex:0 1 230px;min-width:120px;justify-content:flex-start;color:var(--ink3);font-weight:500;white-space:nowrap;overflow:hidden}
+.srchbtn kbd{flex:none}
+.topbar .pill{white-space:nowrap}
+.topbar .btn.dt:last-child{flex:none}
+.msrch{flex:1 1 90px;min-width:0;max-width:240px;justify-content:flex-start;color:var(--ink3);font-weight:500;white-space:nowrap;overflow:hidden;border-radius:var(--pill)}
+.msrch span{overflow:hidden;text-overflow:ellipsis}
+.mbar .orb{flex:none}
+@media(max-width:1250px){.srchbtn kbd{display:none}.srchbtn{flex-basis:170px}}
 .srchbtn kbd{margin-left:auto;font:inherit;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--ink3)}
 .smask{position:fixed;inset:0;z-index:80;background:rgba(20,18,40,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-start;padding:9vh 14px 14px}
 .sbox{width:min(680px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:26px;box-shadow:var(--gshadow),0 20px 70px rgba(30,20,80,.35);overflow:hidden}
