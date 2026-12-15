@@ -154,6 +154,35 @@
     U.modal('Xem chung: ' + q + (only ? ' (' + only.size + ' đã chọn)' : ''), body, { width: '1180px' });
   }
 
+  /* bảng tick chọn mã cha trước khi xem chung (dùng cho trang tồn kho); items = các mã cha đang hiện theo bộ lọc */
+  function pickKeyword(S, q, items) {
+    if (!items || !items.length) return;
+    const sel = new Set(items.map((p) => p.code));
+    const info = h('b', null);
+    const allBtn = h('button', { class: 'btn' });
+    const go = h('button', { class: 'btn pri' }, '📊 Xem chung');
+    const boxes = [];
+    const up = () => {
+      info.textContent = `${U.int(sel.size)}/${U.int(items.length)} mã cha đã chọn`;
+      allBtn.textContent = sel.size === items.length ? 'Bỏ chọn hết' : 'Chọn tất cả';
+      go.disabled = !sel.size;
+    };
+    allBtn.onclick = () => { if (sel.size === items.length) sel.clear(); else items.forEach((p) => sel.add(p.code)); boxes.forEach((c) => { c.checked = sel.has(c.dataset.code); }); up(); };
+    const rows = items.map((p) => {
+      const cb = h('input', { type: 'checkbox', class: 'sck', 'data-code': p.code, checked: true, onchange: (e) => { if (e.target.checked) sel.add(p.code); else sel.delete(p.code); up(); } });
+      boxes.push(cb);
+      return h('label', { class: 'pkrow' }, cb,
+        h('div', { class: 'pkt' }, h('div', { class: 'a' }, p.code + ' · ' + p.name), h('div', { class: 'b' }, p.group || '(không nhóm)')));
+    });
+    const body = h('div', null,
+      h('div', { class: 'pkbar' }, info, allBtn, go),
+      h('div', { class: 'hint', style: { margin: '0 0 8px' } }, 'Tick chọn các sản phẩm muốn gộp doanh thu, xu hướng, tồn kho, đề xuất nhập.'),
+      h('div', { class: 'pklist' }, rows));
+    const m = U.modal('Chọn sản phẩm để xem chung: ' + q, body, { width: '720px' });
+    go.onclick = () => { if (!sel.size) return; m.close(); openKeyword(S, q, new Set(sel)); };
+    up();
+  }
+
   function open(S) {
     if (!S.M || !S.M.months.length) return;
     if (document.querySelector('.smask')) return;
@@ -226,5 +255,5 @@
     }
   });
 
-  SD.search = { open, codes, openKeyword };
+  SD.search = { open, codes, openKeyword, pickKeyword };
 })();

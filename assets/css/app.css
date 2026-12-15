@@ -354,3 +354,13 @@ table.t.kid tfoot td{position:static;background:transparent;backdrop-filter:none
 .sbox .sit.kw .sk{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .sbox .sit.kw .sk .a{flex:1 1 100%}
 .sbox .sit.kw .sk .b{flex:1 1 200px;white-space:normal}
+.pkbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+.pkbar b{flex:1 1 140px}
+.pklist{max-height:56vh;overflow:auto;border:1px solid var(--line2);border-radius:12px}
+.pkrow{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line2);cursor:pointer}
+.pkrow:last-child{border-bottom:0}
+.pkrow:hover{background:var(--glass3)}
+.pkrow .sck{width:20px;height:20px;margin:0;flex:none;accent-color:var(--brand);cursor:pointer}
+.pkt{min-width:0;flex:1}
+.pkt .a{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.pkt .b{font-size:12px;color:var(--ink3)}

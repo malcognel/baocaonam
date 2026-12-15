@@ -81,7 +81,7 @@
         h('div', { class: 'sfsum' },
           h('span', null, h('b', null, U.int(L.length)), ` / ${U.int(all.length)} mã cha`, isFiltered() ? ` · ${U.short(sum(L, (p) => p.value))} / ${U.short(K.value)} giá trị tồn` : ''),
           F.ch !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán tính riêng kênh ${V.CH_NAME[Math.log2(F.ch)]}; tồn kho là tồn chung.`) : null,
-          F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.openKeyword(S, F.q) }, '📊 Xem chung ' + U.int(L.length) + ' mã') : null,
+          F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, F.q, L) }, '📊 Xem chung ' + U.int(L.length) + ' mã') : null,
           isFiltered() ? h('button', { class: 'btn', onclick: () => { F = F0(); draw(); } }, '✕ Bỏ lọc') : null)));
 
       if (!L.length) {

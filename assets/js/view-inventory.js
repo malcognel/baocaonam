@@ -164,7 +164,7 @@ const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần 
           h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Đề xuất nhập ≥ (triệu đ)'), h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: fMinVal, onchange: (e) => { fMinVal = e.target.value.trim(); draw(); } }))),
         h('div', { class: 'sfsum' },
           h('span', null, h('b', null, U.int(need.length)), fq ? ' mã cha khớp "' + fq + '" (tìm trong cả mã đủ hàng và tồn dư)' : ' mã cha cần nhập' + (isFilt() ? ' sau khi lọc' : '')),
-          fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.openKeyword(S, fq) }, '📊 Xem chung ' + U.int(need.length) + ' mã') : null,
+          fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, '📊 Xem chung ' + U.int(need.length) + ' mã') : null,
           isFilt() ? h('button', { class: 'btn', onclick: () => { fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; draw(); } }, '✕ Bỏ lọc') : null)));
       if (hadQ) requestAnimationFrame(() => { const el = document.getElementById('inv-q'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } } });
 

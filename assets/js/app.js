@@ -8,7 +8,7 @@
   const S = (SD.state = {
     sales: null, inv: null, M: null, R: null, settings: SD.data.getSettings(), from: { sales: 'web', inv: 'web' },
     role: SD.data.getSettings().cloudRole, loading: false, gateMsg: null,
-    flt: { preset: 'ytd', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
+    flt: { preset: 'last', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
     route: 'overview',
   });
 
