@@ -11,12 +11,12 @@
 
   /* một ngày: gộp mọi chi nhánh. Doanh thu = Amount − giảm giá của hóa đơn (cách tính của báo cáo ngày). */
   function dayOf(d) {
-    let n = 0, amt = 0, disc = 0, q = 0;
+    let n = 0, amt = 0, disc = 0, tot = 0, q = 0;
     for (const b of Object.values(d.b || {})) {
-      n += b.n; amt += b.amt; disc += b.disc;
+      n += b.n; amt += b.amt; disc += b.disc; tot += b.tot || 0;
       for (const it of Object.values(b.it || {})) q += it[1];
     }
-    return { n, r: amt - disc, q };
+    return { n, r: tot, x: amt - disc, q }; // r = doanh thu gồm VAT (khớp CukCuk), x = chưa VAT (tiền hàng trừ giảm giá)
   }
   const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const shift = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -44,7 +44,7 @@
       }
     });
     const r = sum((x) => x.r), n = sum((x) => x.n);
-    return { rows, days: rows.length, r, n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
+    return { rows, days: rows.length, r, x: sum((x) => x.x), n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
   }
 
   /* mã đăng nhập không còn hiệu lực: xóa mã cũ và hiện ô nhập mã 6 số ngay trong trang (dùng lại màn đăng nhập chung) */
@@ -97,15 +97,17 @@
           h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Xem theo'),
             h('select', { class: 'sel', onchange: (e) => { mode = e.target.value; draw(); } }, [['month', 'Tháng'], ['day', 'Ngày']].map(([v, l]) => h('option', { value: v, selected: mode === v }, l)))),
           mode === 'day'
-            ? h('div', { class: 'sf', style: { display: 'flex', gap: '6px', alignItems: 'flex-end' } },
+            ? [
               h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Ngày'),
                 h('input', { class: 'sel', type: 'date', min: dayKeys[0], max: dayKeys[dayKeys.length - 1], value: selD, onchange: (e) => { if (e.target.value) { selD = e.target.value; draw(); } } })),
-              h('button', { class: 'btn', title: 'Ngày trước', onclick: () => { const p = dayKeys.filter((k) => k < selD).pop(); if (p) { selD = p; draw(); } } }, '‹'),
-              h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, '›'))
+              h('div', { class: 'sf' }, h('span', { class: 'lbl' }, 'Chuyển ngày'),
+                h('div', { class: 'dnav' },
+                  h('button', { class: 'btn', title: 'Ngày trước', onclick: () => { const p = dayKeys.filter((k) => k < selD).pop(); if (p) { selD = p; draw(); } } }, '‹ Trước'),
+                  h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, 'Sau ›')))]
             : h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
               h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
           h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, U.ico('refresh'), ' Tải lại')),
-        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu = tiền hàng trừ giảm giá, chưa gồm VAT.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
+        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
 
       if (mode === 'day') { drawDay(j, dayKeys); return; }
 
@@ -113,7 +115,8 @@
 
       const dTot = !partial && P ? C.pct(A.r, P.r) : undefined;
       root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
-        V.kpi({ hero: true, title: 'Doanh thu', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dTot, cmpText: dTot !== undefined ? cmp : '', spark: U.spark(A.rows.map((x) => x.r), { color: '#fff' }) }),
+        V.kpi({ hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dTot, cmpText: dTot !== undefined ? cmp : '', spark: U.spark(A.rows.map((x) => x.r), { color: '#fff' }) }),
+        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: !partial && P ? C.pct(A.x, P.x) : undefined, cmpText: !partial && P ? cmp : '' }),
         V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }),
         V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: P && !partial ? C.pct(A.n, P.n) : undefined, cmpText: P && !partial ? cmp : '' }),
         V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp }),
@@ -140,7 +143,7 @@
             { k: 'code', label: 'Mã', get: (o) => o.code },
             { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
             { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
-            { k: 'r', label: 'Doanh thu', num: true, get: (o) => o.r, fmt: U.short },
+            { k: 'r', label: 'Doanh thu (chưa VAT)', num: true, get: (o) => o.r, fmt: U.short },
             { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
           ],
           footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.short(rs.reduce((a, o) => a + o.r, 0)), ''],
@@ -150,11 +153,12 @@
           cols: [
             { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
             { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int },
-            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.short },
+            { k: 'r', label: 'Gồm VAT', num: true, get: (x) => x.r, fmt: U.short },
+            { k: 'x', label: 'Chưa VAT', num: true, get: (x) => x.x, fmt: U.short },
             { k: 'b', label: 'TB/hóa đơn', num: true, get: (x) => (x.n ? x.r / x.n : 0), fmt: (v) => U.vnd(v) },
             { k: 'q', label: 'SL món', num: true, get: (x) => x.q, fmt: U.int },
           ],
-          footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.short(rs.reduce((a, x) => a + x.r, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
+          footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.short(rs.reduce((a, x) => a + x.r, 0)), U.short(rs.reduce((a, x) => a + x.x, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
         }).el)));
     };
     /* chế độ xem một ngày: so với hôm trước và cùng thứ tuần trước */
@@ -162,15 +166,16 @@
       const A = agg(j, [selD]);
       const pd = shift(selD, -1), wk = shift(selD, -7);
       const P = j.days[pd] ? agg(j, [pd]) : null, W = j.days[wk] ? agg(j, [wk]) : null;
-      const d1 = (a, b) => (b && b.n ? C.pct(a, b) : undefined);
+      const d1 = (a, b, k) => (b && b.n ? C.pct(a, b[k]) : undefined);
       if (selD === localToday()) root.append(V.banner('info', 'Hôm nay chưa kết thúc: số liệu mới đến lúc đồng bộ gần nhất, sẽ tăng thêm.'));
       if (!A.n) root.append(V.banner('warn', 'Ngày này chưa có hóa đơn (nghỉ bán hoặc chưa kéo dữ liệu).'));
       root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
-        V.kpi({ hero: true, title: `Doanh thu ${wdOf(selD)} ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P), cmpText: 'vs hôm trước' }),
-        V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${wdOf(wk)} ${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: d1(A.r, W), cmpText: 'hôm nay so với đó' }),
-        V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: d1(A.n, P), cmpText: 'vs hôm trước' }),
+        V.kpi({ hero: true, title: `Doanh thu gồm VAT ${wdOf(selD)} ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${wdOf(wk)} ${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: d1(A.r, W, 'r'), cmpText: 'hôm nay so với đó' }),
+        V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: d1(A.n, P, 'n'), cmpText: 'vs hôm trước' }),
         V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước' }),
-        V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: d1(A.q, P), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: d1(A.q, P, 'q'), cmpText: 'vs hôm trước' }),
         V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length) })));
 
       const win = []; for (let i = 13; i >= 0; i--) win.push(shift(selD, -i));
@@ -188,7 +193,7 @@
           { k: 'code', label: 'Mã', get: (o) => o.code },
           { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
           { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
-          { k: 'r', label: 'Doanh thu', num: true, get: (o) => o.r, fmt: U.short },
+          { k: 'r', label: 'Doanh thu (chưa VAT)', num: true, get: (o) => o.r, fmt: U.short },
           { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
         ],
         footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.short(rs.reduce((a, o) => a + o.r, 0)), ''],

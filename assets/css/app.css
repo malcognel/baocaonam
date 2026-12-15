@@ -374,3 +374,6 @@ table.t.kid tfoot td{position:static;background:transparent;backdrop-filter:none
 .ico svg{width:100%;height:100%}
 .btn .ico,.pill .ico{margin-right:2px}
 .orb .ico{width:1.2em;height:1.2em;margin:0}
+.dnav{display:flex;gap:8px}
+.dnav .btn{flex:1;justify-content:center}
+.sf input[type=date]{max-width:100%;box-sizing:border-box}
