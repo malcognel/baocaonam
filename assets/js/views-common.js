@@ -6,6 +6,8 @@
   const C = SD.calc;
   SD.views = SD.views || {};
   const V = (SD.vc = {});
+  /* nhãn cột "bán tháng này": MM/YY của tháng mới nhất có dữ liệu (vd 12/26) */
+  V.m1 = () => { const m = SD.state && SD.state.M && SD.state.M.lastMonth; return m ? m.slice(5, 7) + '/' + m.slice(2, 4) : 'Tháng này'; };
 
   const CH_COL = ['#6f7cff', '#ffb26b', '#ec5fb4'];
   const CH_NAME = SD.parse.CHANNELS.map((c) => c.name);
@@ -42,7 +44,7 @@
     return out;
   };
 
-  /** Số lượng bán 1 / 3 / 6 tháng gần nhất của mã cha (tổng và từng mã hàng), theo kênh cm */
+  /** Số lượng bán tháng mới nhất / 3 / 6 tháng gần nhất của mã cha (tổng và từng mã hàng), theo kênh cm */
   V.recent = (M, code, cm) => {
     const q = (F) => (cm === C.ALL_CH ? F.q : (cm & 1 ? F.c[0] : 0) + (cm & 2 ? F.c[2] : 0) + (cm & 4 ? F.c[4] : 0));
     const wins = [1, 3, 6].map((n) => ({ n, days: Math.max(1, M.months.slice(-n).reduce((a, m) => a + M.info[m].days, 0)) }));
@@ -85,7 +87,7 @@
     })));
     return mp;
   };
-  V.recentCols = (M, rec) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần nhất'], ['s3', '3T', 1, 'Số cái bán trong 3 tháng gần nhất'], ['s6', '6T', 2, 'Số cái bán trong 6 tháng gần nhất']]
+  V.recentCols = (M, rec) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhất (tháng này, có thể chưa đủ ngày)'], ['s3', '3T', 1, 'Số cái bán trong 3 tháng gần nhất'], ['s6', '6T', 2, 'Số cái bán trong 6 tháng gần nhất']]
     .map(([k, label, i, title]) => ({ k, label, title, num: true, get: (r) => (rec.get(r.key) || [0, 0, 0])[i], fmt: U.int }))
     .concat([{ k: 'tr', label: 'Xu hướng', title: 'Tốc độ bán/ngày của tháng gần nhất so với trung bình 6 tháng', get: (r) => { const t = V.trendOf(M, rec.get(r.key) || [0, 0, 0]); return t ? t.x : null; }, fmt: (v, r) => { const t = V.trendOf(M, rec.get(r.key) || [0, 0, 0]); return t ? h('span', { class: 'tr ' + t.c, title: t.tip || 'Mới bán gần đây', style: { fontSize: '12px' } }, t.t) : ''; } }]);
 
@@ -122,7 +124,7 @@
         V.kpi({ title: 'Số lượng bán', value: U.int(per.q), delta: cmpT ? C.pct(per.q, cmpT.q) : undefined }),
         V.kpi({ title: 'Giá bán bình quân', value: U.vnd(per.q ? per.r / per.q : 0), unit: 'đ' }),
         rp ? V.kpi({ title: 'Tồn hiện tại', value: U.int(rp.stock), sub: rp.v > 0 ? `đủ ~${rp.cover === Infinity ? '∞' : Math.round(rp.cover)} ngày bán` : 'không có tốc độ bán', unit: 'cái' }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
-        V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: rc.tot.map(U.int).join(' · '), unit: rtr ? rtr.t : '', sub: (rtr ? rtr.tip + '. ' : '') + 'Số cái bán 1 / 3 / 6 tháng gần nhất; tháng mới nhất chưa đủ ngày.' }),
+        V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: rc.tot.map(U.int).join(' · '), unit: rtr ? rtr.t : '', sub: (rtr ? rtr.tip + '. ' : '') + 'Số cái bán tháng mới nhất / 3 / 6 tháng gần nhất; tháng mới nhất chưa đủ ngày.' }),
         rp ? V.kpi({ title: 'Đề xuất nhập', value: U.int(rp.sug), unit: 'cái', sub: SD.calc.STATUS[rp.status].label }) : null),
       h('div', { class: 'grid g21' },
         V.card('Doanh thu theo tháng', 'Toàn bộ lịch sử (đường: số lượng)', U.chart({
@@ -144,7 +146,7 @@
           { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
           { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
           { k: 'chg', label: 'Δ DT', num: true, title: 'So với ' + S.cmpLabel(), get: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null), fmt: (v) => (v === null ? '' : U.delta(v)), val: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null) },
-          { k: 's1', label: 'Bán 1T', num: true, title: 'Số cái bán trong 1 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0])[0], fmt: U.int },
+          { k: 's1', label: V.m1(), num: true, title: 'Số cái bán trong tháng mới nhất (tháng này, có thể chưa đủ ngày)', get: (r) => (rc.bySku[r.key] || [0])[0], fmt: U.int },
           { k: 's3', label: '3T', num: true, title: 'Số cái bán trong 3 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0, 0])[1], fmt: U.int },
           { k: 's6', label: '6T', num: true, title: 'Số cái bán trong 6 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0, 0, 0])[2], fmt: U.int },
           { k: 'stock', label: 'Tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },

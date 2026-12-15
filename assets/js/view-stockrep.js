@@ -171,7 +171,7 @@
       }).el));
 
       /* danh sách mã cha đầy đủ theo bộ lọc */
-      const sc = ['Bán 1T', '3T', '6T'].map((label, i) => ({ k: 's' + i, label, num: true, title: 'Số cái bán trong ' + [1, 3, 6][i] + ' tháng gần nhất', get: (p) => p.s[i], fmt: U.int }));
+      const sc = [V.m1(), '3T', '6T'].map((label, i) => ({ k: 's' + i, label, num: true, title: i === 0 ? 'Số cái bán trong tháng mới nhất (tháng này, có thể chưa đủ ngày)' : 'Số cái bán trong ' + [1, 3, 6][i] + ' tháng gần nhất', get: (p) => p.s[i], fmt: U.int }));
       root.append(h('div', { style: { marginTop: '14px' } }, V.card(`Danh sách mã cha (${U.int(L.length)})`, 'Theo bộ lọc phía trên. Bấm dòng để xem lịch sử bán, bấm "CSV" để xuất.', U.dataTable({
         rows: L, sort: { k: 'value', dir: 'desc' }, pageSize: 25, csv: 'ton-kho-ma-cha-' + K.asOf, onRow: (p) => V.openProduct(S, p.code),
         cols: [

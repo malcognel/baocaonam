@@ -139,7 +139,7 @@
         const ks = C.groupBy(M, Object.assign({}, f, { parent: r.key }), (F) => F.sku).sort((a, b) => b.r - a.r);
         const kp = base ? new Map(C.groupBy(M, Object.assign({}, cf, { parent: r.key }), (F) => F.sku).map((x) => [x.key, x])) : null;
         return h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
-          h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Doanh thu', 'SL', 'Bán 1T', '3T', '6T', base ? 'Δ DT' : null, R ? 'Tồn' : null, R ? 'Ngày tồn' : null, R ? 'Cảnh báo' : null].filter(Boolean).map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
+          h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Doanh thu', 'SL', V.m1(), '3T', '6T', base ? 'Δ DT' : null, R ? 'Tồn' : null, R ? 'Ngày tồn' : null, R ? 'Cảnh báo' : null].filter(Boolean).map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
           h('tbody', null, ks.map((k) => {
             const o = kmap.get(k.key);
             return h('tr', null,

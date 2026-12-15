@@ -81,10 +81,10 @@
     if (x <= 0.75) return { c: 'down', t: '▼', tip: 'Tháng gần nhất bán chậm hơn trung bình 6 tháng ' + Math.round((1 - x) * 100) + '%' };
     return { c: 'flat', t: '●', tip: 'Tốc độ bán ổn định so với 6 tháng' };
   }
-  const salesCell = (s, wins) => { const tr = trendOf(s, wins); return h('div', { class: 'psl', title: 'Số lượng bán 1 / 3 / 6 tháng gần nhất' }, s.map((x) => h('b', null, U.int(x))), tr ? h('i', { class: 'tr ' + tr.c, title: tr.tip }, tr.t) : h('i', { class: 'tr' })); };
+  const salesCell = (s, wins) => { const tr = trendOf(s, wins); return h('div', { class: 'psl', title: 'Số lượng bán tháng mới nhất / 3 / 6 tháng gần nhất' }, s.map((x) => h('b', null, U.int(x))), tr ? h('i', { class: 'tr ' + tr.c, title: tr.tip }, tr.t) : h('i', { class: 'tr' })); };
 
-const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần nhất'], ['s3', '3T', 1, 'Số cái bán trong 3 tháng gần nhất'], ['s6', '6T', 2, 'Số cái bán trong 6 tháng gần nhất']].map(([k, label, i, title]) => ({ k, label, title, num: true, get: (r) => g(r)[i], fmt: U.int }));
-  const legend = () => h('div', { class: 'legend' }, 'Bán 1T / 3T / 6T = số cái bán trong 1 / 3 / 6 tháng gần nhất' + '. Tháng mới nhất chưa đủ ngày nên 1T thấp hơn thực tế. ', h('span', { class: 'tr up' }, '▲'), ' tháng gần nhất bán nhanh hơn trung bình 6 tháng (theo ngày), ', h('span', { class: 'tr down' }, '▼'), ' chậm hơn, ', h('span', { class: 'tr flat' }, '●'), ' ổn định.');
+const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhất (tháng này, có thể chưa đủ ngày)'], ['s3', '3T', 1, 'Số cái bán trong 3 tháng gần nhất'], ['s6', '6T', 2, 'Số cái bán trong 6 tháng gần nhất']].map(([k, label, i, title]) => ({ k, label, title, num: true, get: (r) => g(r)[i], fmt: U.int }));
+  const legend = () => h('div', { class: 'legend' }, V.m1() + ' = số cái bán trong tháng mới nhất (tháng này); 3T / 6T = 3 / 6 tháng gần nhất, tính cả tháng này. Tháng mới nhất chưa đủ ngày nên cột đầu thấp hơn thực tế. ', h('span', { class: 'tr up' }, '▲'), ' tháng gần nhất bán nhanh hơn trung bình 6 tháng (theo ngày), ', h('span', { class: 'tr down' }, '▼'), ' chậm hơn, ', h('span', { class: 'tr flat' }, '●'), ' ổn định.');
 
   function detailOf(S, p) {
     const st = S.settings;
@@ -95,7 +95,7 @@ const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần 
     const box = h('div', { class: 'pd' },
       h('div', { class: 'pd-why' }, w.full.map((t) => h('div', null, t))),
       h('div', { class: 'vt' },
-        h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tình trạng'), h('span', null, 'Tồn'), h('span', { title: 'Bán trong 1 tháng gần nhất' }, 'Bán 1T'), h('span', { title: 'Bán trong 3 tháng gần nhất' }, '3T'), h('span', { title: 'Bán trong 6 tháng gần nhất' }, '6T'), h('span', null, 'Bán/tuần'), h('span', null, 'Đủ bán'), h('span', null, 'Nên nhập')),
+        h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tình trạng'), h('span', null, 'Tồn'), h('span', { title: 'Bán trong tháng mới nhất (tháng này)' }, V.m1()), h('span', { title: 'Bán trong 3 tháng gần nhất' }, '3T'), h('span', { title: 'Bán trong 6 tháng gần nhất' }, '6T'), h('span', null, 'Bán/tuần'), h('span', null, 'Đủ bán'), h('span', null, 'Nên nhập')),
         kids.map((k) => h('div', { class: 'vr', title: k.sku + ' · ' + k.name },
           h('span', { class: 'vn' }, variantLabel(k, p)), h('span', null, stTag(k.status)), h('span', null, U.int(k.stock)), h('span', null, U.int(k.s[0])), h('span', null, U.int(k.s[1])), h('span', null, U.int(k.s[2])),
           h('span', null, k.v ? U.dec1(k.v * 7) : '–'), h('span', null, k.v > 0 ? (k.stock > 0 ? U.int(k.cover) + ' ngày' : 'hết') : ''), h('b', null, k.need ? U.int(k.need) : ''))), (() => { const sm = (f) => kids.reduce((a, k) => a + f(k), 0); return h('div', { class: 'vr vf' }, h('span', { class: 'vn' }, 'Tổng cộng'), h('span'), h('span', null, U.int(sm((k) => k.stock))), h('span', null, U.int(sm((k) => k.s[0]))), h('span', null, U.int(sm((k) => k.s[1]))), h('span', null, U.int(sm((k) => k.s[2]))), h('span', null, U.dec1(sm((k) => k.v) * 7)), h('span'), h('b', null, U.int(sm((k) => k.need)))); })()),
@@ -226,7 +226,7 @@ const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần 
               ? `Chỉ tính mã hết hàng hoặc nhập gấp (${U.int(urgentL.length)} mã trong tất cả). Xếp theo mức khẩn cấp, cùng mức thì mã bán chạy năm ${yr} trước, rồi gom theo nhóm. Tổng nên nhập ${U.int(tsum.sug)} cái · ≈ ${U.short(tsum.val)}. Bấm vào dòng để xem lý do.`
               : 'Không có mã cha nào hết hàng hoặc cần nhập gấp.'))),
           top10.length ? h('div', { class: 'ptab' }, legend(),
-            h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán trong 1 / 3 / 6 tháng gần nhất' }, h('b', null, 'Bán 1T'), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
+            h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán: tháng mới nhất / 3 / 6 tháng gần nhất' }, h('b', null, V.m1()), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
             gOrder.map((g) => [
               h('div', { class: 'grp-h' }, h('b', null, g), h('span', null, `${top10.filter((p) => gName(p) === g).length} mã · bán năm ${yr}: ${U.short(groupRev[g] || 0)}`)),
               top10.filter((p) => gName(p) === g).map((p) => productRow(S, p, false, top10.indexOf(p) + 1)),
@@ -238,7 +238,7 @@ const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần 
           [['need', 'Tất cả'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần'], ['part', 'Thiếu vài màu']].map(([s, l]) =>
             h('span', { class: 'chip ' + (fSt === s ? 'on' : ''), onclick: () => { fSt = s; draw(); } }, s !== 'need' ? h('i', { style: { background: ST_COL[s] } }) : null, `${l} (${cntSt(s)})`))),
         need.length ? h('div', { class: 'ptab' }, legend(),
-          h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán trong 1 / 3 / 6 tháng gần nhất' }, h('b', null, 'Bán 1T'), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
+          h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán: tháng mới nhất / 3 / 6 tháng gần nhất' }, h('b', null, V.m1()), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
           rowsP.length ? rowsP.map((p) => productRow(S, p, fGroup === 'all')) : h('div', { class: 'empty' }, 'Không có mã nào ở mức này.'))
           : h('div', { class: 'empty' }, 'Không có mã cha nào cần nhập theo cài đặt hiện tại.'));
       root.append(h('div', { class: 'mdl' }, left, right));
@@ -291,7 +291,7 @@ const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần 
       /* bảng đầy đủ kiểu Excel (giữ cho ai cần) */
       const rows = R.list.filter((p) => isAllG || (p.group || '(không nhóm)') === fGroup);
       const kidTable = (p) => h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
-        h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Tồn', 'Bán 1T', '3T', '6T', 'Bán ' + K.window.days + 'n', 'Bán/tuần', 'Ngày tồn', 'Hết hàng dự kiến', 'Trạng thái', 'Nên nhập'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
+        h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Tồn', V.m1(), '3T', '6T', 'Bán ' + K.window.days + 'n', 'Bán/tuần', 'Ngày tồn', 'Hết hàng dự kiến', 'Trạng thái', 'Nên nhập'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
         h('tbody', null, p.kids.map((k) => h('tr', null,
           h('td', null, k.sku, k.missingInInv ? h('span', { class: 'tg st-low', style: { marginLeft: '6px' }, title: 'Có bán nhưng không có trong file tồn' }, 'không có trong tồn') : null),
           h('td', { class: 'wrap' }, k.name), h('td', { class: 'num' }, U.int(k.stock)), h('td', { class: 'num' }, U.int(k.s[0])), h('td', { class: 'num' }, U.int(k.s[1])), h('td', { class: 'num' }, U.int(k.s[2])), h('td', { class: 'num' }, U.int(k.sold)),

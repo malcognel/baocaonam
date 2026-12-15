@@ -123,7 +123,7 @@
       h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
     body.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
       V.kpi({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true }),
-      V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: tot.map(U.int).join(' · '), unit: tr ? tr.t : '', sub: (tr && tr.tip ? tr.tip + '. ' : '') + 'Số cái bán 1 / 3 / 6 tháng gần nhất.' }),
+      V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: tot.map(U.int).join(' · '), unit: tr ? tr.t : '', sub: (tr && tr.tip ? tr.tip + '. ' : '') + 'Số cái bán tháng mới nhất / 3 / 6 tháng gần nhất.' }),
       ips.length ? V.kpi({ title: 'Tồn hiện tại', value: U.int(stock), unit: 'cái', sub: `${U.short(value)} giá vốn · ${coverV ? 'đủ ~' + U.int(coverV) + ' ngày bán' : 'không có tốc độ bán'}` }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
       ips.length ? V.kpi({ title: 'Tình trạng', value: U.int(nNeed), unit: 'mã cần nhập', sub: `${U.int(nIdle)} mã tồn dư / không bán · ${U.int(ips.length)} mã có tồn` }) : null,
       ips.length ? V.kpi({ title: 'Đề xuất nhập', value: U.int(ips.reduce((a, p) => a + p.sug, 0)), unit: 'cái', sub: '≈ ' + U.short(ips.reduce((a, p) => a + p.sugValue, 0)) + ' (giá vốn)' }) : null));
@@ -141,7 +141,7 @@
         { k: 'name', label: 'Tên', get: (r) => r.name, cls: 'wrap' },
         { k: 'group', label: 'Nhóm', get: (r) => r.group },
         { k: 'rev12', label: 'DT 12T', num: true, get: (r) => r.rev12, fmt: U.short },
-        { k: 's0', label: 'Bán 1T', num: true, get: (r) => r.s[0], fmt: U.int },
+        { k: 's0', label: V.m1(), num: true, get: (r) => r.s[0], fmt: U.int },
         { k: 's1', label: '3T', num: true, get: (r) => r.s[1], fmt: U.int },
         { k: 's2', label: '6T', num: true, get: (r) => r.s[2], fmt: U.int },
         { k: 'tr', label: 'Xu hướng', get: (r) => { const t = V.trendOf(M, r.s); return t ? t.x : null; }, fmt: (v, r) => { const t = V.trendOf(M, r.s); return t ? h('span', { class: 'tr ' + t.c, title: t.tip }, t.t) : ''; } },
