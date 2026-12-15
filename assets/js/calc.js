@@ -364,7 +364,8 @@
       if (!p || p.isOther) continue;
       if (P[p.parent] || skuSet.has(sku)) continue;
       if (soldSku[sku] <= 0 && !(revSku[sku] > 0)) continue;
-      const m = (missing[p.parent] = missing[p.parent] || { code: p.parent, name: M.parents[p.parent] ? M.parents[p.parent].name : p.parent, group: p.group, sold: 0, rev: 0, skus: 0 });
+      const m = (missing[p.parent] = missing[p.parent] || { code: p.parent, name: M.parents[p.parent] ? M.parents[p.parent].name : p.parent, group: p.group, sold: 0, rev: 0, skus: 0, s: [0, 0, 0] });
+      WIN.forEach((w, i) => { m.s[i] += winSold[w][sku] || 0; });
       m.sold += soldSku[sku]; m.rev += revSku[sku] || 0; m.skus++;
     }
     const missingList = Object.values(missing).sort((a, b) => b.rev - a.rev);

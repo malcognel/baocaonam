@@ -75,6 +75,7 @@
   }
   const salesCell = (s, wins) => { const tr = trendOf(s, wins); return h('div', { class: 'psl', title: 'Số lượng bán 1 / 3 / 6 tháng gần nhất' }, s.map((x) => h('b', null, U.int(x))), tr ? h('i', { class: 'tr ' + tr.c, title: tr.tip }, tr.t) : h('i', { class: 'tr' })); };
 
+const sCols = (g) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần nhất'], ['s3', '3T', 1, 'Số cái bán trong 3 tháng gần nhất'], ['s6', '6T', 2, 'Số cái bán trong 6 tháng gần nhất']].map(([k, label, i, title]) => ({ k, label, title, num: true, get: (r) => g(r)[i], fmt: U.int }));
   const legend = () => h('div', { class: 'legend' }, 'Bán 1T / 3T / 6T = số cái bán trong 1 / 3 / 6 tháng gần nhất' + '. Tháng mới nhất chưa đủ ngày nên 1T thấp hơn thực tế. ', h('span', { class: 'tr up' }, '▲'), ' tháng gần nhất bán nhanh hơn trung bình 6 tháng (theo ngày), ', h('span', { class: 'tr down' }, '▼'), ' chậm hơn, ', h('span', { class: 'tr flat' }, '●'), ' ổn định.');
 
   function detailOf(S, p) {
@@ -251,6 +252,7 @@
           cols: [
             { k: 'st', label: 'Tình trạng', get: (p) => C.SEV[p.status], fmt: (_, p) => pTag(p) },
             { k: 'code', label: 'Mã cha', get: (p) => p.code }, { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' }, { k: 'group', label: 'Nhóm', get: (p) => p.group },
+            ...sCols((p) => p.s),
             { k: 'stock', label: 'Tồn', num: true, get: (p) => p.stock, fmt: U.int },
             { k: 'cover', label: 'Đủ bán (ngày)', num: true, get: (p) => (p.v > 0 ? p.cover : null), fmt: coverTxt },
             { k: 'value', label: 'Giá trị tồn', num: true, get: (p) => p.value, fmt: U.short },
@@ -260,10 +262,10 @@
       /* bảng đầy đủ kiểu Excel (giữ cho ai cần) */
       const rows = R.list.filter((p) => isAllG || (p.group || '(không nhóm)') === fGroup);
       const kidTable = (p) => h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
-        h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Tồn', 'Bán ' + K.window.days + 'n', 'Bán/tuần', 'Ngày tồn', 'Hết hàng dự kiến', 'Trạng thái', 'Nên nhập'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
+        h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Tồn', 'Bán 1T', '3T', '6T', 'Bán ' + K.window.days + 'n', 'Bán/tuần', 'Ngày tồn', 'Hết hàng dự kiến', 'Trạng thái', 'Nên nhập'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
         h('tbody', null, p.kids.map((k) => h('tr', null,
           h('td', null, k.sku, k.missingInInv ? h('span', { class: 'tg st-low', style: { marginLeft: '6px' }, title: 'Có bán nhưng không có trong file tồn' }, 'không có trong tồn') : null),
-          h('td', { class: 'wrap' }, k.name), h('td', { class: 'num' }, U.int(k.stock)), h('td', { class: 'num' }, U.int(k.sold)),
+          h('td', { class: 'wrap' }, k.name), h('td', { class: 'num' }, U.int(k.stock)), h('td', { class: 'num' }, U.int(k.s[0])), h('td', { class: 'num' }, U.int(k.s[1])), h('td', { class: 'num' }, U.int(k.s[2])), h('td', { class: 'num' }, U.int(k.sold)),
           h('td', { class: 'num' }, k.v ? U.dec1(k.v * 7) : '–'), h('td', { class: 'num' }, coverTxt(k.v > 0 ? k.cover : null)),
           h('td', { class: 'num' }, k.stockoutDate ? U.dateVN(k.stockoutDate) : ''), h('td', { class: 'num' }, stTag(k.status)), h('td', { class: 'num' }, k.need ? h('b', null, U.int(k.need)) : ''))))));
       root.append(h('details', { class: 'card', style: { marginBottom: '14px' } },
@@ -278,7 +280,8 @@
             { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' },
             { k: 'group', label: 'Nhóm', get: (p) => p.group },
             { k: 'abc', label: 'ABC', get: (p) => p._class, fmt: (v) => h('span', { class: 'tg abc-' + v }, v) },
-            { k: 'sold', label: 'Đã bán', num: true, get: (p) => p.sold, fmt: U.int },
+            ...sCols((p) => p.s),
+            { k: 'sold', label: 'Đã bán ' + K.window.days + 'n', num: true, get: (p) => p.sold, fmt: U.int },
             { k: 'v', label: 'Bán/tuần', num: true, get: (p) => p.v * 7, fmt: (v) => (v ? U.dec1(v) : '–') },
             { k: 'stock', label: 'Tồn', num: true, get: (p) => p.stock, fmt: U.int },
             { k: 'cover', label: 'Ngày tồn', num: true, get: (p) => (p.v > 0 ? p.cover : null), fmt: coverTxt },
@@ -296,7 +299,7 @@
           U.dataTable({
             rows: R.missingList, sort: { k: 'rev', dir: 'desc' }, pageSize: 10, csv: 'ban-khong-co-ton',
             cols: [{ k: 'code', label: 'Mã cha', get: (r) => r.code }, { k: 'name', label: 'Tên', get: (r) => r.name, cls: 'wrap' }, { k: 'group', label: 'Nhóm', get: (r) => r.group },
-              { k: 'rev', label: 'Doanh thu', num: true, get: (r) => r.rev, fmt: U.vnd }, { k: 'sold', label: 'SL', num: true, get: (r) => r.sold, fmt: U.int }, { k: 'skus', label: 'Số mã hàng', num: true, get: (r) => r.skus }],
+              ...sCols((r) => r.s), { k: 'rev', label: 'Doanh thu', num: true, get: (r) => r.rev, fmt: U.vnd }, { k: 'sold', label: 'SL', num: true, get: (r) => r.sold, fmt: U.int }, { k: 'skus', label: 'Số mã hàng', num: true, get: (r) => r.skus }],
           }).el));
       }
       if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
