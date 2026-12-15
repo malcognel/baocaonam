@@ -34,6 +34,10 @@
     async autoPull(S) {
       if (!this.cfg()) return;
       const m = await this.meta();
+      if (m.role && m.role !== S.settings.cloudRole) {
+        const n = Object.assign(D.getSettings(), { cloudRole: m.role });
+        D.setSettings(n); S.settings = n; S.role = m.role; S.render();
+      }
       const need = [];
       if (m.sales && (m.sales.updatedAt || '') > (S.sales.updatedAt || '')) need.push('sales');
       if (m.inv && (m.inv.updatedAt || '') > (S.inv.updatedAt || '')) need.push('inv');
@@ -257,6 +261,43 @@
         h('button', { class: 'btn', onclick: run(async () => { const m = await SD.cloud.meta(); return `Kết nối được. Drive: doanh thu cập nhật ${m.sales && m.sales.updatedAt ? new Date(m.sales.updatedAt).toLocaleString('vi-VN') : 'chưa có'}.`; }) }, 'Kiểm tra'),
         h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.push(S); return 'Đã tải lên Drive.'; }) }, '⬆ Đẩy lên Drive'),
         h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.pull(S); S.render(); return 'Đã tải từ Drive.'; }) }, '⬇ Lấy từ Drive')),
-      msg);
+      msg,
+      shareBox());
   }
+
+  /* link chia sẻ cho người chỉ xem: mã xem nằm sau dấu #, không gửi lên máy chủ GitHub */
+  const PUBLIC_URL = 'https://malcognel.github.io/baocaonam/';
+  function shareBox() {
+    const vk = h('input', { class: 'inp', type: 'password', placeholder: 'Mã xem (VIEW_KEY đã đặt trong Apps Script)', style: { width: '100%' } });
+    const note = h('div', { class: 'mute', style: { marginTop: '8px', minHeight: '20px' } });
+    return h('div', { style: { marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--line, rgba(0,0,0,.08))' } },
+      h('h3', null, 'Link cho người chỉ xem'),
+      h('div', { class: 'hint' }, 'Gõ mã xem rồi bấm sao chép. Người nhận bấm link là xem được ngay trên mọi thiết bị, không nhập gì thêm và không sửa được dữ liệu. Chỉ gửi link cho người cần xem.'),
+      vk,
+      h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn', onclick: async () => {
+        const v = vk.value.trim();
+        if (v.length < 12) { note.textContent = 'Mã xem quá ngắn (cần ít nhất 12 ký tự).'; return; }
+        try { await navigator.clipboard.writeText(PUBLIC_URL + '#k=' + encodeURIComponent(v)); note.textContent = 'Đã sao chép link xem vào clipboard.'; }
+        catch (e) { note.textContent = 'Không sao chép được: ' + e.message; }
+      } }, 'Sao chép link xem')),
+      note);
+  }
+
+  /* màn hình cho người mới mở: nhập mã xem */
+  SD.views.gate = (S) => {
+    const inp = h('input', { class: 'inp', type: 'password', placeholder: 'Mã xem', style: { width: '100%', marginTop: '12px' }, onkeydown: (e) => { if (e.key === 'Enter') go(); } });
+    const msg = h('div', { class: 'mute', style: { marginTop: '10px', minHeight: '20px', color: S.gateMsg ? 'var(--bad, #c0392b)' : '' } }, S.gateMsg || '');
+    async function go() {
+      const v = inp.value.trim();
+      if (!v) return;
+      const n = Object.assign(D.getSettings(), { cloudKey: v, cloudRole: null });
+      D.setSettings(n); S.settings = n; S.gateMsg = null;
+      await S.refresh(true);
+    }
+    return h('div', { class: 'card', style: { maxWidth: '460px', margin: '12vh auto 0' } },
+      h('h3', null, 'SUNDAY · Báo cáo điều hành'),
+      h('div', { class: 'hint' }, 'Nhập mã xem để mở báo cáo. Hoặc mở link có sẵn mã do người quản lý gửi.'),
+      inp, msg,
+      h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn pri', onclick: go }, 'Xem báo cáo')));
+  };
 })();

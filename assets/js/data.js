@@ -191,12 +191,17 @@
     minSold: 3, // chỉ cảnh báo mã cha bán ≥ N cái trong cửa sổ tính
     minSoldKid: 2, // và từng biến thể bán ≥ N cái
     overDays: 180, // tồn lớn hơn N ngày bán => dư
-    cloudUrl: '',
+    // địa chỉ Web App Apps Script (không bí mật: không có mã thì chỉ nhận về "Sai mã bí mật")
+    cloudUrl: 'https://script.google.com/macros/s/AKfycbyDizb6djBVDybclHuzCHEPEaF9XJoVH0DBzG-NPVv6uvWqHeJPz6hnXOoyUWZm_HI/exec',
     cloudKey: '',
+    cloudRole: null, // 'write' | 'view' — do máy chủ báo lại
   };
   function getSettings() {
-    try { return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('bcn_settings') || '{}')); }
-    catch (e) { return Object.assign({}, DEFAULT_SETTINGS); }
+    let s;
+    try { s = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('bcn_settings') || '{}')); }
+    catch (e) { s = Object.assign({}, DEFAULT_SETTINGS); }
+    if (!s.cloudUrl) s.cloudUrl = DEFAULT_SETTINGS.cloudUrl;
+    return s;
   }
   function setSettings(s) { localStorage.setItem('bcn_settings', JSON.stringify(s)); }
 

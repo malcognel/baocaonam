@@ -62,4 +62,13 @@ node tools/build-data.mjs
 
 ## Bảo mật
 
+### Xem trực tiếp trên mọi thiết bị
+
+- Dữ liệu nằm trên Drive (thư mục `SUNDAY-BaoCao-Data`), web lấy qua Apps Script (`apps-script/Code.gs`).
+- Hai mã trong Script Properties: `API_KEY` = mã ghi (chỉ chủ dùng), `VIEW_KEY` = mã xem (chỉ đọc).
+- Người xem mở link `https://malcognel.github.io/baocaonam/#k=MÃ_XEM`: web lưu mã, tự tải dữ liệu, ẩn trang Import. Mã bị bỏ khỏi thanh địa chỉ ngay sau khi lưu.
+- Web tự kiểm tra bản mới mỗi 5 phút và mỗi khi quay lại tab. Chủ ghi dữ liệu mới thì mọi thiết bị thấy trong vài phút.
+- Muốn thu hồi quyền xem: đổi `VIEW_KEY` trong Apps Script, các link cũ hết hiệu lực.
+- Địa chỉ Web App nằm trong `data.js` (`DEFAULT_SETTINGS.cloudUrl`); không có mã thì không đọc được gì.
+
 Repo công khai thì mọi người đều xem được `data/*.js`. Với dữ liệu kinh doanh, nên để dữ liệu ngoài repo (xem `.gitignore`) và dùng Đồng bộ Google Drive, hoặc để repo ở chế độ riêng tư.

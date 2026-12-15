@@ -7,6 +7,7 @@
 
   const S = (SD.state = {
     sales: null, inv: null, M: null, R: null, settings: SD.data.getSettings(), from: { sales: 'web', inv: 'web' },
+    role: SD.data.getSettings().cloudRole, loading: false, gateMsg: null,
     flt: { preset: 'ytd', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
     route: 'overview',
   });
@@ -118,7 +119,9 @@
   function sidebar() {
     const nav = h('div', { class: 'nav' });
     const alertN = S.M && S.inv && S.inv.rows.length ? (() => { try { const k = S.getR().kpi.byStatus; return (k.out || 0) + (k.crit || 0); } catch (e) { return 0; } })() : 0;
+    const viewOnly = S.role === 'view';
     for (const r of ROUTES) {
+      if (viewOnly && (r.id === 'data' || r.sep === 'Hệ thống')) continue;
       if (r.sep) { nav.append(h('div', { class: 'sep' }, r.sep)); continue; }
       nav.append(h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, onclick: () => { S.route = r.id; } }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null));
     }
@@ -129,7 +132,11 @@
       h('div', { class: 'foot' },
         h('div', null, 'Doanh thu đến ', h('b', null, M.asOfSales ? U.dateVN(M.asOfSales) : '–')),
         h('div', null, 'Tồn kho đến ', h('b', null, S.inv.asOf ? U.dateVN(S.inv.asOf) : '–')),
-        h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (S.from.sales === 'local' ? 'dữ liệu import trên máy này' : 'dữ liệu đóng gói'))));
+        h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (viewOnly ? 'đồng bộ từ Google Drive' : S.from.sales === 'local' ? 'dữ liệu import trên máy này' : 'dữ liệu đóng gói')),
+        viewOnly ? h('div', { style: { marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+          h('span', { class: 'pill' }, 'Chỉ xem'),
+          h('button', { class: 'btn', onclick: async () => { await S.refresh(false, true); } }, '↻ Làm mới'),
+          h('button', { class: 'btn', title: 'Xóa mã và dữ liệu lưu trên thiết bị này', onclick: async () => { if (!confirm('Đăng xuất khỏi thiết bị này?')) return; await SD.data.resetLocal(); localStorage.removeItem('bcn_settings'); location.hash = ''; location.reload(); } }, 'Đăng xuất')) : null));
   }
 
   S.theme = localStorage.getItem('bcn_theme') || 'light';
@@ -142,9 +149,20 @@
   function render() {
     U.destroyCharts();
     const root = $('#app');
-    const route = ROUTES.find((r) => r.id === S.route) || ROUTES[0];
+    let route = ROUTES.find((r) => r.id === S.route) || ROUTES[0];
+    if (S.role === 'view' && route.id === 'data') { route = ROUTES[0]; S.route = route.id; }
     if (!S.M || !S.M.months.length) {
-      root.replaceChildren(h('div', { class: 'app' }, sidebar2(), h('div', { class: 'main' }, h('div', { class: 'content' }, SD.views.data(S, true)))));
+      let body;
+      if (S.loading) body = h('div', { class: 'card', style: { maxWidth: '460px', margin: '12vh auto 0', textAlign: 'center' } }, h('h3', null, 'Đang tải dữ liệu từ Google Drive…'), h('div', { class: 'hint' }, 'Lần đầu có thể mất 10–20 giây. Những lần sau mở nhanh hơn.'));
+      else if (!S.settings.cloudKey || S.gateMsg) body = SD.views.gate(S);
+      else body = SD.views.data(S, true);
+      if (S.loading || !S.settings.cloudKey || S.gateMsg) {
+        body.style.margin = '0';
+        body.style.width = '100%';
+        root.replaceChildren(h('div', { style: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } }, body));
+        return;
+      }
+      root.replaceChildren(h('div', { class: 'app' }, sidebar2(), h('div', { class: 'main' }, h('div', { class: 'content' }, body))));
       return;
     }
     const top = h('div', { class: 'topbar' },
@@ -165,22 +183,63 @@
   S.render = render;
   S.go = (id) => { location.hash = id; };
 
+  /* link có sẵn mã xem: .../#k=MÃ — lưu mã rồi bỏ khỏi thanh địa chỉ */
+  function keyFromHash() {
+    const mk = /^#k=(.+)$/.exec(location.hash);
+    if (!mk) return false;
+    let k = mk[1]; try { k = decodeURIComponent(k); } catch (e) { /* giữ nguyên */ }
+    const n = Object.assign(SD.data.getSettings(), { cloudKey: k.trim(), cloudRole: null });
+    SD.data.setSettings(n); S.settings = n; S.role = null; S.gateMsg = null;
+    history.replaceState(null, '', location.pathname + location.search + '#overview');
+    return true;
+  }
+
   window.addEventListener('hashchange', () => {
+    if (keyFromHash()) { S.route = 'overview'; refresh(true); return; }
     const id = location.hash.slice(1);
-    if (ROUTES.some((r) => r.id === id) && id !== S.route) { S.route = id; render(); }
+    if (ROUTES.some((r) => r.id === id) && id !== S.route && !(S.role === 'view' && id === 'data')) { S.route = id; render(); }
   });
+
+  /* tải bản mới từ Drive. Đang trống dữ liệu thì hiện màn hình chờ. */
+  let busy = false;
+  async function refresh(first, manual) {
+    if (busy || !SD.cloud || !SD.cloud.cfg()) return;
+    busy = true;
+    const empty = !S.M || !S.M.months.length;
+    if (empty) { S.loading = true; render(); }
+    try {
+      await SD.cloud.autoPull(S);
+      S.gateMsg = null;
+      if (manual) U.toast('Đã kiểm tra: đang là bản mới nhất.');
+    } catch (e) {
+      console.warn('cloud', e);
+      if (/Sai mã/.test(e.message)) {
+        const n = Object.assign(SD.data.getSettings(), { cloudKey: '', cloudRole: null });
+        SD.data.setSettings(n); S.settings = n; S.role = null;
+        S.gateMsg = 'Mã không đúng hoặc đã bị đổi. Hãy nhập lại mã xem.';
+      } else if (empty) S.gateMsg = 'Không tải được dữ liệu: ' + e.message + '. Kiểm tra mạng rồi thử lại.';
+      else if (manual) U.toast('Không làm mới được: ' + e.message, 5000);
+    } finally {
+      busy = false; S.loading = false;
+      if (empty || S.gateMsg) render();
+    }
+  }
+  S.refresh = refresh;
 
   /* ---------- khởi động ---------- */
   async function boot() {
     const d = await SD.data.load();
     S.sales = d.sales; S.inv = d.inv; S.from = d.from;
     S.sales.log = S.sales.log || [];
+    keyFromHash();
     rebuild();
     const id = location.hash.slice(1);
     if (ROUTES.some((r) => r.id === id)) S.route = id;
     render();
-    // tự tải từ Drive nếu đã cấu hình
-    if (S.settings.cloudUrl && SD.cloud) SD.cloud.autoPull(S).catch((e) => console.warn('cloud', e));
+    // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
+    await refresh(true);
+    setInterval(() => refresh(false), 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(false); });
   }
   window.addEventListener('DOMContentLoaded', boot);
   SD.views = SD.views || {};

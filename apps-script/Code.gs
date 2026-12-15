@@ -7,7 +7,8 @@
  * CÀI ĐẶT (làm một lần, bằng tài khoản Google sở hữu Drive):
  *  1. script.google.com → Dự án mới → dán toàn bộ file này vào Code.gs.
  *  2. Cài đặt dự án (bánh răng) → Thuộc tính tập lệnh → thêm:
- *       API_KEY   = một chuỗi bí mật dài, tự đặt (ví dụ 32 ký tự ngẫu nhiên)
+ *       API_KEY   = một chuỗi bí mật dài, tự đặt (ví dụ 32 ký tự ngẫu nhiên): mã GHI, chỉ chủ dùng
+ *       VIEW_KEY  = (tùy chọn) mã XEM, chỉ đọc, đưa cho người xem qua link .../#k=MÃ_XEM
  *       FOLDER_ID = (tùy chọn) ID thư mục Drive muốn lưu; bỏ trống để tự tạo
  *  3. Triển khai → Triển khai mới → Loại: Ứng dụng web
  *       Thực thi với tư cách: Tôi
@@ -39,6 +40,15 @@ function file_(name, create) {
   return create ? f.createFile(name, '{}', MimeType.PLAIN_TEXT) : null;
 }
 
+function role_(k) {
+  if (!k || typeof k !== 'string') return null;
+  const w = prop_('API_KEY');
+  if (w && k === w) return 'write';
+  const v = prop_('VIEW_KEY');
+  if (v && k === v) return 'view';
+  return null;
+}
+
 function doGet() {
   return ContentService.createTextOutput('SUNDAY báo cáo — API đang chạy. Dùng POST kèm mã bí mật.');
 }
@@ -50,8 +60,10 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' });
   }
-  const key = prop_('API_KEY');
-  if (!key || req.key !== key) return out_({ ok: false, error: 'Sai mã bí mật' });
+  // API_KEY = mã ghi (đọc + ghi). VIEW_KEY = mã xem (chỉ đọc), tùy chọn.
+  const role = role_(req.key);
+  if (!role) return out_({ ok: false, error: 'Sai mã bí mật' });
+  if (req.action === 'put' && role !== 'write') return out_({ ok: false, error: 'Mã xem không có quyền ghi' });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -60,6 +72,7 @@ function doPost(e) {
     if (req.action === 'meta') {
       return out_({
         ok: true,
+        role: role,
         sales: { updatedAt: prop_('UPDATED_sales') || null },
         inv: { updatedAt: prop_('UPDATED_inv') || null },
       });
