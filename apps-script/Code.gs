@@ -116,6 +116,7 @@ function doPost(e) {
   const role = role_(req.key);
   if (!role) return out_({ ok: false, error: 'Sai mã bí mật' });
   if (req.action === 'put' && role !== 'write') return out_({ ok: false, error: 'Mã xem không có quyền ghi' });
+  if (req.action === 'sync') return out_(syncNow_()); // nút "Cập nhật ngay" (moments): chạy ngoài khóa chung vì momPut_ tự khóa
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);

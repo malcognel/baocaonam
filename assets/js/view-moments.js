@@ -106,7 +106,20 @@
                   h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, 'Sau ›')))]
             : h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
               h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
-          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, U.ico('refresh'), ' Tải lại')),
+          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, U.ico('refresh'), ' Tải lại'),
+          h('button', { class: 'btn', title: 'Kéo hóa đơn hôm qua và hôm nay từ CukCuk về (khoảng 20 giây)', onclick: async (e) => {
+            const b = e.currentTarget; b.disabled = true; b.lastChild.textContent = ' Đang cập nhật…';
+            try {
+              const s = D.getSettings();
+              const r = await D.cloudCall(s.cloudUrl, s.cloudKey, 'sync', {});
+              await load(S);
+              U.toast((r.done || []).join(' · ') || 'Đã cập nhật', 5000);
+            } catch (err) {
+              if (/Sai mã/.test(err.message)) { askLogin(S, root); return; }
+              U.toast('Không cập nhật được: ' + err.message, 6000);
+            }
+            draw();
+          } }, U.ico('refresh'), ' Cập nhật ngay')),
         h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
 
       if (mode === 'day') { drawDay(j, dayKeys); return; }
