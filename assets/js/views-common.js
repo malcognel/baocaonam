@@ -64,6 +64,31 @@
     return { tot, bySku, trend };
   };
 
+  /** Xu hướng từ số bán 1/3/6 tháng s=[s1,s3,s6]: so tốc độ bán/ngày của tháng gần nhất với 6 tháng */
+  V.trendOf = (M, s) => {
+    const d = (n) => Math.max(1, M.months.slice(-n).reduce((a, m) => a + M.info[m].days, 0));
+    const r1 = s[0] / d(1), r6 = s[2] / d(6);
+    if (!(r6 > 0)) return s[0] > 0 ? { c: 'up', t: '▲', x: 9 } : null;
+    const x = r1 / r6;
+    if (x >= 1.25) return { c: 'up', t: '▲', x, tip: 'Tháng gần nhất bán nhanh hơn trung bình 6 tháng ' + Math.round((x - 1) * 100) + '%' };
+    if (x <= 0.75) return { c: 'down', t: '▼', x, tip: 'Tháng gần nhất bán chậm hơn trung bình 6 tháng ' + Math.round((1 - x) * 100) + '%' };
+    return { c: 'flat', t: '●', x, tip: 'Tốc độ bán ổn định so với 6 tháng' };
+  };
+  /** Map khóa -> [bán 1T, 3T, 6T] theo kênh cm (không phụ thuộc kỳ lọc) */
+  V.recentMap = (M, cm, keyFn) => {
+    const q = (F) => (cm === C.ALL_CH ? F.q : (cm & 1 ? F.c[0] : 0) + (cm & 2 ? F.c[2] : 0) + (cm & 4 ? F.c[4] : 0));
+    const mp = new Map();
+    [1, 3, 6].forEach((n, i) => M.months.slice(-n).forEach((m) => M.byMonth[m].forEach((F) => {
+      const k = keyFn(F);
+      if (!mp.has(k)) mp.set(k, [0, 0, 0]);
+      mp.get(k)[i] += q(F);
+    })));
+    return mp;
+  };
+  V.recentCols = (M, rec) => [['s1', 'Bán 1T', 0, 'Số cái bán trong 1 tháng gần nhất'], ['s3', '3T', 1, 'Số cái bán trong 3 tháng gần nhất'], ['s6', '6T', 2, 'Số cái bán trong 6 tháng gần nhất']]
+    .map(([k, label, i, title]) => ({ k, label, title, num: true, get: (r) => (rec.get(r.key) || [0, 0, 0])[i], fmt: U.int }))
+    .concat([{ k: 'tr', label: 'Xu hướng', title: 'Tốc độ bán/ngày của tháng gần nhất so với trung bình 6 tháng', get: (r) => { const t = V.trendOf(M, rec.get(r.key) || [0, 0, 0]); return t ? t.x : null; }, fmt: (v, r) => { const t = V.trendOf(M, rec.get(r.key) || [0, 0, 0]); return t ? h('span', { class: 'tr ' + t.c, title: t.tip || 'Mới bán gần đây', style: { fontSize: '12px' } }, t.t) : ''; } }]);
+
   /** Mã cha -> modal chi tiết */
   V.openProduct = (S, code) => {
     const M = S.M, P = M.parents[code];

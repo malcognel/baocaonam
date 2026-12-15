@@ -100,9 +100,11 @@
       const counts = { A: 0, B: 0, C: 0 }, revs = { A: 0, B: 0, C: 0 };
       cur.forEach((x) => { counts[x._class]++; revs[x._class] += Math.max(0, x.r); });
       const sp = V.sparkMap(S, keyFn);
+      const rec = V.recentMap(M, f.cm, keyFn);
+      const recSku = pMode === 'parent' ? V.recentMap(M, f.cm, (F) => F.sku) : rec;
       let rows = cur;
       if (pAbc !== 'all') rows = rows.filter((x) => x._class === pAbc);
-      if (pStock !== 'all' && R) rows = rows.filter((x) => { const s = pMode === 'parent' ? (rmap.get(x.key) || {}).status : (kmap.get(x.key) || {}).status; return pStock === 'alert' ? ['out', 'crit', 'warn'].includes(s) : s === pStock; });
+      if (pStock !== 'all' && R) rows = rows.filter((x) => { const s = pMode === 'parent' ? (rmap.get(x.key) || {}).status : (kmap.get(x.key) || {}).status; return pStock === 'alert' ? ['out', 'crit', 'warn', 'part'].includes(s) : s === pStock; });
       const name = (k) => (pMode === 'parent' ? M.parents[k].name : M.prod[k].name);
       const grp = (k) => (pMode === 'parent' ? M.parents[k].group : M.prod[k].group);
 
@@ -124,6 +126,7 @@
         { k: 'abc', label: 'ABC', get: (r) => r._class, fmt: (v) => h('span', { class: 'tg abc-' + v }, v) },
         { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
         { k: 'asp', label: 'Giá TB', num: true, get: (r) => (r.q ? r.r / r.q : 0), fmt: U.vnd },
+        ...V.recentCols(M, rec),
         base ? { k: 'chg', label: 'Δ DT', num: true, title: 'So với ' + S.cmpLabel(), get: (r) => C.pct(r.r, (prev.get(r.key) || { r: 0 }).r), fmt: (v) => (v === null ? h('span', { class: 'dl flat' }, 'mới') : U.delta(v)), val: (r) => { const p = C.pct(r.r, (prev.get(r.key) || { r: 0 }).r); return p === null ? 9e9 : p; } } : null,
         { k: 'ch', label: 'Kênh', nosort: true, get: (r) => r.ch, fmt: V.chBar, noCsv: true },
         { k: 'sp', label: '12 tháng', nosort: true, get: (r) => r.key, fmt: (v) => U.spark(sp.get(v) || []), noCsv: true },
@@ -136,11 +139,12 @@
         const ks = C.groupBy(M, Object.assign({}, f, { parent: r.key }), (F) => F.sku).sort((a, b) => b.r - a.r);
         const kp = base ? new Map(C.groupBy(M, Object.assign({}, cf, { parent: r.key }), (F) => F.sku).map((x) => [x.key, x])) : null;
         return h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
-          h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Doanh thu', 'SL', base ? 'Δ DT' : null, R ? 'Tồn' : null, R ? 'Ngày tồn' : null, R ? 'Cảnh báo' : null].filter(Boolean).map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
+          h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Doanh thu', 'SL', 'Bán 1T', '3T', '6T', base ? 'Δ DT' : null, R ? 'Tồn' : null, R ? 'Ngày tồn' : null, R ? 'Cảnh báo' : null].filter(Boolean).map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
           h('tbody', null, ks.map((k) => {
             const o = kmap.get(k.key);
             return h('tr', null,
               h('td', null, k.key), h('td', { class: 'wrap' }, M.prod[k.key].name), h('td', { class: 'num' }, U.vnd(k.r)), h('td', { class: 'num' }, U.int(k.q)),
+              ...(recSku.get(k.key) || [0, 0, 0]).map((x) => h('td', { class: 'num' }, U.int(x))),
               base ? h('td', { class: 'num' }, (() => { const p = C.pct(k.r, (kp.get(k.key) || { r: 0 }).r); return p === null ? h('span', { class: 'dl flat' }, 'mới') : U.delta(p); })()) : null,
               R ? h('td', { class: 'num' }, o ? U.int(o.stock) : '–') : null,
               R ? h('td', { class: 'num' }, o ? (o.cover === Infinity ? '∞' : U.int(o.cover)) : '') : null,
