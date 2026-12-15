@@ -91,7 +91,10 @@
 
   /** Mã cha -> modal chi tiết */
   V.openProduct = (S, code) => {
-    const M = S.M, P = M.parents[code];
+    const M = S.M;
+    const R = S.inv.rows.length ? S.getR() : null;
+    const rp = R ? R.list.find((x) => x.code === code) : null;
+    const P = M.parents[code] || (rp ? { code, name: rp.name, skus: [] } : null);
     if (!P) return;
     const f = S.cur();
     const fp = { from: M.firstMonth, to: M.lastMonth, cm: f.cm, parent: code };
@@ -101,12 +104,18 @@
     const cmpT = cf ? C.totals(M, Object.assign({}, cf, { groups: null, parent: code })) : null;
     const sk = C.groupBy(M, Object.assign({}, f, { groups: null, parent: code }), (F) => F.sku);
     const skCmp = cf ? new Map(C.groupBy(M, Object.assign({}, cf, { groups: null, parent: code }), (F) => F.sku).map((x) => [x.key, x])) : new Map();
-    const R = S.inv.rows.length ? S.getR() : null;
-    const rp = R ? R.list.find((x) => x.code === code) : null;
     const kidMap = rp ? new Map(rp.kids.map((k) => [k.sku, k])) : new Map();
     const rc = V.recent(M, code, f.cm);
     const rtr = rc.trend(rc.tot);
     const body = h('div');
+    const gInfo = (rp && rp.group) || (M.prod[P.skus[0]] && M.prod[P.skus[0]].group) || '';
+    const kStock = rp ? rp.kids.filter((k) => k.stock > 0).length : 0;
+    const kSell = rp ? rp.kids.filter((k) => k.sold > 0).length : 0;
+    body.append(h('div', { class: 'pstate' },
+      rp ? h('span', { class: 'tg ' + C.STATUS[rp.status].cls }, C.STATUS[rp.status].label) : h('span', { class: 'tg st-low' }, 'Chưa có dữ liệu tồn'),
+      gInfo ? h('span', { class: 'chip on' }, 'Nhóm: ' + gInfo) : null,
+      rp && rp._class ? h('span', { class: 'chip on' }, 'Hạng ' + rp._class) : null,
+      rp ? h('span', { class: 'mute' }, `${U.int(rp.kids.length)} biến thể · ${U.int(kStock)} còn tồn · ${U.int(kSell)} đang bán${rp.v > 0 ? ' · bán ~' + (rp.v * 7 >= 10 ? U.int(rp.v * 7) : (Math.round(rp.v * 70) / 10).toString().replace('.', ',')) + ' cái/tuần' : ''}${rp.transit ? ' · đang chuyển ' + U.int(rp.transit) : ''}${rp.lastSale ? ' · bán gần nhất ' + U.monthVN(rp.lastSale) : ''}`) : null));
     body.append(
       h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
         V.kpi({ title: 'Doanh thu kỳ lọc', value: U.short(per.r), delta: cmpT ? C.pct(per.r, cmpT.r) : undefined, cmpText: 'vs ' + S.cmpLabel() }),

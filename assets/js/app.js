@@ -192,6 +192,7 @@
         h('span', { class: 'sp' }),
         S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, `⚠ ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
         route.filters ? h('button', { class: 'btn ftoggle', onclick: (e) => e.currentTarget.closest('.topbar').classList.toggle('fopen') }, '⚙ Bộ lọc') : null,
+        h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, '🔍 Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'),
         h('button', { class: 'btn dt', onclick: () => window.print() }, '🖨 In / PDF')),
       route.filters ? filterBar(route) : null);
@@ -203,6 +204,7 @@
     const mbar = h('div', { class: 'mbar' },
       h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, '☰'),
       h('div', { class: 'ttl' }, route.label),
+      h('button', { class: 'btn orb', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, '🔍'),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
     appEl.append(mbar, scrim, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, content)));
