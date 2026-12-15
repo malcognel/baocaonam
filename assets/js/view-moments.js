@@ -7,7 +7,7 @@
   const V = SD.vc;
   const D = SD.data;
 
-  let selM = null;
+  let selM = null, selD = null, mode = 'month';
 
   /* một ngày: gộp mọi chi nhánh. Doanh thu = Amount − giảm giá của hóa đơn (cách tính của báo cáo ngày). */
   function dayOf(d) {
@@ -18,12 +18,22 @@
     }
     return { n, r: amt - disc, q };
   }
+  const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const shift = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
+  const wdOf = (d) => WD[new Date(d + 'T12:00:00Z').getUTCDay()];
+  const localToday = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+
   function monthOf(j, m) {
     const days = Object.keys(j.days).filter((k) => k.slice(0, 7) === m).sort();
+    const a = agg(j, days);
+    const [y, mo] = m.split('-').map(Number);
+    a.m = m; a.dim = new Date(y, mo, 0).getDate();
+    return a;
+  }
+  /* gộp một danh sách ngày (một tháng, hoặc một ngày) */
+  function agg(j, days) {
     const rows = days.map((k) => Object.assign({ d: k }, dayOf(j.days[k])));
     const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
-    const [y, mo] = m.split('-').map(Number);
-    const dim = new Date(y, mo, 0).getDate();
     const items = {};
     days.forEach((k) => {
       for (const b of Object.values(j.days[k].b || {})) {
@@ -34,7 +44,7 @@
       }
     });
     const r = sum((x) => x.r), n = sum((x) => x.n);
-    return { m, rows, days: rows.length, dim, r, n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
+    return { rows, days: rows.length, r, n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
   }
 
   async function load(S) {
@@ -55,6 +65,8 @@
         return;
       }
       if (!selM || !months.includes(selM)) selM = months[months.length - 1];
+      const dayKeys = Object.keys(j.days).sort();
+      if (!selD || !j.days[selD]) selD = dayKeys[dayKeys.length - 1];
       const A = monthOf(j, selM);
       const pm = C.addMonths(selM, -1);
       const P = months.includes(pm) ? monthOf(j, pm) : null;
@@ -64,10 +76,20 @@
 
       root.append(h('div', { class: 'card sfbar' },
         h('div', { class: 'sfgrid' },
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
-            h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Xem theo'),
+            h('select', { class: 'sel', onchange: (e) => { mode = e.target.value; draw(); } }, [['month', 'Tháng'], ['day', 'Ngày']].map(([v, l]) => h('option', { value: v, selected: mode === v }, l)))),
+          mode === 'day'
+            ? h('div', { class: 'sf', style: { display: 'flex', gap: '6px', alignItems: 'flex-end' } },
+              h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Ngày'),
+                h('input', { class: 'sel', type: 'date', min: dayKeys[0], max: dayKeys[dayKeys.length - 1], value: selD, onchange: (e) => { if (e.target.value) { selD = e.target.value; draw(); } } })),
+              h('button', { class: 'btn', title: 'Ngày trước', onclick: () => { const p = dayKeys.filter((k) => k < selD).pop(); if (p) { selD = p; draw(); } } }, '‹'),
+              h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, '›'))
+            : h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
+              h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
           h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { S.refresh(true); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, '↻ Tải lại')),
         h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu = tiền hàng trừ giảm giá, chưa gồm VAT.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
+
+      if (mode === 'day') { drawDay(j, dayKeys); return; }
 
       if (partial) root.append(V.banner('warn', h('b', null, `${U.monthVN(selM)} chưa đủ tháng: `), `có ${A.days}/${A.dim} ngày, mới đến ${last ? U.dateVN(last) : '–'}. Tổng tháng thấp hơn thực tế; so sánh bằng chỉ số bình quân/ngày.`));
 
@@ -117,6 +139,44 @@
           footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.short(rs.reduce((a, x) => a + x.r, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
         }).el)));
     };
+    /* chế độ xem một ngày: so với hôm trước và cùng thứ tuần trước */
+    function drawDay(j, dayKeys) {
+      const A = agg(j, [selD]);
+      const pd = shift(selD, -1), wk = shift(selD, -7);
+      const P = j.days[pd] ? agg(j, [pd]) : null, W = j.days[wk] ? agg(j, [wk]) : null;
+      const d1 = (a, b) => (b && b.n ? C.pct(a, b) : undefined);
+      if (selD === localToday()) root.append(V.banner('info', 'Hôm nay chưa kết thúc: số liệu mới đến lúc đồng bộ gần nhất, sẽ tăng thêm.'));
+      if (!A.n) root.append(V.banner('warn', 'Ngày này chưa có hóa đơn (nghỉ bán hoặc chưa kéo dữ liệu).'));
+      root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+        V.kpi({ hero: true, title: `Doanh thu ${wdOf(selD)} ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${wdOf(wk)} ${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: d1(A.r, W), cmpText: 'hôm nay so với đó' }),
+        V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: d1(A.n, P), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: d1(A.q, P), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length) })));
+
+      const win = []; for (let i = 13; i >= 0; i--) win.push(shift(selD, -i));
+      root.append(V.card('14 ngày gần nhất', 'Cột đậm = ngày đang xem', U.chart({
+        type: 'bar',
+        data: { labels: win.map((d) => wdOf(d) + ' ' + Number(d.slice(8))), datasets: [{ type: 'bar', label: 'Doanh thu', data: win.map((d) => (j.days[d] ? dayOf(j.days[d]).r : null)), backgroundColor: win.map((d) => (d === selD ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
+        options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.short(c.parsed.y)}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+      }, 'sm')));
+
+      const itemRows = A.items.map((o) => Object.assign({}, o, { r: o.amt - o.promo }));
+      const tot = itemRows.reduce((a, o) => a + o.r, 0) || 1;
+      root.append(h('div', { style: { marginTop: '14px' } }, V.card('Mặt hàng bán trong ngày', 'Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.', U.dataTable({
+        rows: itemRows, sort: { k: 'r', dir: 'desc' }, pageSize: 20, csv: 'moments-mat-hang-' + selD, search: (o) => o.code + ' ' + o.name,
+        cols: [
+          { k: 'code', label: 'Mã', get: (o) => o.code },
+          { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
+          { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
+          { k: 'r', label: 'Doanh thu', num: true, get: (o) => o.r, fmt: U.short },
+          { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
+        ],
+        footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.short(rs.reduce((a, o) => a + o.r, 0)), ''],
+      }).el)));
+    }
+
     if (S.mom) draw();
     else {
       root.append(V.banner('info', 'Đang tải dữ liệu moments…'));
