@@ -7,7 +7,7 @@
   const C = SD.calc;
   const V = SD.vc;
 
-  let fCh = 7, fGroup = 'all', fSt = 'need';
+  let fCh = 7, fGroup = 'top', fSt = 'need';
   const openRows = new Set();
   const showAllKids = new Set();
   const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
@@ -83,13 +83,13 @@
     return box;
   }
 
-  function productRow(S, p, showGroup) {
+  function productRow(S, p, showGroup, rank) {
     const st = S.settings;
     const open = openRows.has(p.code);
     const w = whyOf(p, st);
     return h('div', { class: 'prw' + (open ? ' open' : '') },
       h('div', { class: 'prow', style: { borderLeftColor: ST_COL[p.status] }, onclick: () => { if (open) openRows.delete(p.code); else openRows.add(p.code); S.renderInv(); } },
-        h('div', { class: 'pn' }, h('span', { class: 'chev' }, open ? '▾' : '▸'),
+        h('div', { class: 'pn' }, rank ? h('span', { class: 'rk' }, rank) : null, h('span', { class: 'chev' }, open ? '▾' : '▸'),
           h('div', null, h('div', { class: 'pt' }, p.name), h('div', { class: 'ps' }, h('b', null, p.code), showGroup ? ' · ' + gName(p) : '', ' · ', w.short))),
         h('div', { class: 'pst' }, pTag(p)),
         coverCell(p, st),
@@ -146,8 +146,13 @@
       R.list.forEach((p) => { groupRev[gName(p)] = (groupRev[gName(p)] || 0) + (parentRev[p.code] || 0); });
       Object.values(byGroup).forEach((o) => { o.rev = groupRev[o.g] || 0; });
       const gList = Object.values(byGroup).sort((a, b) => b.rev - a.rev || b.n - a.n);
-      if (fGroup !== 'all' && !byGroup[fGroup]) fGroup = 'all';
+      if (fGroup !== 'all' && fGroup !== 'top' && !byGroup[fGroup]) fGroup = 'top';
 
+      // Top 10 mã cha cần nhập gấp (hết hàng / nhập gấp): gấp nhất trước, cùng mức thì bán chạy năm nay trước
+      const urgentL = need.filter((p) => p.status === 'out' || p.status === 'crit').sort((a, b) => C.SEV[a.status] - C.SEV[b.status] || (parentRev[b.code] || 0) - (parentRev[a.code] || 0));
+      const top10 = urgentL.slice(0, 10);
+      const topO = { n: top10.length, out: 0, crit: 0, warn: 0, part: 0, sug: 0, val: 0 };
+      top10.forEach((p) => { topO[p.status]++; topO.sug += p.sug; topO.val += p.sugValue; });
       const gItem = (key, label, o) => {
         const tot = Math.max(1, o.n);
         return h('div', { class: 'gi' + (fGroup === key ? ' on' : ''), onclick: () => { fGroup = key; fSt = 'need'; draw(); } },
@@ -156,15 +161,33 @@
           h('div', { class: 'gs' }, `${U.int(o.sug)} cái · ≈ ${U.short(o.val)}`), o.rev !== undefined ? h('div', { class: 'gs' }, `Bán năm ${yr}: ${U.short(o.rev)}`) : null);
       };
       const left = h('div', { class: 'glist card' },
-        h('div', { class: 'gh' }, 'Nhóm hàng cần nhập', h('div', { class: 'hint', style: { margin: '2px 0 0', fontWeight: 400 } }, `Xếp theo doanh thu năm ${yr}, bán chạy nhất trên cùng`)),
+        h('div', { class: 'gh' }, 'Nhóm hàng cần nhập', h('div', { class: 'hint', style: { margin: '2px 0 0', fontWeight: 400 } }, `Các nhóm bên dưới xếp theo doanh thu năm ${yr}, bán chạy nhất trên cùng`)),
+        gItem('top', '🔥 Top 10 nhập gấp', topO),
         gItem('all', 'Tất cả nhóm', { n: need.length, out: K.byStatus.out || 0, crit: K.byStatus.crit || 0, warn: K.byStatus.warn || 0, part: K.byStatus.part || 0, sug: K.sugQty, val: K.sugValue }),
         gList.map((o) => gItem(o.g, o.g, o)));
 
+      const isAllG = fGroup === 'all' || fGroup === 'top';
       const inG = need.filter((p) => fGroup === 'all' || gName(p) === fGroup);
       const cntSt = (s) => inG.filter((p) => s === 'need' || p.status === s).length;
       const rowsP = inG.filter((p) => fSt === 'need' || p.status === fSt).sort((a, b) => C.SEV[a.status] - C.SEV[b.status] || b.sugValue - a.sugValue);
       const sg = fGroup === 'all' ? { n: need.length, sug: K.sugQty, val: K.sugValue } : byGroup[fGroup];
-      const right = h('div', { class: 'card gright' },
+      let right;
+      if (fGroup === 'top') {
+        const gOrder = [];
+        top10.forEach((p) => { if (!gOrder.includes(gName(p))) gOrder.push(gName(p)); });
+        const tsum = top10.reduce((a, p) => ({ sug: a.sug + p.sug, val: a.val + p.sugValue }), { sug: 0, val: 0 });
+        right = h('div', { class: 'card gright' },
+          h('div', { class: 'gh2' }, h('div', null, h('h3', null, 'Top 10 mã cha cần nhập gấp'),
+            h('div', { class: 'hint', style: { margin: 0 } }, top10.length
+              ? `Chỉ tính mã hết hàng hoặc nhập gấp (${U.int(urgentL.length)} mã trong tất cả). Xếp theo mức khẩn cấp, cùng mức thì mã bán chạy năm ${yr} trước, rồi gom theo nhóm. Tổng nên nhập ${U.int(tsum.sug)} cái · ≈ ${U.short(tsum.val)}. Bấm vào dòng để xem lý do.`
+              : 'Không có mã cha nào hết hàng hoặc cần nhập gấp.'))),
+          top10.length ? h('div', { class: 'ptab' },
+            h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'pneed' }, 'Nên nhập')),
+            gOrder.map((g) => [
+              h('div', { class: 'grp-h' }, h('b', null, g), h('span', null, `${top10.filter((p) => gName(p) === g).length} mã · bán năm ${yr}: ${U.short(groupRev[g] || 0)}`)),
+              top10.filter((p) => gName(p) === g).map((p) => productRow(S, p, false, top10.indexOf(p) + 1)),
+            ])) : h('div', { class: 'empty' }, 'Không có mã nào cần nhập gấp.'));
+      } else right = h('div', { class: 'card gright' },
         h('div', { class: 'gh2' },
           h('div', null, h('h3', null, fGroup === 'all' ? 'Tất cả nhóm' : fGroup), h('div', { class: 'hint', style: { margin: 0 } }, sg ? `${U.int(sg.n)} mã cha · nên nhập ${U.int(sg.sug)} cái · ≈ ${U.short(sg.val)}. Bấm vào một dòng để xem lý do và các biến thể cần nhập.` : '')),
           h('span', { class: 'sp' }),
@@ -204,9 +227,9 @@
           : h('div', { class: 'empty' }, `Mới có 1 điểm: ${U.dateVN(hist[0] ? hist[0].d : K.asOf)} — ${U.short(K.value)}`))));
 
       /* hàng tồn dư / không bán */
-      const dead = R.list.filter((p) => (p.status === 'over' || p.status === 'slow') && (fGroup === 'all' || (p.group || '(không nhóm)') === fGroup));
+      const dead = R.list.filter((p) => (p.status === 'over' || p.status === 'slow') && (isAllG || (p.group || '(không nhóm)') === fGroup));
       root.append(h('details', { class: 'card', style: { marginBottom: '14px' } },
-        h('summary', null, `Tồn dư và không bán (${U.int(dead.length)} mã cha${fGroup === 'all' ? '' : ' trong nhóm ' + fGroup})`),
+        h('summary', null, `Tồn dư và không bán (${U.int(dead.length)} mã cha${isAllG ? '' : ' trong nhóm ' + fGroup})`),
         h('div', { class: 'hint', style: { margin: '8px 0 10px' } }, 'Hàng nằm kho nhiều so với tốc độ bán, hoặc có tồn mà không bán trong cửa sổ tính. Không nên nhập thêm.'),
         U.dataTable({
           rows: dead, sort: { k: 'value', dir: 'desc' }, pageSize: 10, csv: 'ton-du-' + K.asOf,
@@ -221,7 +244,7 @@
         }).el));
 
       /* bảng đầy đủ kiểu Excel (giữ cho ai cần) */
-      const rows = R.list.filter((p) => fGroup === 'all' || (p.group || '(không nhóm)') === fGroup);
+      const rows = R.list.filter((p) => isAllG || (p.group || '(không nhóm)') === fGroup);
       const kidTable = (p) => h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
         h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Tồn', 'Bán ' + K.window.days + 'n', 'Bán/tuần', 'Ngày tồn', 'Hết hàng dự kiến', 'Trạng thái', 'Nên nhập'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
         h('tbody', null, p.kids.map((k) => h('tr', null,
