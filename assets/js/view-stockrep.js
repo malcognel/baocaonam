@@ -35,13 +35,14 @@
     const hist = S.inv.history || [];
     let qTimer = null;
 
+    let qSet = null;
     const match = (p) => {
       if (F.groups && !F.groups.has(gName(p))) return false;
       if (F.st === 'need' ? !NEED.includes(p.status) : F.st === 'idle' ? !IDLE.includes(p.status) : F.st !== 'all' && p.status !== F.st) return false;
       if (F.abc !== 'all' && p._class !== F.abc) return false;
       if (F.cov !== 'all' && bucketOf(p) !== F.cov) return false;
       if (F.minVal !== '' && p.value < Number(F.minVal) * 1e6) return false;
-      if (F.q) { const q = F.q.toLowerCase(); if (!((p.code || '').toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q) || p.kids.some((k) => (k.sku || '').toLowerCase().includes(q)))) return false; }
+      if (qSet && !qSet.has(p.code)) return false;
       return true;
     };
     const isFiltered = () => F.ch !== 7 || F.groups || F.st !== 'all' || F.abc !== 'all' || F.cov !== 'all' || F.minVal !== '' || F.q;
@@ -52,6 +53,7 @@
       const hadQ = document.activeElement && document.activeElement.id === 'sr-q';
       U.destroyCharts();
       root.replaceChildren();
+      qSet = SD.search.codes(S, F.q);
       const R = S.getR(F.ch);
       const K = R.kpi;
       const all = R.list;
@@ -65,7 +67,7 @@
       const gbtn = h('button', { class: 'btn', onclick: () => {
         U.multiPicker(gbtn, groupsAll, F.groups || groupsAll, (s) => { F.groups = s.size === groupsAll.length || s.size === 0 ? null : s; clearTimeout(qTimer); qTimer = setTimeout(draw, 250); });
       } }, F.groups ? `${F.groups.size} nhóm` : 'Tất cả nhóm');
-      const q = h('input', { class: 'inp', id: 'sr-q', placeholder: 'Mã cha, tên, mã hàng…', value: F.q, oninput: (e) => { F.q = e.target.value.trim(); clearTimeout(qTimer); qTimer = setTimeout(draw, 300); } });
+      const q = h('input', { class: 'inp', id: 'sr-q', placeholder: 'Từ khóa: áo thun, mã, nhóm…', value: F.q, oninput: (e) => { F.q = e.target.value.trim(); clearTimeout(qTimer); qTimer = setTimeout(draw, 300); } });
       const mv = h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: F.minVal, style: { width: '96px' }, onchange: (e) => setF({ minVal: e.target.value.trim() }) });
       root.append(h('div', { class: 'card sfbar' },
         h('div', { class: 'tabs', style: { marginBottom: '10px' } }, CH_TABS.map(([cm, label]) => h('button', { class: 'tab' + (F.ch === cm ? ' on' : ''), onclick: () => setF({ ch: cm }) }, cm === 7 ? null : h('i', { style: { background: V.CH_COL[Math.log2(cm)] } }), label))),
@@ -79,6 +81,7 @@
         h('div', { class: 'sfsum' },
           h('span', null, h('b', null, U.int(L.length)), ` / ${U.int(all.length)} mã cha`, isFiltered() ? ` · ${U.short(sum(L, (p) => p.value))} / ${U.short(K.value)} giá trị tồn` : ''),
           F.ch !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán tính riêng kênh ${V.CH_NAME[Math.log2(F.ch)]}; tồn kho là tồn chung.`) : null,
+          F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.openKeyword(S, F.q) }, '📊 Xem chung ' + U.int(L.length) + ' mã') : null,
           isFiltered() ? h('button', { class: 'btn', onclick: () => { F = F0(); draw(); } }, '✕ Bỏ lọc') : null)));
 
       if (!L.length) {

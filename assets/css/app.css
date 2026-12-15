@@ -159,7 +159,7 @@ table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filt
 .kid th{position:static;background:transparent;cursor:default;backdrop-filter:none}
 .kidwrap{padding:8px 14px 12px 44px}
 /* modal */
-.mask{position:fixed;inset:0;background:rgba(20,18,40,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:50;display:grid;place-items:start center;overflow:auto;padding:4vh 16px}
+.mask{grid-template-columns:minmax(0,1fr);position:fixed;inset:0;background:rgba(20,18,40,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:50;display:grid;place-items:start center;overflow:auto;padding:4vh 16px}
 .modal{background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:32px;max-width:1100px;width:100%;box-shadow:0 30px 80px rgba(30,20,80,.35), inset 0 1px 0 rgba(255,255,255,.5)}
 [data-theme=dark] .modal{background:rgba(30,32,48,.9)}
 .modal .mh{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--line)}
@@ -336,3 +336,10 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:15px}
 .sbox .sit .b{grid-column:1;font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbox .sit .r{grid-row:1/3;grid-column:2;text-align:right;font-size:12px;color:var(--ink2);align-self:center}
 .sbox .shint{padding:18px;color:var(--ink3);font-size:13px;text-align:center}
+
+/* cửa sổ chi tiết không được rộng hơn màn hình */
+.modal{min-width:0}
+.modal .mb{min-width:0;overflow-wrap:anywhere}
+.modal .mh h2{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.modal .mb .grid>*,.modal .mb .tw{min-width:0}
+.modal .pstate .mute{min-width:0}

@@ -65,25 +65,121 @@
   }
 
   let idx = null, idxKey = null;
+  function getIndex(S) {
+    const key = S.M.months.join(',') + '|' + (S.inv ? S.inv.asOf : '') + '|' + (S.M.asOfSales || '') + '|' + (S.settings ? JSON.stringify([S.settings.leadDays, S.settings.coverDays, S.settings.velMonths]) : '');
+    if (!idx || idxKey !== key) { idx = buildIndex(S); idxKey = key; }
+    return idx;
+  }
+  /** Tập mã cha khớp từ khóa (mọi từ khóa đều phải có, không phân biệt dấu/hoa thường) */
+  function codes(S, q) {
+    if (!q || !String(q).trim()) return null;
+    return new Set(search(getIndex(S), q).map((r) => r.it.code));
+  }
+
+  /* ---------- xem chung nhiều sản phẩm cùng từ khóa (vd "áo thun") ---------- */
+  function openKeyword(S, q) {
+    const M = S.M;
+    const set = codes(S, q);
+    if (!set || !set.size) return;
+    const R = S.inv && S.inv.rows.length ? S.getR(7) : null;
+    const inv = new Map(R ? R.list.filter((p) => set.has(p.code)).map((p) => [p.code, p]) : []);
+    const months = M.months;
+    const wins = [1, 3, 6].map((n) => ({ n, days: Math.max(1, months.slice(-n).reduce((a, m) => a + M.info[m].days, 0)) }));
+    const m12 = new Set(months.slice(-12));
+    const ser = months.map((m) => ({ m, r: [0, 0, 0], q: 0, partial: M.info[m].partial }));
+    const per = {};
+    const skus = new Set();
+    const getP = (code) => (per[code] = per[code] || { code, rev12: 0, q12: 0, s: [0, 0, 0], first: null });
+    months.forEach((m, mi) => M.byMonth[m].forEach((F) => {
+      if (!set.has(F.parent)) return;
+      skus.add(F.sku);
+      const o = ser[mi];
+      o.r[0] += F.c[1]; o.r[1] += F.c[3]; o.r[2] += F.c[5]; o.q += F.q;
+      const p = getP(F.parent);
+      if (m12.has(m)) { p.rev12 += F.r; p.q12 += F.q; }
+      wins.forEach((w, i) => { if (mi >= months.length - w.n) p.s[i] += F.q; });
+    }));
+    inv.forEach((p, code) => { getP(code); p.kids.forEach((k) => skus.add(k.sku)); });
+    const rows = [...set].map((code) => {
+      const p = per[code] || { code, rev12: 0, q12: 0, s: [0, 0, 0] };
+      const ip = inv.get(code);
+      const P = M.parents[code];
+      return { code, name: (P && P.name) || (ip && ip.name) || code, group: (ip && ip.group) || (P && (M.prod[P.skus[0]] || {}).group) || '', rev12: p.rev12, q12: p.q12, s: p.s, ip };
+    });
+    const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
+    const tot = [0, 1, 2].map((i) => sum((r) => r.s[i]));
+    const tr = V.trendOf(M, tot);
+    const ips = rows.filter((r) => r.ip).map((r) => r.ip);
+    const stock = ips.reduce((a, p) => a + p.stock, 0), value = ips.reduce((a, p) => a + p.value, 0), vel = ips.reduce((a, p) => a + p.v, 0);
+    const nNeed = ips.filter((p) => ['out', 'crit', 'warn', 'part'].includes(p.status)).length;
+    const nIdle = ips.filter((p) => p.status === 'over' || p.status === 'slow').length;
+    const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
+    const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
+    const valBy = {}; ST_ORDER.forEach((st) => { valBy[st] = 0; }); ips.forEach((p) => { valBy[p.status] += p.value; });
+    const coverV = vel > 0 ? stock / vel : null;
+    const body = h('div');
+    body.append(h('div', { class: 'pstate' },
+      h('span', { class: 'chip on' }, 'Từ khóa: ' + q),
+      h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
+    body.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+      V.kpi({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true }),
+      V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: tot.map(U.int).join(' · '), unit: tr ? tr.t : '', sub: (tr && tr.tip ? tr.tip + '. ' : '') + 'Số cái bán 1 / 3 / 6 tháng gần nhất.' }),
+      ips.length ? V.kpi({ title: 'Tồn hiện tại', value: U.int(stock), unit: 'cái', sub: `${U.short(value)} giá vốn · ${coverV ? 'đủ ~' + U.int(coverV) + ' ngày bán' : 'không có tốc độ bán'}` }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
+      ips.length ? V.kpi({ title: 'Tình trạng', value: U.int(nNeed), unit: 'mã cần nhập', sub: `${U.int(nIdle)} mã tồn dư / không bán · ${U.int(ips.length)} mã có tồn` }) : null,
+      ips.length ? V.kpi({ title: 'Đề xuất nhập', value: U.int(ips.reduce((a, p) => a + p.sug, 0)), unit: 'cái', sub: '≈ ' + U.short(ips.reduce((a, p) => a + p.sugValue, 0)) + ' (giá vốn)' }) : null));
+    body.append(h('div', { class: 'grid g21' },
+      V.card('Doanh thu theo tháng', 'Gộp tất cả sản phẩm khớp, chia theo kênh (cột nhạt = tháng chưa đủ ngày)', U.chart({
+        type: 'bar',
+        data: { labels: ser.map((o) => U.monthS(o.m)), datasets: V.CH_NAME.map((n, i) => ({ label: n, data: ser.map((o) => o.r[i]), backgroundColor: V.CH_COL[i], stack: 's' })) },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.y)}` } } }, scales: { x: { stacked: true, ticks: { maxTicksLimit: 14 } }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
+      }, 'sm')),
+      ips.length ? V.card('Giá trị tồn theo tình trạng', 'Hàng khớp đang khỏe hay nằm kho', U.chart({ type: 'doughnut', data: { labels: ST_ORDER.map((st) => C.STATUS[st].label), datasets: [{ data: ST_ORDER.map((st) => valBy[st]), backgroundColor: ST_ORDER.map((st) => ST_COL[st]) }] }, options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.short(c.parsed)}` } } } } }, 'sm')) : V.card('Tồn kho', '', h('div', { class: 'empty' }, 'Chưa có dữ liệu tồn kho.'))));
+    body.append(h('div', { style: { marginTop: '14px' } }, V.card(`Các mã cha khớp "${q}"`, 'Bấm dòng để xem chi tiết từng mã cha.', U.dataTable({
+      rows, sort: { k: 'rev12', dir: 'desc' }, pageSize: 15, csv: 'tim-' + norm(q).replace(/\s+/g, '-'), onRow: (r) => { V.openProduct(S, r.code); },
+      cols: [
+        { k: 'code', label: 'Mã cha', get: (r) => r.code },
+        { k: 'name', label: 'Tên', get: (r) => r.name, cls: 'wrap' },
+        { k: 'group', label: 'Nhóm', get: (r) => r.group },
+        { k: 'rev12', label: 'DT 12T', num: true, get: (r) => r.rev12, fmt: U.short },
+        { k: 's0', label: 'Bán 1T', num: true, get: (r) => r.s[0], fmt: U.int },
+        { k: 's1', label: '3T', num: true, get: (r) => r.s[1], fmt: U.int },
+        { k: 's2', label: '6T', num: true, get: (r) => r.s[2], fmt: U.int },
+        { k: 'tr', label: 'Xu hướng', get: (r) => { const t = V.trendOf(M, r.s); return t ? t.x : null; }, fmt: (v, r) => { const t = V.trendOf(M, r.s); return t ? h('span', { class: 'tr ' + t.c, title: t.tip }, t.t) : ''; } },
+        { k: 'stock', label: 'Tồn', num: true, get: (r) => (r.ip ? r.ip.stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
+        { k: 'cover', label: 'Đủ bán (ngày)', num: true, get: (r) => (r.ip && r.ip.v > 0 ? r.ip.cover : null), fmt: (v) => (v === null ? '' : v === Infinity ? '∞' : U.int(v)) },
+        { k: 'st', label: 'Tình trạng', get: (r) => (r.ip ? C.SEV[r.ip.status] : 99), fmt: (_, r) => (r.ip ? h('span', { class: 'tg ' + C.STATUS[r.ip.status].cls }, C.STATUS[r.ip.status].label) : '') },
+        { k: 'sug', label: 'Nên nhập', num: true, get: (r) => (r.ip ? r.ip.sug : null), fmt: (v) => (v ? U.int(v) : '') },
+      ],
+    }).el)));
+    U.modal('Xem chung: ' + q, body, { width: '1180px' });
+  }
+
   function open(S) {
     if (!S.M || !S.M.months.length) return;
     if (document.querySelector('.smask')) return;
-    const key = S.M.months.join(',') + '|' + (S.inv ? S.inv.asOf : '') + '|' + (S.M.asOfSales || '');
-    if (!idx || idxKey !== key) { idx = buildIndex(S); idxKey = key; }
-    let cur = 0, list = [];
+    getIndex(S);
+    let cur = 0, list = [], acts = [];
     const res = h('div', { class: 'sres' });
     const input = h('input', { type: 'search', placeholder: 'Mã cha, mã hàng, tên sản phẩm, nhóm…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
     const close = () => { mask.remove(); document.removeEventListener('keydown', onKey, true); };
     const go = (it) => { close(); V.openProduct(S, it.code); };
+    const goKw = () => { const q = input.value.trim(); close(); openKeyword(S, q); };
     const paint = () => {
       const q = input.value;
       list = search(idx, q);
       cur = 0;
+      acts = [];
       if (!q.trim()) { res.replaceChildren(h('div', { class: 'shint' }, `Gõ để tìm trong ${U.int(idx.length)} mã cha. Hỗ trợ gõ không dấu, nhiều từ khóa.`)); return; }
       if (!list.length) { res.replaceChildren(h('div', { class: 'shint' }, 'Không tìm thấy sản phẩm nào khớp.')); return; }
-      res.replaceChildren(...list.slice(0, 40).map((r, i) => {
+      const kw = list.length > 1;
+      acts = (kw ? [goKw] : []).concat(list.slice(0, 40).map((r) => () => go(r.it)));
+      const head = kw ? [h('div', { class: 'sit kw on', onclick: goKw, onmousemove: () => setCur(0) },
+        h('div', { class: 'a' }, `📊 Xem chung ${U.int(list.length)} sản phẩm khớp “${q.trim()}”`),
+        h('div', { class: 'b' }, 'Tổng hợp doanh thu, xu hướng, tồn kho, đề xuất nhập của tất cả sản phẩm cùng từ khóa'))] : [];
+      res.replaceChildren(...head, ...list.slice(0, 40).map((r, i) => {
         const it = r.it, p = it.inv;
-        return h('div', { class: 'sit' + (i === 0 ? ' on' : ''), onclick: () => go(it), onmousemove: () => setCur(i) },
+        const ix = i + (kw ? 1 : 0);
+        return h('div', { class: 'sit' + (ix === 0 ? ' on' : ''), onclick: () => go(it), onmousemove: () => setCur(ix) },
           h('div', { class: 'a' }, it.code + ' · ' + it.name),
           h('div', { class: 'b' }, [it.group || '(không nhóm)', r.hitSku && r.hitSku !== it.code ? 'khớp mã hàng ' + r.hitSku : '', `${U.int(it.skus.length)} mã hàng`].filter(Boolean).join(' · ')),
           h('div', { class: 'r' }, p ? h('span', { class: 'tg ' + C.STATUS[p.status].cls }, C.STATUS[p.status].label) : null,
@@ -92,7 +188,7 @@
       if (list.length > 40) res.append(h('div', { class: 'shint' }, `Còn ${U.int(list.length - 40)} kết quả nữa, gõ thêm từ khóa để thu hẹp.`));
     };
     const setCur = (i) => {
-      cur = Math.max(0, Math.min(Math.min(list.length, 40) - 1, i));
+      cur = Math.max(0, Math.min(acts.length - 1, i));
       [...res.querySelectorAll('.sit')].forEach((e, j) => e.classList.toggle('on', j === cur));
       const e = res.querySelectorAll('.sit')[cur]; if (e) e.scrollIntoView({ block: 'nearest' });
     };
@@ -100,7 +196,7 @@
       if (e.key === 'Escape') { e.preventDefault(); close(); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); setCur(cur + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setCur(cur - 1); }
-      else if (e.key === 'Enter' && list[cur]) { e.preventDefault(); go(list[cur].it); }
+      else if (e.key === 'Enter' && acts[cur]) { e.preventDefault(); acts[cur](); }
     };
     const mask = h('div', { class: 'smask', onclick: (e) => { if (e.target === mask) close(); } },
       h('div', { class: 'sbox' }, h('div', { class: 'sin' }, h('span', null, '🔍'), input, h('button', { class: 'btn', onclick: close }, 'Đóng')), res));
@@ -119,5 +215,5 @@
     }
   });
 
-  SD.search = { open };
+  SD.search = { open, codes, openKeyword };
 })();
