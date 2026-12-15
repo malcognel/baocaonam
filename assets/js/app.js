@@ -31,6 +31,8 @@
     { id: 'products', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
     { id: 'channels', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
     { id: 'movers', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
+    { sep: 'Chuỗi 2' },
+    { id: 'moments', label: 'Tổng quan moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
     { sep: 'Tồn kho' },
     { id: 'stockrep', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
     { id: 'inventory', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },

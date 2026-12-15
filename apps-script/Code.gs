@@ -21,7 +21,7 @@
  * Sửa file này xong phải "Triển khai → Quản lý triển khai → Sửa → Phiên bản mới" thì mới có hiệu lực.
  */
 
-const FILES = { sales: 'sales.json', inv: 'inventory.json' };
+const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json' };
 
 function out_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);

@@ -1,0 +1,127 @@
+/* Trang Tổng quan moments (chuỗi 2, dữ liệu CukCuk): doanh thu theo ngày, so với tháng trước, mặt hàng bán chạy. Dữ liệu lấy từ Apps Script (moments-sales.json). */
+(function () {
+  'use strict';
+  const { h } = SD.u;
+  const U = SD.u;
+  const C = SD.calc;
+  const V = SD.vc;
+  const D = SD.data;
+
+  let selM = null;
+
+  /* một ngày: gộp mọi chi nhánh. Doanh thu = Amount − giảm giá của hóa đơn (cách tính của báo cáo ngày). */
+  function dayOf(d) {
+    let n = 0, amt = 0, disc = 0, q = 0;
+    for (const b of Object.values(d.b || {})) {
+      n += b.n; amt += b.amt; disc += b.disc;
+      for (const it of Object.values(b.it || {})) q += it[1];
+    }
+    return { n, r: amt - disc, q };
+  }
+  function monthOf(j, m) {
+    const days = Object.keys(j.days).filter((k) => k.slice(0, 7) === m).sort();
+    const rows = days.map((k) => Object.assign({ d: k }, dayOf(j.days[k])));
+    const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
+    const [y, mo] = m.split('-').map(Number);
+    const dim = new Date(y, mo, 0).getDate();
+    const items = {};
+    days.forEach((k) => {
+      for (const b of Object.values(j.days[k].b || {})) {
+        for (const [code, it] of Object.entries(b.it || {})) {
+          const o = (items[code] = items[code] || { code, name: it[0], q: 0, amt: 0, promo: 0 });
+          o.q += it[1]; o.amt += it[2]; o.promo += it[3];
+        }
+      }
+    });
+    const r = sum((x) => x.r), n = sum((x) => x.n);
+    return { m, rows, days: rows.length, dim, r, n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
+  }
+
+  async function load(S) {
+    const s = D.getSettings();
+    const r = await D.cloudCall(s.cloudUrl, s.cloudKey, 'get', { what: 'moments' });
+    S.mom = r.data && r.data.days ? r.data : { days: {}, updatedAt: null };
+  }
+
+  SD.views.moments = (S) => {
+    const root = h('div');
+    const draw = () => {
+      U.destroyCharts();
+      root.replaceChildren();
+      const j = S.mom;
+      const months = [...new Set(Object.keys(j.days).map((k) => k.slice(0, 7)))].sort();
+      if (!months.length) {
+        root.append(V.banner('info', 'Chưa có dữ liệu moments. Chạy hàm syncCukcuk trong Apps Script để kéo dữ liệu CukCuk về Drive.'));
+        return;
+      }
+      if (!selM || !months.includes(selM)) selM = months[months.length - 1];
+      const A = monthOf(j, selM);
+      const pm = C.addMonths(selM, -1);
+      const P = months.includes(pm) ? monthOf(j, pm) : null;
+      const partial = A.days < A.dim;
+      const cmp = P ? 'vs ' + U.monthVN(pm) : '';
+      const last = A.rows.length ? A.rows[A.rows.length - 1].d : null;
+
+      root.append(h('div', { class: 'card sfbar' },
+        h('div', { class: 'sfgrid' },
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
+            h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
+          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, '↻ Tải lại')),
+        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu = tiền hàng trừ giảm giá, chưa gồm VAT.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
+
+      if (partial) root.append(V.banner('warn', h('b', null, `${U.monthVN(selM)} chưa đủ tháng: `), `có ${A.days}/${A.dim} ngày, mới đến ${last ? U.dateVN(last) : '–'}. Tổng tháng thấp hơn thực tế; so sánh bằng chỉ số bình quân/ngày.`));
+
+      const dTot = !partial && P ? C.pct(A.r, P.r) : undefined;
+      root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+        V.kpi({ hero: true, title: 'Doanh thu', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dTot, cmpText: dTot !== undefined ? cmp : '', spark: U.spark(A.rows.map((x) => x.r), { color: '#fff' }) }),
+        V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }),
+        V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: P && !partial ? C.pct(A.n, P.n) : undefined, cmpText: P && !partial ? cmp : '' }),
+        V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp }),
+        V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: P && !partial ? C.pct(A.q, P.q) : undefined, cmpText: P && !partial ? cmp : '' }),
+        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length) })));
+
+      const labels = A.rows.map((x) => Number(x.d.slice(8)));
+      const ds = [{ type: 'bar', label: U.monthVN(selM), data: A.rows.map((x) => x.r), backgroundColor: '#3fc1c9', borderRadius: 4, order: 2 }];
+      if (P) {
+        const byDay = {}; P.rows.forEach((x) => { byDay[Number(x.d.slice(8))] = x.r; });
+        ds.push({ type: 'line', label: U.monthVN(pm), data: labels.map((d) => (byDay[d] === undefined ? null : byDay[d])), borderColor: '#a3a8c7', backgroundColor: '#a3a8c7', pointRadius: 2, tension: 0.2, order: 1 });
+      }
+      root.append(V.card('Doanh thu theo ngày', P ? 'Cột = tháng đang chọn, đường = cùng ngày của tháng trước' : 'Doanh thu từng ngày trong tháng', U.chart({
+        type: 'bar', data: { labels, datasets: ds },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.y)}` } } }, scales: { x: { title: { display: false } }, y: { ticks: { callback: U.shortAxis } } } },
+      }, 'sm')));
+
+      const itemRows = A.items.map((o) => Object.assign({}, o, { r: o.amt - o.promo }));
+      const tot = itemRows.reduce((a, o) => a + o.r, 0) || 1;
+      root.append(h('div', { class: 'grid g2', style: { marginTop: '14px' } },
+        V.card('Mặt hàng bán chạy', `Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.`, U.dataTable({
+          rows: itemRows, sort: { k: 'r', dir: 'desc' }, pageSize: 15, csv: 'moments-mat-hang-' + selM, search: (o) => o.code + ' ' + o.name,
+          cols: [
+            { k: 'code', label: 'Mã', get: (o) => o.code },
+            { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
+            { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
+            { k: 'r', label: 'Doanh thu', num: true, get: (o) => o.r, fmt: U.short },
+            { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
+          ],
+          footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.short(rs.reduce((a, o) => a + o.r, 0)), ''],
+        }).el),
+        V.card('Doanh thu từng ngày', 'Mới nhất trên cùng', U.dataTable({
+          rows: A.rows, sort: { k: 'd', dir: 'desc' }, pageSize: 15, csv: 'moments-theo-ngay-' + selM,
+          cols: [
+            { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
+            { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int },
+            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.short },
+            { k: 'b', label: 'TB/hóa đơn', num: true, get: (x) => (x.n ? x.r / x.n : 0), fmt: (v) => U.vnd(v) },
+            { k: 'q', label: 'SL món', num: true, get: (x) => x.q, fmt: U.int },
+          ],
+          footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.short(rs.reduce((a, x) => a + x.r, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
+        }).el)));
+    };
+    if (S.mom) draw();
+    else {
+      root.append(V.banner('info', 'Đang tải dữ liệu moments…'));
+      load(S).then(draw).catch((e) => { root.replaceChildren(V.banner('warn', 'Không tải được dữ liệu moments: ' + e.message + '. Hãy chắc chắn Apps Script đã triển khai phiên bản mới.')); });
+    }
+    return root;
+  };
+})();
