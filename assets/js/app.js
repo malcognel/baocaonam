@@ -150,6 +150,23 @@
 
   function toggleTheme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); }
 
+  /* tự lấy bản mới của trang: so version.json (luôn tải mới) với số phiên bản trong index.html đang chạy */
+  async function checkVersion() {
+    try {
+      if (location.protocol === 'file:') return;
+      const cur = (document.querySelector('meta[name=app-version]') || {}).content;
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const v = (await r.json()).v;
+      if (!v || v === cur) return;
+      if (sessionStorage.getItem('bcn_ver_try') === v) return; // đã thử tải lại cho bản này, tránh lặp
+      sessionStorage.setItem('bcn_ver_try', v);
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      location.reload();
+    } catch (e) { /* offline: bỏ qua */ }
+  }
+
   function render() {
     U.destroyCharts();
     const root = $('#app');
@@ -252,7 +269,9 @@
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
     await refresh(true);
     setInterval(() => refresh(false), 5 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(false); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(false); checkVersion(); } });
+    setInterval(checkVersion, 5 * 60 * 1000);
+    checkVersion();
   }
   window.addEventListener('DOMContentLoaded', boot);
   SD.views = SD.views || {};
