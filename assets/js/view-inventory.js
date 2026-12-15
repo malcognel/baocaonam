@@ -164,8 +164,8 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Đề xuất nhập ≥ (triệu đ)'), h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: fMinVal, onchange: (e) => { fMinVal = e.target.value.trim(); draw(); } }))),
         h('div', { class: 'sfsum' },
           h('span', null, h('b', null, U.int(need.length)), fq ? ' mã cha khớp "' + fq + '" (tìm trong cả mã đủ hàng và tồn dư)' : ' mã cha cần nhập' + (isFilt() ? ' sau khi lọc' : '')),
-          fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, '📊 Xem chung ' + U.int(need.length) + ' mã') : null,
-          isFilt() ? h('button', { class: 'btn', onclick: () => { fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; draw(); } }, '✕ Bỏ lọc') : null)));
+          fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, U.ico('chart'), ' Xem chung ' + U.int(need.length) + ' mã') : null,
+          isFilt() ? h('button', { class: 'btn', onclick: () => { fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; draw(); } }, U.ico('close'), ' Bỏ lọc') : null)));
       if (hadQ) requestAnimationFrame(() => { const el = document.getElementById('inv-q'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } } });
 
       /* 2. tổng quan một dòng */
@@ -206,7 +206,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
       };
       const left = h('div', { class: 'glist card' },
         h('div', { class: 'gh' }, 'Nhóm hàng cần nhập', h('div', { class: 'hint', style: { margin: '2px 0 0', fontWeight: 400 } }, `Các nhóm bên dưới xếp theo doanh thu năm ${yr}, bán chạy nhất trên cùng`)),
-        gItem('top', '🔥 Top 10 nhập gấp', topO),
+        gItem('top', [U.ico('fire'), ' Top 10 nhập gấp'], topO),
         gItem('all', 'Tất cả nhóm', { n: need.length, out: agg.out, crit: agg.crit, warn: agg.warn, part: agg.part, sug: agg.sug, val: agg.val }),
         gList.map((o) => gItem(o.g, o.g, o)));
 

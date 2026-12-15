@@ -25,6 +25,28 @@
   }
   const $ = (s, r) => (r || document).querySelector(s);
 
+  /* icon tối giản (nét mảnh, màu theo chữ) dùng thay emoji ở mọi nơi */
+  const ICO = {
+    search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-4.3-4.3',
+    chart: 'M5 20V11M12 20V4M19 20v-6',
+    print: 'M7 9V3h10v6M7 17H5a1 1 0 01-1-1v-5a1 1 0 011-1h14a1 1 0 011 1v5a1 1 0 01-1 1h-2M7 14h10v7H7z',
+    fire: 'M12 3c.5 3.5 4.5 5 4.5 10a4.5 4.5 0 01-9 0c0-1.8.8-3 2-4 0 1.6.8 2.5 1.8 2.5C12 9 11 6 12 3z',
+    warn: 'M12 4l9 16H3L12 4zM12 10v4M12 17v.5',
+    sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+    sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',
+    moon: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    up: 'M12 16V4m0 0L8 8m4-4l4 4M4 20h16',
+    down: 'M12 4v12m0 0l-4-4m4 4l4-4M4 20h16',
+    refresh: 'M20 11a8 8 0 10-2.3 6M20 4v7h-7',
+    close: 'M6 6l12 12M18 6L6 18',
+    check: 'M5 12.5l4.5 4.5L19 7',
+    star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5z',
+  };
+  function ico(k) {
+    return h('span', { class: 'ico', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICO[k] + '"/></svg>' });
+  }
+
   /* ---------- định dạng ---------- */
   const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
   const nf1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -88,7 +110,7 @@
     const esc_ = (e) => e.key === 'Escape' && close();
     const mask = h('div', { class: 'mask', onmousedown: (e) => e.target === mask && close() },
       h('div', { class: 'modal', style: opts && opts.width ? { maxWidth: opts.width } : null },
-        h('div', { class: 'mh' }, h('h2', null, title), h('button', { class: 'x', onclick: close, title: 'Đóng (Esc)' }, '✕')),
+        h('div', { class: 'mh' }, h('h2', null, title), h('button', { class: 'x', onclick: close, title: 'Đóng (Esc)' }, ico('close'))),
         h('div', { class: 'mb' }, bodyNode)));
     document.body.append(mask);
     document.addEventListener('keydown', esc_);
@@ -127,7 +149,7 @@
     const search = opt.search
       ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', style: { minWidth: '220px' }, oninput: (e) => { q = e.target.value.trim().toLowerCase(); page = 0; draw(); } })
       : null;
-    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, '⬇ CSV') : null);
+    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
     const body = h('div');
     const pager = h('div', { class: 'pg' });
     wrap.append(tbar, body, pager);
@@ -272,5 +294,5 @@
     return pop;
   }
 
-  SD.u = { h, $, int, vnd, short, shortAxis, pctF, pct0, dec1, dateVN, dateS, monthVN, monthS, esc, delta, spark, toast, modal, download, toCsv, dataTable, chart, destroyCharts, moneyTip, PAL, multiPicker };
+  SD.u = { h, $, int, vnd, short, shortAxis, pctF, pct0, dec1, dateVN, dateS, monthVN, monthS, esc, delta, spark, toast, modal, download, toCsv, dataTable, chart, destroyCharts, moneyTip, PAL, multiPicker, ico };
 })(window);

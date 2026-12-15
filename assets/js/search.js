@@ -1,4 +1,4 @@
-/* Tìm nhanh sản phẩm: bảng tìm kiếm dùng ở mọi trang (nút 🔍, phím "/" hoặc Ctrl+K). Chọn kết quả mở "thực trạng" của mã cha. */
+/* Tìm nhanh sản phẩm: bảng tìm kiếm dùng ở mọi trang (nút tìm, phím "/" hoặc Ctrl+K). Chọn kết quả mở "thực trạng" của mã cha. */
 (function () {
   'use strict';
   const { h } = SD.u;
@@ -160,7 +160,7 @@
     const sel = new Set(items.map((p) => p.code));
     const info = h('b', null);
     const allBtn = h('button', { class: 'btn' });
-    const go = h('button', { class: 'btn pri' }, '📊 Xem chung');
+    const go = h('button', { class: 'btn pri' }, U.ico('chart'), ' Xem chung');
     const boxes = [];
     const up = () => {
       info.textContent = `${U.int(sel.size)}/${U.int(items.length)} mã cha đã chọn`;
@@ -201,7 +201,7 @@
     };
     const kwTitle = h('div', { class: 'a' });
     const kwBtn = h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); if (sel.size === list.length) sel.clear(); else list.forEach((r) => sel.add(r.it.code)); res.querySelectorAll('.sck').forEach((c) => { c.checked = sel.has(c.dataset.code); }); upKw(); } });
-    const upKw = () => { kwTitle.textContent = `📊 Xem chung ${U.int(sel.size)}/${U.int(list.length)} sản phẩm đã chọn`; kwBtn.textContent = sel.size === list.length ? 'Bỏ chọn hết' : 'Chọn tất cả'; };
+    const upKw = () => { kwTitle.replaceChildren(U.ico('chart'), ` Xem chung ${U.int(sel.size)}/${U.int(list.length)} sản phẩm đã chọn`); kwBtn.textContent = sel.size === list.length ? 'Bỏ chọn hết' : 'Chọn tất cả'; };
     const paint = () => {
       const q = input.value;
       list = search(idx, q);
@@ -239,7 +239,7 @@
       else if (e.key === 'Enter' && acts[cur]) { e.preventDefault(); acts[cur](); }
     };
     const mask = h('div', { class: 'smask', onclick: (e) => { if (e.target === mask) close(); } },
-      h('div', { class: 'sbox' }, h('div', { class: 'sin' }, h('span', null, '🔍'), input, h('button', { class: 'btn', onclick: close }, 'Đóng')), res));
+      h('div', { class: 'sbox' }, h('div', { class: 'sin' }, h('span', null, U.ico('search')), input, h('button', { class: 'btn', onclick: close }, 'Đóng')), res));
     input.addEventListener('input', paint);
     document.addEventListener('keydown', onKey, true);
     document.body.append(mask);

@@ -114,7 +114,7 @@
         U.multiPicker(gbtn, M.groups, f.groups || M.groups, (s) => { f.groups = s.size === M.groups.length || s.size === 0 ? null : s; render(); });
       } }, 'Nhóm hàng: ' + (f.groups ? f.groups.size + ' chọn' : 'tất cả'));
       bar.append(gbtn);
-      if (f.groups || f.cm !== 7) bar.append(h('button', { class: 'btn', onclick: () => { f.groups = null; f.cm = 7; render(); } }, '✕ Bỏ lọc'));
+      if (f.groups || f.cm !== 7) bar.append(h('button', { class: 'btn', onclick: () => { f.groups = null; f.cm = 7; render(); } }, U.ico('close'), ' Bỏ lọc'));
     }
     return bar;
   }
@@ -139,7 +139,7 @@
         h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (viewOnly ? 'đồng bộ từ Google Drive' : S.from.sales === 'local' ? 'dữ liệu import trên máy này' : 'dữ liệu đóng gói')),
         viewOnly ? h('div', { style: { marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' } },
           h('span', { class: 'pill' }, 'Chỉ xem'),
-          h('button', { class: 'btn', onclick: async () => { await S.refresh(false, true); } }, '↻ Làm mới'),
+          h('button', { class: 'btn', onclick: async () => { await S.refresh(false, true); } }, U.ico('refresh'), ' Làm mới'),
           h('button', { class: 'btn', title: 'Xóa mã và dữ liệu lưu trên thiết bị này', onclick: async () => { if (!confirm('Đăng xuất khỏi thiết bị này?')) return; await SD.data.resetLocal(); localStorage.removeItem('bcn_settings'); location.hash = ''; location.reload(); } }, 'Đăng xuất')) : null));
   }
 
@@ -192,11 +192,11 @@
       h('div', { class: 'row1' },
         h('div', null, h('h1', null, route.label), h('div', { class: 'sub' }, route.sub)),
         h('span', { class: 'sp' }),
-        S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, `⚠ ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
-        route.filters ? h('button', { class: 'btn ftoggle', onclick: (e) => e.currentTarget.closest('.topbar').classList.toggle('fopen') }, '⚙ Bộ lọc') : null,
-        h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, '🔍 Tìm sản phẩm…', h('kbd', null, '/')),
-        h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'),
-        h('button', { class: 'btn dt', onclick: () => window.print() }, '🖨 In / PDF')),
+        S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
+        route.filters ? h('button', { class: 'btn ftoggle', onclick: (e) => e.currentTarget.closest('.topbar').classList.toggle('fopen') }, U.ico('sliders'), ' Bộ lọc') : null,
+        h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
+        h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),
+        h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF')),
       route.filters ? filterBar(route) : null);
     const view = SD.views[route.id];
     let content;
@@ -204,10 +204,10 @@
     // thanh trên cùng + menu trượt cho điện thoại (ẩn trên máy tính bằng CSS)
     const appEl = h('div', { class: 'app' });
     const mbar = h('div', { class: 'mbar' },
-      h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, '☰'),
+      h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, U.ico('menu')),
       h('div', { class: 'ttl' }, route.label),
-      h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, '🔍 ', h('span', null, 'Tìm sản phẩm')),
-      h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'));
+      h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
+      h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
     appEl.append(mbar, scrim, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, content)));
     root.replaceChildren(appEl);

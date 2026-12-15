@@ -80,7 +80,7 @@
       h('div', { class: 'head' },
         h('div', null, h('h3', null, `Doanh thu ${U.monthVN(p.month)}`, h('span', { class: 'pill', style: { marginLeft: '8px' } }, i.isNew ? 'tháng mới' : 'cập nhật tháng đã có')), h('div', { class: 'hint' }, p.fileName)),
         h('span', { class: 'sp' }),
-        h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; redraw(); } }, it.include ? '✓ Sẽ ghi' : 'Bỏ qua')),
+        h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; redraw(); } }, it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua')),
       h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } },
         h('span', { class: 'lbl' }, 'Dữ liệu đến ngày'),
         h('input', { class: 'inp', type: 'date', min: p.cover.from, max: p.period.to, value: it.to, onchange: (e) => { if (e.target.value) { it.to = e.target.value; redraw(); } } }),
@@ -101,7 +101,7 @@
       h('div', { class: 'head' },
         h('div', null, h('h3', null, 'Tồn kho', h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'thay toàn bộ ảnh chụp tồn')), h('div', { class: 'hint' }, it.parsed.fileName)),
         h('span', { class: 'sp' }),
-        h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; redraw(); } }, it.include ? '✓ Sẽ ghi' : 'Bỏ qua')),
+        h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; redraw(); } }, it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua')),
       h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } },
         h('span', { class: 'lbl' }, 'Tồn tại ngày'), h('input', { class: 'inp', type: 'date', value: it.asOf, onchange: (e) => { if (e.target.value) { it.asOf = e.target.value; redraw(); } } }),
         h('span', { class: 'mute' }, `(đọc từ ${it.parsed.asOfSource})`)),
@@ -174,7 +174,7 @@
       const drop = h('div', { class: 'drop', onclick: () => fileInput.click(),
         ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
         ondrop: async (e) => { e.preventDefault(); drop.classList.remove('over'); pending = pending.concat(await readFiles([...e.dataTransfer.files], S)); draw(); } },
-        h('div', { style: { fontSize: '30px' } }, '⬆'), h('b', null, 'Kéo thả file vào đây hoặc bấm để chọn'),
+        h('div', { style: { fontSize: '30px' } }, U.ico('up')), h('b', null, 'Kéo thả file vào đây hoặc bấm để chọn'),
         h('div', null, 'Nhận: Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc'), fileInput);
       root.append(drop);
 
@@ -186,7 +186,7 @@
           else if (it.kind === 'sales') list.append(salesCard(it, draw));
           else if (it.kind === 'inv') list.append(invCard(it, draw));
           else list.append(h('div', { class: 'card', style: { marginBottom: '12px' } },
-            h('div', { class: 'head' }, h('div', null, h('h3', null, 'CSV gộp ' + it.parsed.items.length + ' tháng'), h('div', { class: 'hint' }, it.parsed.fileName)), h('span', { class: 'sp' }), h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; draw(); } }, it.include ? '✓ Sẽ ghi' : 'Bỏ qua')),
+            h('div', { class: 'head' }, h('div', null, h('h3', null, 'CSV gộp ' + it.parsed.items.length + ' tháng'), h('div', { class: 'hint' }, it.parsed.fileName)), h('span', { class: 'sp' }), h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; draw(); } }, it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua')),
             h('div', { class: 'mute' }, 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
             h('div', { class: 'mgrid', style: { marginTop: '10px' } }, it.parsed.items.map((x, k) => h('div', { class: 'mcell' }, h('b', null, U.monthVN(x.month)), U.short(x.totals.r), it.infos[k].isNew ? ' · mới' : ''))),
             issuesEl(it.infos.flatMap((x) => x.issues))));
@@ -237,9 +237,9 @@
         h('div', { class: 'card' }, h('h3', null, 'Sao lưu & xuất bản'),
           h('div', { class: 'hint' }, 'Dữ liệu import nằm trong trình duyệt của máy này. Hãy xuất ra file để lưu lên Drive / đưa lên GitHub, để máy khác cũng thấy.'),
           h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-            h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, '⬇ Sao lưu (.json)'),
-            h('button', { class: 'btn', onclick: () => jsonIn.click() }, '⬆ Khôi phục từ sao lưu'), jsonIn,
-            h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js trong thư mục web rồi đẩy lên GitHub', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, '⬇ Xuất data cho web (sales.js + inventory.js)')),
+            h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, U.ico('down'), ' Sao lưu (.json)'),
+            h('button', { class: 'btn', onclick: () => jsonIn.click() }, U.ico('up'), ' Khôi phục từ sao lưu'), jsonIn,
+            h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js trong thư mục web rồi đẩy lên GitHub', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, U.ico('down'), ' Xuất data cho web (sales.js + inventory.js)')),
           h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web?')) { await D.resetLocal(); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
         cloudCard(S)));
     };
@@ -259,8 +259,8 @@
       url, key,
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } },
         h('button', { class: 'btn', onclick: run(async () => { const m = await SD.cloud.meta(); return `Kết nối được. Drive: doanh thu cập nhật ${m.sales && m.sales.updatedAt ? new Date(m.sales.updatedAt).toLocaleString('vi-VN') : 'chưa có'}.`; }) }, 'Kiểm tra'),
-        h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.push(S); return 'Đã tải lên Drive.'; }) }, '⬆ Đẩy lên Drive'),
-        h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.pull(S); S.render(); return 'Đã tải từ Drive.'; }) }, '⬇ Lấy từ Drive')),
+        h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.push(S); return 'Đã tải lên Drive.'; }) }, U.ico('up'), ' Đẩy lên Drive'),
+        h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.pull(S); S.render(); return 'Đã tải từ Drive.'; }) }, U.ico('down'), ' Lấy từ Drive')),
       msg,
       shareBox());
   }

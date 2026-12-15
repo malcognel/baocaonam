@@ -54,7 +54,7 @@
     if (grp.length) {
       grp.sort((a, b) => b.r - a.r);
       const share = grp[0].r / T.r;
-      add('info', '★', 'Nhóm lớn nhất: ', h('b', null, grp[0].key), ` (${U.pct0(share)} doanh thu). Top 3 nhóm chiếm ${U.pct0(grp.slice(0, 3).reduce((a, g) => a + g.r, 0) / T.r)}.`);
+      add('info', U.ico('star'), 'Nhóm lớn nhất: ', h('b', null, grp[0].key), ` (${U.pct0(share)} doanh thu). Top 3 nhóm chiếm ${U.pct0(grp.slice(0, 3).reduce((a, g) => a + g.r, 0) / T.r)}.`);
       if (cf && cmpHasData) {
         const g0 = new Map(C.groupBy(M, cf, (F) => F.group).map((x) => [x.key, x.r]));
         const mv = grp.map((g) => ({ k: g.key, d: g.r - (g0.get(g.key) || 0) })).sort((a, b) => b.d - a.d);
@@ -74,7 +74,7 @@
       const R = S.getR();
       const k = R.kpi.byStatus;
       const urgent = (k.out || 0) + (k.crit || 0);
-      add(urgent ? 'warn' : 'good', urgent ? '!' : '✓', urgent ? [h('b', null, `${urgent} mã cha`), ` hết hàng hoặc sắp hết trước khi hàng mới về — `, h('a', { href: '#inventory' }, 'xem cảnh báo nhập hàng'), '.'] : 'Không có mã cha nào cần nhập gấp.');
+      add(urgent ? 'warn' : 'good', urgent ? '!' : U.ico('check'), urgent ? [h('b', null, `${urgent} mã cha`), ` hết hàng hoặc sắp hết trước khi hàng mới về — `, h('a', { href: '#inventory' }, 'xem cảnh báo nhập hàng'), '.'] : 'Không có mã cha nào cần nhập gấp.');
       if (R.kpi.coverAll) add('info', '▣', `Tồn kho ${U.short(R.kpi.value)} (${U.int(R.kpi.stock)} cái), đủ bán khoảng ${U.int(R.kpi.coverAll)} ngày theo tốc độ ${R.kpi.window.days} ngày gần nhất.`);
     }
 
