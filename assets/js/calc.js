@@ -241,6 +241,15 @@
       soldSku[F.sku] = (soldSku[F.sku] || 0) + vq(F, cm);
       revSku[F.sku] = (revSku[F.sku] || 0) + vr(F, cm);
     }
+    // số lượng bán 1 / 3 / 6 tháng gần nhất (theo kênh đang chọn) để xem xu hướng
+    const WIN = [1, 3, 6];
+    const winSold = {}, winDays = {};
+    for (const w of WIN) {
+      const ms = M.months.slice(-w);
+      winDays[w] = Math.max(1, ms.reduce((a, m) => a + M.info[m].days, 0));
+      const o = (winSold[w] = {});
+      for (const m of ms) for (const F of M.byMonth[m]) o[F.sku] = (o[F.sku] || 0) + vq(F, cm);
+    }
     // lần bán gần nhất của từng mã cha (toàn lịch sử)
     const lastSale = {};
     for (const m of M.months) for (const F of M.byMonth[m]) if (F.q > 0) lastSale[F.parent] = m;
@@ -291,6 +300,7 @@
       if (!p.kids.length) continue;
       let nAlert = 0, sug = 0, sugVal = 0, outV = 0, uncV = 0, alertV = 0, sellV = 0, nSell = 0;
       for (const k of p.kids) {
+        k.s = WIN.map((w) => winSold[w][k.sku] || 0);
         k.v = k.sold > 0 ? k.sold / wDays : 0;
         k.cover = k.v > 0 ? k.stock / k.v : k.stock > 0 ? Infinity : 0;
         k.need = Math.max(0, Math.ceil(k.v * (lead + cover) - k.stock));
@@ -305,6 +315,7 @@
         p.stock += k.stock; p.value += k.value; p.transit += k.transit; p.incoming += k.incoming;
         p.sold += k.sold; p.rev += k.rev;
       }
+      p.s = WIN.map((w, i) => p.kids.reduce((a, k) => a + k.s[i], 0));
       p.unitCostAvg = p.stock > 0 ? p.value / p.stock : 0;
       p.v = p.sold > 0 ? p.sold / wDays : 0;
       p.cover = p.v > 0 ? p.stock / p.v : p.stock > 0 ? Infinity : 0;
@@ -369,7 +380,7 @@
     };
     for (const s of Object.keys(STATUS)) kpi.byStatus[s] = list.filter((p) => p.status === s).length;
     kpi.coverAll = kpi.v > 0 ? kpi.stock / kpi.v : null;
-    return { list, kpi, missingList, cm, st: Object.assign({}, st) };
+    return { list, kpi, missingList, cm, wins: WIN.map((w) => ({ n: w, days: winDays[w] })), st: Object.assign({}, st) };
   }
 
   SD.calc = {

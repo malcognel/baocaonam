@@ -64,6 +64,19 @@
       h('span', null, pc + '% lượng bán thiếu'), h('small', null, na + '/' + Math.max(p.nSell, na) + ' biến thể'));
   }
 
+  /** Xu hướng: so tốc độ bán/ngày của 1 tháng gần nhất với 6 tháng */
+  function trendOf(s, wins) {
+    const r1 = s[0] / wins[0].days, r6 = s[2] / wins[2].days;
+    if (!(r6 > 0)) return s[0] > 0 ? { c: 'up', t: '▲', tip: 'Mới bán gần đây' } : null;
+    const x = r1 / r6;
+    if (x >= 1.25) return { c: 'up', t: '▲', tip: 'Tháng gần nhất bán nhanh hơn trung bình 6 tháng ' + Math.round((x - 1) * 100) + '%' };
+    if (x <= 0.75) return { c: 'down', t: '▼', tip: 'Tháng gần nhất bán chậm hơn trung bình 6 tháng ' + Math.round((1 - x) * 100) + '%' };
+    return { c: 'flat', t: '●', tip: 'Tốc độ bán ổn định so với 6 tháng' };
+  }
+  const salesCell = (s, wins) => { const tr = trendOf(s, wins); return h('div', { class: 'psl', title: 'Số lượng bán 1 / 3 / 6 tháng gần nhất' }, s.map((x) => h('b', null, U.int(x))), tr ? h('i', { class: 'tr ' + tr.c, title: tr.tip }, tr.t) : h('i', { class: 'tr' })); };
+
+  const legend = () => h('div', { class: 'legend' }, 'Bán 1T / 3T / 6T = số cái bán trong 1 / 3 / 6 tháng gần nhất' + '. Tháng mới nhất chưa đủ ngày nên 1T thấp hơn thực tế. ', h('span', { class: 'tr up' }, '▲'), ' tháng gần nhất bán nhanh hơn trung bình 6 tháng (theo ngày), ', h('span', { class: 'tr down' }, '▼'), ' chậm hơn, ', h('span', { class: 'tr flat' }, '●'), ' ổn định.');
+
   function detailOf(S, p) {
     const st = S.settings;
     const w = whyOf(p, st);
@@ -73,9 +86,9 @@
     const box = h('div', { class: 'pd' },
       h('div', { class: 'pd-why' }, w.full.map((t) => h('div', null, t))),
       h('div', { class: 'vt' },
-        h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tình trạng'), h('span', null, 'Tồn'), h('span', null, 'Bán/tuần'), h('span', null, 'Đủ bán'), h('span', null, 'Nên nhập')),
+        h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tình trạng'), h('span', null, 'Tồn'), h('span', { title: 'Bán trong 1 tháng gần nhất' }, 'Bán 1T'), h('span', { title: 'Bán trong 3 tháng gần nhất' }, '3T'), h('span', { title: 'Bán trong 6 tháng gần nhất' }, '6T'), h('span', null, 'Bán/tuần'), h('span', null, 'Đủ bán'), h('span', null, 'Nên nhập')),
         kids.map((k) => h('div', { class: 'vr', title: k.sku + ' · ' + k.name },
-          h('span', { class: 'vn' }, variantLabel(k, p)), h('span', null, stTag(k.status)), h('span', null, U.int(k.stock)),
+          h('span', { class: 'vn' }, variantLabel(k, p)), h('span', null, stTag(k.status)), h('span', null, U.int(k.stock)), h('span', null, U.int(k.s[0])), h('span', null, U.int(k.s[1])), h('span', null, U.int(k.s[2])),
           h('span', null, k.v ? U.dec1(k.v * 7) : '–'), h('span', null, k.v > 0 ? (k.stock > 0 ? U.int(k.cover) + ' ngày' : 'hết') : ''), h('b', null, k.need ? U.int(k.need) : '')))),
       h('div', { class: 'pd-act' },
         p.kids.length > alertKids.length ? h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); if (all) showAllKids.delete(p.code); else showAllKids.add(p.code); S.renderInv(); } }, all ? 'Chỉ xem biến thể cần nhập' : `Xem cả ${p.kids.length} biến thể`) : null,
@@ -93,6 +106,7 @@
           h('div', null, h('div', { class: 'pt' }, p.name), h('div', { class: 'ps' }, h('b', null, p.code), showGroup ? ' · ' + gName(p) : '', ' · ', w.short))),
         h('div', { class: 'pst' }, pTag(p)),
         coverCell(p, st),
+        salesCell(p.s, S.getR(fCh).wins),
         h('div', { class: 'pneed' }, h('b', null, U.int(p.sug)), h('small', null, 'cái' + (p.sugValue ? ' ≈ ' + U.short(p.sugValue) : '')))),
       open ? detailOf(S, p) : null);
   }
@@ -181,8 +195,8 @@
             h('div', { class: 'hint', style: { margin: 0 } }, top10.length
               ? `Chỉ tính mã hết hàng hoặc nhập gấp (${U.int(urgentL.length)} mã trong tất cả). Xếp theo mức khẩn cấp, cùng mức thì mã bán chạy năm ${yr} trước, rồi gom theo nhóm. Tổng nên nhập ${U.int(tsum.sug)} cái · ≈ ${U.short(tsum.val)}. Bấm vào dòng để xem lý do.`
               : 'Không có mã cha nào hết hàng hoặc cần nhập gấp.'))),
-          top10.length ? h('div', { class: 'ptab' },
-            h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'pneed' }, 'Nên nhập')),
+          top10.length ? h('div', { class: 'ptab' }, legend(),
+            h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán trong 1 / 3 / 6 tháng gần nhất' }, h('b', null, 'Bán 1T'), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
             gOrder.map((g) => [
               h('div', { class: 'grp-h' }, h('b', null, g), h('span', null, `${top10.filter((p) => gName(p) === g).length} mã · bán năm ${yr}: ${U.short(groupRev[g] || 0)}`)),
               top10.filter((p) => gName(p) === g).map((p) => productRow(S, p, false, top10.indexOf(p) + 1)),
@@ -193,8 +207,8 @@
           h('span', { class: 'sp' }),
           [['need', 'Tất cả'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần'], ['part', 'Thiếu vài màu']].map(([s, l]) =>
             h('span', { class: 'chip ' + (fSt === s ? 'on' : ''), onclick: () => { fSt = s; draw(); } }, s !== 'need' ? h('i', { style: { background: ST_COL[s] } }) : null, `${l} (${cntSt(s)})`))),
-        need.length ? h('div', { class: 'ptab' },
-          h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'pneed' }, 'Nên nhập')),
+        need.length ? h('div', { class: 'ptab' }, legend(),
+          h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán trong 1 / 3 / 6 tháng gần nhất' }, h('b', null, 'Bán 1T'), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
           rowsP.length ? rowsP.map((p) => productRow(S, p, fGroup === 'all')) : h('div', { class: 'empty' }, 'Không có mã nào ở mức này.'))
           : h('div', { class: 'empty' }, 'Không có mã cha nào cần nhập theo cài đặt hiện tại.'));
       root.append(h('div', { class: 'mdl' }, left, right));
