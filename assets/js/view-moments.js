@@ -47,10 +47,19 @@
     return { rows, days: rows.length, r, n, q: sum((x) => x.q), perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: Object.values(items) };
   }
 
-  async function load(S) {
+  /* một lần tải duy nhất cho mọi lần vẽ lại trang; quá 40 giây thì báo lỗi thay vì chờ mãi */
+  let inflight = null;
+  function load(S) {
+    if (inflight) return inflight;
     const s = D.getSettings();
-    const r = await D.cloudCall(s.cloudUrl, s.cloudKey, 'get', { what: 'moments' });
-    S.mom = r.data && r.data.days ? r.data : { days: {}, updatedAt: null };
+    const t0 = Date.now();
+    const call = D.cloudCall(s.cloudUrl, s.cloudKey, 'get', { what: 'moments' });
+    const limit = new Promise((_, rej) => setTimeout(() => rej(new Error('quá 40 giây không có phản hồi từ Apps Script')), 40000));
+    inflight = Promise.race([call, limit]).then((r) => {
+      S.mom = r.data && r.data.days ? r.data : { days: {}, updatedAt: null };
+      console.info('moments: tải xong sau', Date.now() - t0, 'ms,', Object.keys(S.mom.days).length, 'ngày');
+    }).finally(() => { inflight = null; });
+    return inflight;
   }
 
   SD.views.moments = (S) => {
