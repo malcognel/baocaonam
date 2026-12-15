@@ -211,11 +211,12 @@
   }
 
   /* ---------- Tồn kho & cảnh báo nhập hàng ---------- */
-  const SEV = { out: 0, crit: 1, warn: 2, ok: 3, over: 4, slow: 5, low: 6 };
+  const SEV = { out: 0, crit: 1, warn: 2, part: 3, ok: 4, over: 5, slow: 6, low: 7 };
   const STATUS = {
     out: { label: 'Hết hàng', cls: 'st-out' },
     crit: { label: 'Nhập gấp', cls: 'st-crit' },
     warn: { label: 'Sắp cần nhập', cls: 'st-warn' },
+    part: { label: 'Thiếu vài màu/size', cls: 'st-part' },
     ok: { label: 'Đủ hàng', cls: 'st-ok' },
     over: { label: 'Tồn dư', cls: 'st-over' },
     slow: { label: 'Không bán', cls: 'st-slow' },
@@ -288,7 +289,7 @@
     for (const code of Object.keys(P)) {
       const p = P[code];
       if (!p.kids.length) continue;
-      let worst = 99, nAlert = 0, sug = 0, sugVal = 0, stockOut = 0;
+      let nAlert = 0, sug = 0, sugVal = 0, outV = 0, uncV = 0, alertV = 0, sellV = 0, nSell = 0;
       for (const k of p.kids) {
         k.v = k.sold > 0 ? k.sold / wDays : 0;
         k.cover = k.v > 0 ? k.stock / k.v : k.stock > 0 ? Infinity : 0;
@@ -314,16 +315,29 @@
           nAlert++;
           sug += k.need;
           sugVal += k.need * (k.unitCost || p.unitCostAvg);
-          if (SEV[k.status] < worst) worst = SEV[k.status];
+        }
+        // tỷ trọng nhu cầu (theo tốc độ bán) nằm ở các biến thể thiếu hàng
+        if (gated && k.v > 0 && k.sold >= st.minSoldKid) {
+          sellV += k.v; nSell++;
+          if (k.status === 'out') outV += k.v;
+          if (k.status === 'out' || k.status === 'crit') uncV += k.v;
+          if (k.status === 'out' || k.status === 'crit' || k.status === 'warn') alertV += k.v;
         }
       }
       p.kids.forEach((k) => { if (k.status !== 'out' && k.status !== 'crit' && k.status !== 'warn') k.need = 0; });
-      if (nAlert) p.status = Object.keys(SEV).find((s) => SEV[s] === worst);
+      // Mã cha khẩn cấp khi PHẦN LỚN nhu cầu bị thiếu, không phải chỉ vì có 1 màu hết
+      const sh = sellV > 0 ? { out: outV / sellV, unc: uncV / sellV, alert: alertV / sellV } : { out: 0, unc: 0, alert: 0 };
+      if (nAlert) {
+        if (p.stock <= 0 || sh.out >= 0.5) p.status = 'out';
+        else if (sh.unc >= 0.5) p.status = 'crit';
+        else if (sh.unc >= 0.25 || sh.alert >= 0.5) p.status = 'warn';
+        else p.status = 'part';
+      }
       else if (p.v <= 0) p.status = p.stock > 0 ? 'slow' : 'low';
       else if (!gated) p.status = 'low';
       else if (p.cover > st.overDays) p.status = 'over';
       else p.status = 'ok';
-      p.nAlert = nAlert;
+      p.nAlert = nAlert; p.share = sh; p.nSell = nSell;
       p.sug = sug;
       p.sugValue = sugVal;
       p.lastSale = lastSale[code] || null;

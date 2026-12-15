@@ -1,4 +1,5 @@
-/* Trang Tồn kho & cảnh báo nhập hàng: tab theo kênh, tab theo nhóm hàng, thẻ cho từng mã cha. */
+/* Trang Tồn kho & cảnh báo nhập hàng.
+ * Luồng xem: chọn kênh bán → chọn nhóm hàng (danh sách bên trái) → xem các mã cha cần nhập của nhóm (bên phải) → bấm dòng để xem biến thể và lý do. */
 (function () {
   'use strict';
   const { h } = SD.u;
@@ -6,19 +7,25 @@
   const C = SD.calc;
   const V = SD.vc;
 
-  let fCh = 7, fGroup = 'all', fSt = 'need', fSort = 'urg', fShow = 12;
-  const ST_ORDER = ['out', 'crit', 'warn', 'ok', 'over', 'slow', 'low'];
-  const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
-  const NEED = ['out', 'crit', 'warn'];
+  let fCh = 7, fGroup = 'all', fSt = 'need';
+  const openRows = new Set();
+  const showAllKids = new Set();
+  const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
+  const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
+  const NEED = ['out', 'crit', 'warn', 'part'];
+  const NEED_KID = ['out', 'crit', 'warn'];
   const CH_TABS = [[7, 'Tất cả kênh'], [1, 'Offline Hội An'], [2, 'Ký gửi'], [4, 'Online']];
   const stTag = (s) => h('span', { class: 'tg ' + C.STATUS[s].cls }, C.STATUS[s].label);
+  // nhãn mã cha: 'out' = phần lớn nhu cầu đã hết hàng
+  const pTag = (p) => h('span', { class: 'tg ' + C.STATUS[p.status].cls }, p.status === 'out' ? (p.stock <= 0 ? 'Hết hàng' : 'Hết phần lớn') : C.STATUS[p.status].label);
   const coverTxt = (v) => (v === null || v === undefined ? '' : v === Infinity ? '∞' : U.int(v));
   const needOf = (R) => R.list.filter((p) => NEED.includes(p.status));
+  const gName = (p) => p.group || '(không nhóm)';
 
-  /** Tên biến thể: phần trong ngoặc cuối tên (màu, size) hoặc phần tên khác mã cha */
+  /** Tên biến thể: phần màu / size trong tên */
   function variantLabel(k, p) {
     const strip = (s) => s.trim().replace(/^\((.*)\)$/, '$1').trim();
-    let n = k.name || k.sku;
+    const n = k.name || k.sku;
     if (p.name && n.startsWith(p.name)) {
       const rest = n.slice(p.name.length).replace(/^[\s\-–,/]+/, '');
       if (rest) return strip(rest);
@@ -28,69 +35,66 @@
     return n;
   }
 
-  /** Lý do cần nhập, viết bằng lời */
+  /** Lý do cần nhập: câu ngắn cho dòng, câu đầy đủ cho phần mở rộng */
   function whyOf(p, st) {
     const cnt = { out: 0, crit: 0, warn: 0 };
     p.kids.forEach((k) => { if (cnt[k.status] !== undefined) cnt[k.status]++; });
-    const parts = [];
-    if (cnt.out) parts.push(`${cnt.out} biến thể đã hết hàng`);
-    if (cnt.crit) parts.push(`${cnt.crit} biến thể sẽ hết trước khi hàng mới về`);
-    if (cnt.warn) parts.push(`${cnt.warn} biến thể sắp xuống dưới mức an toàn`);
-    const cover = p.v > 0 ? (p.stock > 0 ? `đủ bán khoảng ${U.int(p.cover)} ngày` : 'đã hết hàng') : '';
-    const skew = p.stock > 0 && p.cover >= st.leadDays + st.coverDays ? ' Tổng tồn còn nhiều nhưng một số màu/size đã cạn.' : '';
-    const line2 = `Bán ${U.dec1(p.v * 7)} cái/tuần, tồn ${U.int(p.stock)} cái${cover ? ', ' + cover : ''}. Hàng đặt về mất ${st.leadDays} ngày.${skew}`;
-    return { head: parts.join(' · '), line2 };
+    const nk = Math.max(p.nSell, cnt.out + cnt.crit + cnt.warn), na = cnt.out + cnt.crit + cnt.warn;
+    const pct = (x) => Math.round(x * 100) + '%';
+    const bits = [];
+    if (cnt.out) bits.push(cnt.out + ' hết hàng');
+    if (cnt.crit) bits.push(cnt.crit + ' sẽ hết trước khi hàng về');
+    if (cnt.warn) bits.push(cnt.warn + ' sắp xuống mức an toàn');
+    const short = `${na}/${nk} biến thể đang bán bị thiếu (${bits.join(', ')}) · chiếm ${pct(p.share.alert)} lượng bán`;
+    const full = [];
+    full.push(`Trong ${nk} biến thể đang bán, ${na} cái thiếu hàng, chiếm ${pct(p.share.alert)} lượng bán của cả mã (${pct(p.share.unc)} nằm ở biến thể đã/sắp hết trước khi hàng về).`);
+    const why = { out: 'Phần lớn lượng bán của mã đang không có hàng: khẩn cấp.', crit: 'Hơn nửa lượng bán của mã sẽ hết trước khi hàng mới về: nhập gấp.', warn: 'Một phần đáng kể lượng bán của mã sắp hết: nên đặt hàng sớm.', part: 'Chỉ một số ít màu/size thiếu, phần còn lại vẫn đủ bán: không khẩn cấp, nhập bổ sung đúng các biến thể ở bảng dưới.' };
+    full.push(why[p.status]);
+    full.push(`Cả mã bán ${U.dec1(p.v * 7)} cái/tuần, tồn ${U.int(p.stock)} cái${p.v > 0 && p.stock > 0 ? ', đủ ' + U.int(p.cover) + ' ngày' : ''}. Hàng đặt về mất ${st.leadDays} ngày, muốn đủ bán thêm ${st.coverDays} ngày, nên mỗi biến thể cần có ${st.leadDays + st.coverDays} ngày bán: số nên nhập = bán/ngày × ${st.leadDays + st.coverDays} − tồn.`);
+    return { short, full };
   }
 
-  /** Thanh "còn bán được bao nhiêu ngày" so với mốc gấp và mốc an toàn */
-  function coverBar(p, st) {
-    const lead = st.leadDays, safe = st.leadDays + st.coverDays;
-    const scale = Math.max(safe * 1.5, 1);
-    const val = p.cover === Infinity ? scale : Math.min(p.cover || 0, scale);
-    const pct = (x) => Math.max(0, Math.min(100, (x / scale) * 100));
-    // màu thanh theo số ngày còn bán được của cả mã cha (màu mép thẻ theo biến thể xấu nhất)
-    const col = !(p.cover > 0) ? ST_COL.out : p.cover < lead ? ST_COL.crit : p.cover < safe ? ST_COL.warn : ST_COL.ok;
-    return h('div', { class: 'cbar', title: `Còn đủ bán ${U.int(p.cover || 0)} ngày. Dưới ${lead} ngày: nhập gấp. Dưới ${safe} ngày: sắp cần nhập.` },
-      h('div', { class: 'track' },
-        h('div', { class: 'fill', style: { width: pct(val) + '%', background: col } }),
-        h('i', { class: 'mk', style: { left: pct(lead) + '%' } }),
-        h('i', { class: 'mk', style: { left: pct(safe) + '%' } })),
-      h('div', { class: 'lab' },
-        h('span', null, `Đủ bán ${p.stock > 0 && p.v > 0 ? U.int(p.cover) : 0} ngày`),
-        h('span', { style: { position: 'absolute', left: pct(lead) + '%', transform: 'translateX(-50%)' } }, `${lead}n`),
-        h('span', { style: { position: 'absolute', left: pct(safe) + '%', transform: 'translateX(-50%)' } }, `${safe}n`)));
+  /** Ô "mức thiếu": bao nhiêu % lượng bán của mã nằm ở biến thể thiếu hàng */
+  function coverCell(p, st) {
+    const pc = Math.round(p.share.alert * 100);
+    const col = ST_COL[p.status];
+    const na = p.kids.filter((k) => NEED_KID.includes(k.status)).length;
+    return h('div', { class: 'cc', title: 'Tỷ trọng lượng bán của cả mã cha nằm ở các biến thể đã/sắp hết hàng. Càng cao càng khẩn cấp.' },
+      h('div', { class: 'cb' }, h('i', { style: { width: Math.max(3, pc) + '%', background: col } })),
+      h('span', null, pc + '% lượng bán thiếu'), h('small', null, na + '/' + Math.max(p.nSell, na) + ' biến thể'));
   }
 
-  function productCard(S, p, K) {
+  function detailOf(S, p) {
     const st = S.settings;
     const w = whyOf(p, st);
-    const alertKids = p.kids.filter((k) => NEED.includes(k.status)).sort((a, b) => b.need - a.need || b.sold - a.sold);
-    let open = false;
-    const kidsBox = h('div', { class: 'rc-v' });
-    const drawKids = () => {
-      kidsBox.replaceChildren();
-      const list = open ? alertKids : alertKids.slice(0, 4);
-      kidsBox.append(h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tồn'), h('span', null, 'Bán/tuần'), h('span', null, 'Nên nhập')));
-      list.forEach((k) => kidsBox.append(h('div', { class: 'vr', title: k.sku + ' · ' + k.name },
-        h('span', { class: 'vn' }, h('i', { style: { background: ST_COL[k.status] } }), variantLabel(k, p)),
-        h('span', null, U.int(k.stock)), h('span', null, k.v ? U.dec1(k.v * 7) : '–'), h('b', null, U.int(k.need)))));
-      if (alertKids.length > 4) kidsBox.append(h('button', { class: 'more', onclick: () => { open = !open; drawKids(); } }, open ? 'Thu gọn' : `+ ${alertKids.length - 4} biến thể khác`));
-    };
-    drawKids();
-    return h('div', { class: 'card rc', style: { borderLeft: '6px solid ' + ST_COL[p.status] } },
-      h('div', { class: 'rc-top' },
-        h('div', { class: 'rc-t' },
-          h('div', { class: 'rc-code' }, stTag(p.status), h('b', null, p.code), p._class === 'A' ? h('span', { class: 'tg abc-A', title: 'Hạng A: nhóm mã tạo 80% doanh thu' }, 'Bán chạy') : null),
-          h('div', { class: 'rc-name' }, p.name),
-          h('div', { class: 'rc-sub' }, p.group || '(không nhóm)', p.supplier ? ' · ' + p.supplier : '')),
-        h('div', { class: 'rc-need' }, h('small', null, 'Nên nhập'), h('div', { class: 'n' }, U.int(p.sug), h('span', null, ' cái')), p.sugValue ? h('small', null, '≈ ' + U.short(p.sugValue)) : null)),
-      h('div', { class: 'rc-why' }, h('b', null, w.head), h('div', null, w.line2)),
-      coverBar(p, st),
-      kidsBox,
-      h('div', { class: 'rc-foot' },
-        p.stockoutDate ? h('span', { class: 'mute' }, 'Dự kiến hết hàng ' + U.dateVN(p.stockoutDate)) : h('span', { class: 'mute' }, p.stock <= 0 ? 'Đang hết hàng' : ''),
-        h('span', { class: 'sp' }),
-        h('button', { class: 'btn', onclick: () => V.openProduct(S, p.code) }, 'Lịch sử bán')));
+    const alertKids = p.kids.filter((k) => NEED_KID.includes(k.status)).sort((a, b) => b.need - a.need || b.sold - a.sold);
+    const all = showAllKids.has(p.code);
+    const kids = all ? [...p.kids].sort((a, b) => (NEED_KID.includes(b.status) - NEED_KID.includes(a.status)) || b.need - a.need || b.sold - a.sold) : alertKids;
+    const box = h('div', { class: 'pd' },
+      h('div', { class: 'pd-why' }, w.full.map((t) => h('div', null, t))),
+      h('div', { class: 'vt' },
+        h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tình trạng'), h('span', null, 'Tồn'), h('span', null, 'Bán/tuần'), h('span', null, 'Đủ bán'), h('span', null, 'Nên nhập')),
+        kids.map((k) => h('div', { class: 'vr', title: k.sku + ' · ' + k.name },
+          h('span', { class: 'vn' }, variantLabel(k, p)), h('span', null, stTag(k.status)), h('span', null, U.int(k.stock)),
+          h('span', null, k.v ? U.dec1(k.v * 7) : '–'), h('span', null, k.v > 0 ? (k.stock > 0 ? U.int(k.cover) + ' ngày' : 'hết') : ''), h('b', null, k.need ? U.int(k.need) : '')))),
+      h('div', { class: 'pd-act' },
+        p.kids.length > alertKids.length ? h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); if (all) showAllKids.delete(p.code); else showAllKids.add(p.code); S.renderInv(); } }, all ? 'Chỉ xem biến thể cần nhập' : `Xem cả ${p.kids.length} biến thể`) : null,
+        h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); V.openProduct(S, p.code); } }, 'Lịch sử bán')));
+    return box;
+  }
+
+  function productRow(S, p, showGroup) {
+    const st = S.settings;
+    const open = openRows.has(p.code);
+    const w = whyOf(p, st);
+    return h('div', { class: 'prw' + (open ? ' open' : '') },
+      h('div', { class: 'prow', style: { borderLeftColor: ST_COL[p.status] }, onclick: () => { if (open) openRows.delete(p.code); else openRows.add(p.code); S.renderInv(); } },
+        h('div', { class: 'pn' }, h('span', { class: 'chev' }, open ? '▾' : '▸'),
+          h('div', null, h('div', { class: 'pt' }, p.name), h('div', { class: 'ps' }, h('b', null, p.code), showGroup ? ' · ' + gName(p) : '', ' · ', w.short))),
+        h('div', { class: 'pst' }, pTag(p)),
+        coverCell(p, st),
+        h('div', { class: 'pneed' }, h('b', null, U.int(p.sug)), h('small', null, 'cái' + (p.sugValue ? ' ≈ ' + U.short(p.sugValue) : '')))),
+      open ? detailOf(S, p) : null);
   }
 
   SD.views.inventory = (S) => {
@@ -101,7 +105,9 @@
     }
     const st = S.settings;
     const M = S.M;
+    S.renderInv = () => draw();
     const draw = () => {
+      const y = window.scrollY;
       root.replaceChildren();
       const R = S.getR(fCh);
       const K = R.kpi;
@@ -109,65 +115,58 @@
 
       root.append(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
         `Tốc độ bán lấy từ ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}, doanh thu đến ${U.dateVN(M.asOfSales)}). `,
-        `Cần nhập = số ngày còn bán được < ${st.leadDays} ngày (hàng về mất ${st.leadDays} ngày nên sẽ hết trước khi kịp về) hoặc < ${st.leadDays + st.coverDays} ngày (sắp cần). `,
-        `Số nên nhập = bán/ngày × ${st.leadDays + st.coverDays} − tồn hiện có, tính riêng từng biến thể.`));
+        `Hàng về mất ${st.leadDays} ngày: mã nào còn bán được dưới ${st.leadDays} ngày là sẽ hết trước khi kịp về (nhập gấp), dưới ${st.leadDays + st.coverDays} ngày là sắp cần nhập.`));
 
-      /* tab kênh bán */
+      /* 1. kênh bán */
       const chCount = (cm) => needOf(S.getR(cm)).length;
       root.append(h('div', { class: 'tabs' }, CH_TABS.map(([cm, label]) =>
-        h('button', { class: 'tab' + (fCh === cm ? ' on' : ''), onclick: () => { fCh = cm; fGroup = 'all'; fShow = 12; draw(); } },
+        h('button', { class: 'tab' + (fCh === cm ? ' on' : ''), onclick: () => { fCh = cm; fGroup = 'all'; fSt = 'need'; draw(); } },
           cm === 7 ? null : h('i', { style: { background: V.CH_COL[Math.log2(cm)] } }), label, h('span', { class: 'cnt' }, U.int(chCount(cm)))))));
-      if (fCh !== 7) root.append(h('div', { class: 'hint', style: { margin: '-4px 0 12px 4px' } }, `Đang tính tốc độ bán chỉ của kênh ${V.CH_NAME[Math.log2(fCh)]}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.CH_NAME[Math.log2(fCh)]} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, hãy xem tab "Tất cả kênh".`));
+      if (fCh !== 7) root.append(h('div', { class: 'hint', style: { margin: '-4px 0 12px 4px' } }, `Tốc độ bán chỉ tính từ kênh ${V.CH_NAME[Math.log2(fCh)]}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.CH_NAME[Math.log2(fCh)]} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, xem thêm tab "Tất cả kênh".`));
 
-      /* thẻ số */
-      const urgent = (K.byStatus.out || 0) + (K.byStatus.crit || 0);
-      root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
-        h('div', { class: 'card kpi', style: { borderColor: K.byStatus.out ? '#f5c2c2' : null } }, h('div', { class: 't' }, 'Hết hàng'), h('div', { class: 'v down-t' }, U.int(K.byStatus.out || 0), h('small', null, 'mã cha')), h('div', { class: 'd' }, h('span', { class: 'mute' }, 'đang mất doanh thu'))),
-        V.kpi({ title: 'Nhập gấp', value: U.int(K.byStatus.crit || 0), unit: 'mã cha', sub: `sẽ hết trước ${st.leadDays} ngày` }),
-        V.kpi({ title: 'Sắp cần nhập', value: U.int(K.byStatus.warn || 0), unit: 'mã cha', sub: `còn dưới ${st.leadDays + st.coverDays} ngày bán` }),
-        V.kpi({ title: 'Tổng nên nhập', value: U.int(K.sugQty), unit: 'cái', sub: '≈ ' + U.short(K.sugValue) + ' (giá vốn)' }),
-        V.kpi({ title: 'Giá trị tồn kho', value: U.short(K.value), sub: `${U.int(K.stock)} cái · ${U.int(K.nParents)} mã cha` })));
+      /* 2. tổng quan một dòng */
+      root.append(h('div', { class: 'card sumcard' },
+        h('div', { class: 'big' }, h('b', null, U.int(need.length)), ' mã cha cần nhập', h('span', { class: 'sub' }, ` · ${U.int(K.sugQty)} cái · ≈ ${U.short(K.sugValue)} (giá vốn)`)),
+        h('div', { class: 'pills' },
+          [['out', 'hết hàng / hết phần lớn'], ['crit', 'nhập gấp'], ['warn', 'sắp cần nhập'], ['part', 'thiếu vài màu/size']].map(([s, l]) => h('span', { class: 'tg ' + C.STATUS[s].cls }, `${U.int(K.byStatus[s] || 0)} ${l}`)),
+          h('span', { class: 'mute', style: { marginLeft: '8px' } }, `Giá trị tồn ${U.short(K.value)} · ${U.int(K.stock)} cái`))));
 
-      /* tab nhóm hàng */
+      /* 3. nhóm hàng (trái) + mã cha của nhóm (phải) */
       const byGroup = {};
       need.forEach((p) => {
-        const g = p.group || '(không nhóm)';
-        const o = (byGroup[g] = byGroup[g] || { n: 0, urgent: 0, sug: 0, val: 0 });
-        o.n++; o.sug += p.sug; o.val += p.sugValue;
-        if (p.status === 'out' || p.status === 'crit') o.urgent++;
+        const o = (byGroup[gName(p)] = byGroup[gName(p)] || { g: gName(p), n: 0, out: 0, crit: 0, warn: 0, part: 0, sug: 0, val: 0 });
+        o.n++; o[p.status]++; o.sug += p.sug; o.val += p.sugValue;
       });
-      const gList = Object.entries(byGroup).sort((a, b) => b[1].urgent - a[1].urgent || b[1].n - a[1].n);
+      const gList = Object.values(byGroup).sort((a, b) => (b.out + b.crit) - (a.out + a.crit) || (b.warn - a.warn) || b.n - a.n);
       if (fGroup !== 'all' && !byGroup[fGroup]) fGroup = 'all';
-      const gTabs = h('div', { class: 'tabs sub' },
-        h('button', { class: 'tab' + (fGroup === 'all' ? ' on' : ''), onclick: () => { fGroup = 'all'; fShow = 12; draw(); } }, 'Tất cả nhóm', h('span', { class: 'cnt' }, U.int(need.length))),
-        gList.map(([g, o]) => h('button', { class: 'tab' + (fGroup === g ? ' on' : ''), onclick: () => { fGroup = g; fShow = 12; draw(); } },
-          o.urgent ? h('i', { style: { background: ST_COL.out } }) : null, g, h('span', { class: 'cnt' }, U.int(o.n)))));
-      root.append(V.card('Hàng cần nhập theo nhóm hàng', need.length ? 'Chấm đỏ = nhóm có mã hết hàng hoặc cần nhập gấp. Số bên phải = số mã cha cần nhập.' : 'Không có mã cha nào cần nhập theo cài đặt hiện tại.', gTabs));
 
-      /* danh sách thẻ */
-      if (need.length) {
-        const inG = need.filter((p) => fGroup === 'all' || (p.group || '(không nhóm)') === fGroup);
-        const cntSt = (s) => inG.filter((p) => s === 'need' || p.status === s).length;
-        let cards = inG.filter((p) => fSt === 'need' || p.status === fSt);
-        const sorters = {
-          urg: (a, b) => C.SEV[a.status] - C.SEV[b.status] || b.rev - a.rev,
-          rev: (a, b) => b.rev - a.rev,
-          val: (a, b) => b.sugValue - a.sugValue,
-        };
-        cards = cards.sort(sorters[fSort]);
-        const gSum = fGroup === 'all' ? { n: inG.length, sug: inG.reduce((a, p) => a + p.sug, 0), val: inG.reduce((a, p) => a + p.sugValue, 0) } : byGroup[fGroup];
-        root.append(h('div', { class: 'tb', style: { margin: '16px 2px 10px' } },
-          h('div', { class: 'sumline' }, h('b', null, fGroup === 'all' ? 'Tất cả nhóm' : fGroup), `: ${U.int(gSum.n)} mã cha cần nhập · ${U.int(gSum.sug)} cái · ≈ ${U.short(gSum.val)}`),
+      const gItem = (key, label, o) => {
+        const tot = Math.max(1, o.n);
+        return h('div', { class: 'gi' + (fGroup === key ? ' on' : ''), onclick: () => { fGroup = key; fSt = 'need'; draw(); } },
+          h('div', { class: 'gt' }, h('b', null, label), h('span', { class: 'cnt' }, U.int(o.n))),
+          h('div', { class: 'gbar' }, ['out', 'crit', 'warn', 'part'].map((s) => o[s] ? h('i', { style: { width: (o[s] / tot) * 100 + '%', background: ST_COL[s] } }) : null)),
+          h('div', { class: 'gs' }, `${U.int(o.sug)} cái · ≈ ${U.short(o.val)}`));
+      };
+      const left = h('div', { class: 'glist card' },
+        h('div', { class: 'gh' }, 'Nhóm hàng cần nhập'),
+        gItem('all', 'Tất cả nhóm', { n: need.length, out: K.byStatus.out || 0, crit: K.byStatus.crit || 0, warn: K.byStatus.warn || 0, part: K.byStatus.part || 0, sug: K.sugQty, val: K.sugValue }),
+        gList.map((o) => gItem(o.g, o.g, o)));
+
+      const inG = need.filter((p) => fGroup === 'all' || gName(p) === fGroup);
+      const cntSt = (s) => inG.filter((p) => s === 'need' || p.status === s).length;
+      const rowsP = inG.filter((p) => fSt === 'need' || p.status === fSt).sort((a, b) => C.SEV[a.status] - C.SEV[b.status] || b.sugValue - a.sugValue);
+      const sg = fGroup === 'all' ? { n: need.length, sug: K.sugQty, val: K.sugValue } : byGroup[fGroup];
+      const right = h('div', { class: 'card gright' },
+        h('div', { class: 'gh2' },
+          h('div', null, h('h3', null, fGroup === 'all' ? 'Tất cả nhóm' : fGroup), h('div', { class: 'hint', style: { margin: 0 } }, sg ? `${U.int(sg.n)} mã cha · nên nhập ${U.int(sg.sug)} cái · ≈ ${U.short(sg.val)}. Bấm vào một dòng để xem lý do và các biến thể cần nhập.` : '')),
           h('span', { class: 'sp' }),
-          [['need', 'Tất cả'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần']].map(([s, l]) =>
-            h('span', { class: 'chip ' + (fSt === s ? 'on' : ''), onclick: () => { fSt = s; fShow = 12; draw(); } }, s !== 'need' ? h('i', { style: { background: ST_COL[s] } }) : null, `${l} (${cntSt(s)})`)),
-          h('select', { class: 'sel', onchange: (e) => { fSort = e.target.value; draw(); } }, [['urg', 'Gấp nhất trước'], ['rev', 'Doanh thu cao trước'], ['val', 'Giá trị nhập cao trước']].map(([v, l]) => h('option', { value: v, selected: fSort === v }, l)))));
-        if (!cards.length) root.append(h('div', { class: 'card empty' }, 'Không có mã nào ở mức này.'));
-        else {
-          root.append(h('div', { class: 'rgrid' }, cards.slice(0, fShow).map((p) => productCard(S, p, K))));
-          if (cards.length > fShow) root.append(h('div', { style: { textAlign: 'center', margin: '14px 0' } }, h('button', { class: 'btn pri', onclick: () => { fShow += 12; draw(); } }, `Xem thêm (còn ${cards.length - fShow} mã)`)));
-        }
-      }
+          [['need', 'Tất cả'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần'], ['part', 'Thiếu vài màu']].map(([s, l]) =>
+            h('span', { class: 'chip ' + (fSt === s ? 'on' : ''), onclick: () => { fSt = s; draw(); } }, s !== 'need' ? h('i', { style: { background: ST_COL[s] } }) : null, `${l} (${cntSt(s)})`))),
+        need.length ? h('div', { class: 'ptab' },
+          h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'pneed' }, 'Nên nhập')),
+          rowsP.length ? rowsP.map((p) => productRow(S, p, fGroup === 'all')) : h('div', { class: 'empty' }, 'Không có mã nào ở mức này.'))
+          : h('div', { class: 'empty' }, 'Không có mã cha nào cần nhập theo cài đặt hiện tại.'));
+      root.append(h('div', { class: 'mdl' }, left, right));
 
       /* tham số */
       const fields = [['leadDays', 'Thời gian chờ hàng về (ngày)'], ['coverDays', 'Muốn đủ bán thêm (ngày)'], ['velMonths', 'Tính tốc độ bán trên (tháng)'], ['minSold', 'Mã cha bán tối thiểu (cái)'], ['minSoldKid', 'Biến thể bán tối thiểu (cái)'], ['overDays', 'Coi là tồn dư khi > (ngày)']];
@@ -205,7 +204,7 @@
           rows: dead, sort: { k: 'value', dir: 'desc' }, pageSize: 10, csv: 'ton-du-' + K.asOf,
           search: (p) => p.code + ' ' + p.name + ' ' + p.group, searchPh: 'Tìm mã cha, tên, nhóm…', onRow: (p) => V.openProduct(S, p.code),
           cols: [
-            { k: 'st', label: 'Tình trạng', get: (p) => C.SEV[p.status], fmt: (_, p) => stTag(p.status) },
+            { k: 'st', label: 'Tình trạng', get: (p) => C.SEV[p.status], fmt: (_, p) => pTag(p) },
             { k: 'code', label: 'Mã cha', get: (p) => p.code }, { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' }, { k: 'group', label: 'Nhóm', get: (p) => p.group },
             { k: 'stock', label: 'Tồn', num: true, get: (p) => p.stock, fmt: U.int },
             { k: 'cover', label: 'Đủ bán (ngày)', num: true, get: (p) => (p.v > 0 ? p.cover : null), fmt: coverTxt },
@@ -229,7 +228,7 @@
           search: (p) => p.code + ' ' + p.name + ' ' + p.group + ' ' + p.supplier, searchPh: 'Tìm mã cha, tên, nhóm, nhà cung cấp…',
           expand: kidTable, rowId: (p) => p.code, canExpand: () => true, onRow: (p) => V.openProduct(S, p.code),
           cols: [
-            { k: 'urg', label: 'Mức', get: (p) => 10 - C.SEV[p.status], val: (p) => (10 - C.SEV[p.status]) * 1e9 + p.rev, fmt: (_, p) => stTag(p.status) },
+            { k: 'urg', label: 'Mức', get: (p) => 10 - C.SEV[p.status], val: (p) => (10 - C.SEV[p.status]) * 1e9 + p.rev, fmt: (_, p) => pTag(p) },
             { k: 'code', label: 'Mã cha', get: (p) => p.code },
             { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' },
             { k: 'group', label: 'Nhóm', get: (p) => p.group },
@@ -255,6 +254,7 @@
               { k: 'rev', label: 'Doanh thu', num: true, get: (r) => r.rev, fmt: U.vnd }, { k: 'sold', label: 'SL', num: true, get: (r) => r.sold, fmt: U.int }, { k: 'skus', label: 'Số mã hàng', num: true, get: (r) => r.skus }],
           }).el));
       }
+      if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
     };
     draw();
     return root;
