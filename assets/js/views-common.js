@@ -42,6 +42,28 @@
     return out;
   };
 
+  /** Số lượng bán 1 / 3 / 6 tháng gần nhất của mã cha (tổng và từng mã hàng), theo kênh cm */
+  V.recent = (M, code, cm) => {
+    const q = (F) => (cm === C.ALL_CH ? F.q : (cm & 1 ? F.c[0] : 0) + (cm & 2 ? F.c[2] : 0) + (cm & 4 ? F.c[4] : 0));
+    const wins = [1, 3, 6].map((n) => ({ n, days: Math.max(1, M.months.slice(-n).reduce((a, m) => a + M.info[m].days, 0)) }));
+    const tot = [0, 0, 0], bySku = {};
+    wins.forEach((w, i) => M.months.slice(-w.n).forEach((m) => M.byMonth[m].forEach((F) => {
+      if (F.parent !== code) return;
+      const v = q(F);
+      tot[i] += v;
+      (bySku[F.sku] = bySku[F.sku] || [0, 0, 0])[i] += v;
+    })));
+    const trend = (s) => {
+      const r1 = s[0] / wins[0].days, r6 = s[2] / wins[2].days;
+      if (!(r6 > 0)) return s[0] > 0 ? { c: 'up', t: '▲', tip: 'Mới bán gần đây' } : null;
+      const x = r1 / r6;
+      if (x >= 1.25) return { c: 'up', t: '▲', tip: 'Tháng gần nhất bán nhanh hơn trung bình 6 tháng ' + Math.round((x - 1) * 100) + '%' };
+      if (x <= 0.75) return { c: 'down', t: '▼', tip: 'Tháng gần nhất bán chậm hơn trung bình 6 tháng ' + Math.round((1 - x) * 100) + '%' };
+      return { c: 'flat', t: '●', tip: 'Tốc độ bán ổn định so với 6 tháng' };
+    };
+    return { tot, bySku, trend };
+  };
+
   /** Mã cha -> modal chi tiết */
   V.openProduct = (S, code) => {
     const M = S.M, P = M.parents[code];
@@ -57,6 +79,8 @@
     const R = S.inv.rows.length ? S.getR() : null;
     const rp = R ? R.list.find((x) => x.code === code) : null;
     const kidMap = rp ? new Map(rp.kids.map((k) => [k.sku, k])) : new Map();
+    const rc = V.recent(M, code, f.cm);
+    const rtr = rc.trend(rc.tot);
     const body = h('div');
     body.append(
       h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
@@ -64,6 +88,7 @@
         V.kpi({ title: 'Số lượng bán', value: U.int(per.q), delta: cmpT ? C.pct(per.q, cmpT.q) : undefined }),
         V.kpi({ title: 'Giá bán bình quân', value: U.vnd(per.q ? per.r / per.q : 0), unit: 'đ' }),
         rp ? V.kpi({ title: 'Tồn hiện tại', value: U.int(rp.stock), sub: rp.v > 0 ? `đủ ~${rp.cover === Infinity ? '∞' : Math.round(rp.cover)} ngày bán` : 'không có tốc độ bán', unit: 'cái' }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
+        V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: rc.tot.map(U.int).join(' · '), unit: rtr ? rtr.t : '', sub: (rtr ? rtr.tip + '. ' : '') + 'Số cái bán 1 / 3 / 6 tháng gần nhất; tháng mới nhất chưa đủ ngày.' }),
         rp ? V.kpi({ title: 'Đề xuất nhập', value: U.int(rp.sug), unit: 'cái', sub: SD.calc.STATUS[rp.status].label }) : null),
       h('div', { class: 'grid g21' },
         V.card('Doanh thu theo tháng', 'Toàn bộ lịch sử (đường: số lượng)', U.chart({
@@ -85,6 +110,9 @@
           { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
           { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
           { k: 'chg', label: 'Δ DT', num: true, title: 'So với ' + S.cmpLabel(), get: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null), fmt: (v) => (v === null ? '' : U.delta(v)), val: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null) },
+          { k: 's1', label: 'Bán 1T', num: true, title: 'Số cái bán trong 1 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0])[0], fmt: U.int },
+          { k: 's3', label: '3T', num: true, title: 'Số cái bán trong 3 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0, 0])[1], fmt: U.int },
+          { k: 's6', label: '6T', num: true, title: 'Số cái bán trong 6 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0, 0, 0])[2], fmt: U.int },
           { k: 'stock', label: 'Tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
           { k: 'cover', label: 'Ngày tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).cover : null), fmt: (v) => (v === null ? '' : v === Infinity ? '∞' : U.int(v)) },
           { k: 'st', label: 'Trạng thái', get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).status : null), fmt: (v) => (v ? h('span', { class: 'tg ' + C.STATUS[v].cls }, C.STATUS[v].label) : '') },
