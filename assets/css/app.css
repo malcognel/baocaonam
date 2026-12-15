@@ -343,3 +343,14 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:15px}
 .modal .mh h2{min-width:0;overflow-wrap:anywhere;line-height:1.3}
 .modal .mb .grid>*,.modal .mb .tw{min-width:0}
 .modal .pstate .mute{min-width:0}
+
+.vt .vf{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+table.t.kid tfoot td{position:static;background:transparent;backdrop-filter:none}
+.sbox .sit.hasck{grid-template-columns:auto minmax(0,1fr) auto}
+.sbox .sit.hasck .a,.sbox .sit.hasck .b{grid-column:2}
+.sbox .sit.hasck .r{grid-column:3}
+.sbox .sck{grid-row:1/3;grid-column:1;width:20px;height:20px;margin:0;align-self:center;accent-color:var(--brand);cursor:pointer}
+.sbox .sit.kw{display:block}
+.sbox .sit.kw .sk{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.sbox .sit.kw .sk .a{flex:1 1 100%}
+.sbox .sit.kw .sk .b{flex:1 1 200px;white-space:normal}

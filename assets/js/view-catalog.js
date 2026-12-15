@@ -149,7 +149,14 @@
               R ? h('td', { class: 'num' }, o ? U.int(o.stock) : '–') : null,
               R ? h('td', { class: 'num' }, o ? (o.cover === Infinity ? '∞' : U.int(o.cover)) : '') : null,
               R ? h('td', { class: 'num' }, o ? h('span', { class: 'tg ' + C.STATUS[o.status].cls }, C.STATUS[o.status].label) : '') : null);
-          }))));
+          })),
+          (() => {
+            const sm = (f) => ks.reduce((a, k) => a + f(k), 0);
+            const sr = (i) => ks.reduce((a, k) => a + ((recSku.get(k.key) || [0, 0, 0])[i] || 0), 0);
+            return h('tfoot', null, h('tr', null, h('td', null, 'Tổng cộng'), h('td', null), h('td', { class: 'num' }, U.vnd(sm((k) => k.r))), h('td', { class: 'num' }, U.int(sm((k) => k.q))),
+              h('td', { class: 'num' }, U.int(sr(0))), h('td', { class: 'num' }, U.int(sr(1))), h('td', { class: 'num' }, U.int(sr(2))),
+              base ? h('td') : null, R ? h('td', { class: 'num' }, U.int(sm((k) => (kmap.get(k.key) || {}).stock || 0))) : null, R ? h('td') : null, R ? h('td') : null));
+          })()));
       };
 
       const tbl = U.dataTable({

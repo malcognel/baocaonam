@@ -150,6 +150,19 @@
       }
       return rs;
     }
+    /* dòng tổng cộng tự động: cộng các cột số trên toàn bộ dòng đang lọc (trừ cột tỷ lệ, trung bình, số ngày) */
+    const NOSUM = /%|ngày|giá tb|giá bán|đơn giá|bình quân|tỷ trọng|xu hướng|hạng|Δ|chênh|yoy|so với|stt|^#$/i;
+    function autoFoot(rs) {
+      const first = cols.findIndex((c) => !c.num);
+      return cols.map((c, i) => {
+        if (i === first) return 'Tổng cộng' + (rs.length > pageSize ? ` (${rs.length.toLocaleString('vi-VN')} dòng)` : '');
+        if (!c.num || c.sum === false || (c.sum === undefined && NOSUM.test(c.label || ''))) return '';
+        let t = 0, n = 0;
+        for (const r of rs) { const raw = c.get ? c.get(r) : r[c.k]; if (raw === null || raw === undefined) continue; const v = Number(raw); if (isFinite(v)) { t += v; n++; } }
+        if (!n) return '';
+        try { return c.fmt ? c.fmt(t, {}) : t.toLocaleString('vi-VN'); } catch (e) { return t.toLocaleString('vi-VN'); }
+      });
+    }
     function exportCsv() {
       const rs = filtered();
       const cc = cols.filter((c) => !c.noCsv);
@@ -188,12 +201,13 @@
           }
         }
       }
-      const tfoot = opt.footer ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, opt.footer(rs).map((x, i) => h('td', { class: cols[i] && cols[i].num ? 'num' : '' }, x)))) : null;
+      const fcells = opt.footer === false || !rs.length ? null : opt.footer ? opt.footer(rs) : autoFoot(rs);
+      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, fcells.map((x, i) => h('td', { class: cols[i] && cols[i].num ? 'num' : '' }, x === null || x === undefined ? '' : x)))) : null;
       body.replaceChildren(h('div', { class: 'tw', style: opt.maxH ? { maxHeight: opt.maxH } : null }, h('table', { class: 't' }, h('thead', null, thead), tb, tfoot)));
-      pager.replaceChildren(
-        pages > 1 ? h('button', { class: 'btn', disabled: page === 0, onclick: () => { page--; draw(); } }, '‹') : null,
-        pages > 1 ? h('span', null, `Trang ${page + 1}/${pages}`) : null,
-        pages > 1 ? h('button', { class: 'btn', disabled: page >= pages - 1, onclick: () => { page++; draw(); } }, '›') : null);
+      pager.replaceChildren(...(pages > 1 ? [
+        h('button', { class: 'btn', disabled: page === 0, onclick: () => { page--; draw(); } }, '‹'),
+        h('span', null, `Trang ${page + 1}/${pages}`),
+        h('button', { class: 'btn', disabled: page >= pages - 1, onclick: () => { page++; draw(); } }, '›')] : []));
     }
     draw();
     return { el: wrap, setRows(r) { rows = r; page = 0; draw(); }, redraw: draw };

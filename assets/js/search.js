@@ -77,9 +77,9 @@
   }
 
   /* ---------- xem chung nhiều sản phẩm cùng từ khóa (vd "áo thun") ---------- */
-  function openKeyword(S, q) {
+  function openKeyword(S, q, only) {
     const M = S.M;
-    const set = codes(S, q);
+    const set = only || codes(S, q);
     if (!set || !set.size) return;
     const R = S.inv && S.inv.rows.length ? S.getR(7) : null;
     const inv = new Map(R ? R.list.filter((p) => set.has(p.code)).map((p) => [p.code, p]) : []);
@@ -119,7 +119,7 @@
     const coverV = vel > 0 ? stock / vel : null;
     const body = h('div');
     body.append(h('div', { class: 'pstate' },
-      h('span', { class: 'chip on' }, 'Từ khóa: ' + q),
+      h('span', { class: 'chip on' }, 'Từ khóa: ' + q + (only ? ' · ' + only.size + ' sản phẩm đã chọn' : '')),
       h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
     body.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
       V.kpi({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true }),
@@ -151,7 +151,7 @@
         { k: 'sug', label: 'Nên nhập', num: true, get: (r) => (r.ip ? r.ip.sug : null), fmt: (v) => (v ? U.int(v) : '') },
       ],
     }).el)));
-    U.modal('Xem chung: ' + q, body, { width: '1180px' });
+    U.modal('Xem chung: ' + q + (only ? ' (' + only.size + ' đã chọn)' : ''), body, { width: '1180px' });
   }
 
   function open(S) {
@@ -163,23 +163,34 @@
     const input = h('input', { type: 'search', placeholder: 'Mã cha, mã hàng, tên sản phẩm, nhóm…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
     const close = () => { mask.remove(); document.removeEventListener('keydown', onKey, true); };
     const go = (it) => { close(); V.openProduct(S, it.code); };
-    const goKw = () => { const q = input.value.trim(); close(); openKeyword(S, q); };
+    let sel = new Set(), lastQ = null;
+    const goKw = () => {
+      const q = input.value.trim();
+      if (!sel.size) { U.toast('Hãy tick chọn ít nhất 1 sản phẩm để xem chung', 3000); return; }
+      const all = sel.size === list.length;
+      close(); openKeyword(S, q, all ? null : new Set(sel));
+    };
+    const kwTitle = h('div', { class: 'a' });
+    const kwBtn = h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); if (sel.size === list.length) sel.clear(); else list.forEach((r) => sel.add(r.it.code)); res.querySelectorAll('.sck').forEach((c) => { c.checked = sel.has(c.dataset.code); }); upKw(); } });
+    const upKw = () => { kwTitle.textContent = `📊 Xem chung ${U.int(sel.size)}/${U.int(list.length)} sản phẩm đã chọn`; kwBtn.textContent = sel.size === list.length ? 'Bỏ chọn hết' : 'Chọn tất cả'; };
     const paint = () => {
       const q = input.value;
       list = search(idx, q);
+      if (q !== lastQ) { sel = new Set(list.map((r) => r.it.code)); lastQ = q; }
       cur = 0;
       acts = [];
       if (!q.trim()) { res.replaceChildren(h('div', { class: 'shint' }, `Gõ để tìm trong ${U.int(idx.length)} mã cha. Hỗ trợ gõ không dấu, nhiều từ khóa.`)); return; }
       if (!list.length) { res.replaceChildren(h('div', { class: 'shint' }, 'Không tìm thấy sản phẩm nào khớp.')); return; }
       const kw = list.length > 1;
       acts = (kw ? [goKw] : []).concat(list.slice(0, 40).map((r) => () => go(r.it)));
+      upKw();
       const head = kw ? [h('div', { class: 'sit kw on', onclick: goKw, onmousemove: () => setCur(0) },
-        h('div', { class: 'a' }, `📊 Xem chung ${U.int(list.length)} sản phẩm khớp “${q.trim()}”`),
-        h('div', { class: 'b' }, 'Tổng hợp doanh thu, xu hướng, tồn kho, đề xuất nhập của tất cả sản phẩm cùng từ khóa'))] : [];
+        h('div', { class: 'sk' }, kwTitle, h('div', { class: 'b' }, 'Tick chọn các sản phẩm bên dưới để gộp doanh thu, xu hướng, tồn kho, đề xuất nhập'), kwBtn))] : [];
       res.replaceChildren(...head, ...list.slice(0, 40).map((r, i) => {
         const it = r.it, p = it.inv;
         const ix = i + (kw ? 1 : 0);
-        return h('div', { class: 'sit' + (ix === 0 ? ' on' : ''), onclick: () => go(it), onmousemove: () => setCur(ix) },
+        return h('div', { class: 'sit' + (kw ? ' hasck' : '') + (ix === 0 ? ' on' : ''), onclick: () => go(it), onmousemove: () => setCur(ix) },
+          kw ? h('input', { type: 'checkbox', class: 'sck', 'data-code': it.code, checked: sel.has(it.code), title: 'Chọn để xem chung', onclick: (e) => e.stopPropagation(), onchange: (e) => { if (e.target.checked) sel.add(it.code); else sel.delete(it.code); upKw(); } }) : null,
           h('div', { class: 'a' }, it.code + ' · ' + it.name),
           h('div', { class: 'b' }, [it.group || '(không nhóm)', r.hitSku && r.hitSku !== it.code ? 'khớp mã hàng ' + r.hitSku : '', `${U.int(it.skus.length)} mã hàng`].filter(Boolean).join(' · ')),
           h('div', { class: 'r' }, p ? h('span', { class: 'tg ' + C.STATUS[p.status].cls }, C.STATUS[p.status].label) : null,

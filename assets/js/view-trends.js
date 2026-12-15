@@ -56,7 +56,14 @@
         const totShow = metric === 'r' ? tot : metric === 'q' ? qq : days ? tot / days : 0;
         return h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, y), tds, h('td', { class: 'h', style: { fontWeight: 700 } }, metric === 'q' ? U.int(totShow) : U.short(totShow)), h('td', { class: 'h' }, yoy === null ? '' : U.delta(yoy)));
       });
-      root.append(V.card('Bản đồ nhiệt theo tháng × năm', `${mt[0]} — màu đậm = cao. Cột cuối so cùng số tháng đã có dữ liệu.`, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('thead', null, head), h('tbody', null, body)))));
+      root.append(V.card('Bản đồ nhiệt theo tháng × năm', `${mt[0]} — màu đậm = cao. Cột cuối so cùng số tháng đã có dữ liệu.`, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('thead', null, head), h('tbody', null, body), (() => {
+        // dòng tổng cộng: cộng các năm theo từng tháng (bình quân/ngày thì lấy tổng doanh thu chia tổng số ngày)
+        const agg = (list) => { const a = list.reduce((x, s) => ({ r: x.r + s.r, q: x.q + s.q, d: x.d + s.days }), { r: 0, q: 0, d: 0 }); return metric === 'r' ? a.r : metric === 'q' ? a.q : a.d ? a.r / a.d : 0; };
+        const fm = (v) => (metric === 'q' ? U.int(v) : U.short(v));
+        const all = [];
+        const cells = MON.map((_, mi) => { const l = years.map((y) => byYM[y + '-' + String(mi + 1).padStart(2, '0')]).filter(Boolean); all.push(...l); return h('td', { class: 'h', style: { fontWeight: 700 } }, l.length ? fm(agg(l)) : '–'); });
+        return h('tfoot', null, h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, 'Tổng cộng'), cells, h('td', { class: 'h', style: { fontWeight: 700 } }, fm(agg(all))), h('td', { class: 'h' })));
+      })()))));
 
       /* line chart theo năm + lũy kế */
       const lineDs = years.map((y, i) => ({
@@ -158,7 +165,7 @@
     root.append(h('div', { class: 'grid g3', style: { marginTop: '14px' } }, [0, 1, 2].map((i) => {
       const top = [...par].sort((a, b) => b.ch[i * 2 + 1] - a.ch[i * 2 + 1]).slice(0, 10).filter((x) => x.ch[i * 2 + 1] > 0);
       return V.card('Top 10 mã cha · ' + V.CH_NAME[i], null, h('div', { class: 'tw', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('tbody', null, top.map((x, k) =>
-        h('tr', { class: 'click', onclick: () => V.openProduct(S, x.key) }, h('td', null, k + 1), h('td', { class: 'wrap', title: x.key }, M.parents[x.key].name), h('td', { class: 'num' }, U.short(x.ch[i * 2 + 1]))))))));
+        h('tr', { class: 'click', onclick: () => V.openProduct(S, x.key) }, h('td', null, k + 1), h('td', { class: 'wrap', title: x.key }, M.parents[x.key].name), h('td', { class: 'num' }, U.short(x.ch[i * 2 + 1])))), h('tfoot', null, h('tr', null, h('td'), h('td', null, 'Tổng cộng'), h('td', { class: 'num' }, U.short(top.reduce((a, x) => a + x.ch[i * 2 + 1], 0)))))))));
     })));
     return root;
   };
