@@ -148,6 +148,8 @@
   }
   applyTheme();
 
+  function toggleTheme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); }
+
   function render() {
     U.destroyCharts();
     const root = $('#app');
@@ -172,13 +174,22 @@
         h('div', null, h('h1', null, route.label), h('div', { class: 'sub' }, route.sub)),
         h('span', { class: 'sp' }),
         S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, `⚠ ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
-        h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); } }, S.theme === 'dark' ? '☀' : '☾'),
-        h('button', { class: 'btn', onclick: () => window.print() }, '🖨 In / PDF')),
+        route.filters ? h('button', { class: 'btn ftoggle', onclick: (e) => e.currentTarget.closest('.topbar').classList.toggle('fopen') }, '⚙ Bộ lọc') : null,
+        h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'),
+        h('button', { class: 'btn dt', onclick: () => window.print() }, '🖨 In / PDF')),
       route.filters ? filterBar(route) : null);
     const view = SD.views[route.id];
     let content;
     try { content = view(S); } catch (e) { console.error(e); content = h('div', { class: 'banner err' }, 'Lỗi hiển thị: ' + e.message); }
-    root.replaceChildren(h('div', { class: 'app' }, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, content))));
+    // thanh trên cùng + menu trượt cho điện thoại (ẩn trên máy tính bằng CSS)
+    const appEl = h('div', { class: 'app' });
+    const mbar = h('div', { class: 'mbar' },
+      h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, '☰'),
+      h('div', { class: 'ttl' }, route.label),
+      h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, S.theme === 'dark' ? '☀' : '☾'));
+    const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
+    appEl.append(mbar, scrim, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, content)));
+    root.replaceChildren(appEl);
     window.scrollTo(0, 0);
   }
   const sidebar2 = () => h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành'))));
