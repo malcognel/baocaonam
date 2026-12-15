@@ -9,6 +9,8 @@
  *  2. Cài đặt dự án (bánh răng) → Thuộc tính tập lệnh → thêm:
  *       API_KEY   = một chuỗi bí mật dài, tự đặt (ví dụ 32 ký tự ngẫu nhiên): mã GHI, chỉ chủ dùng
  *       VIEW_KEY  = (tùy chọn) mã XEM, chỉ đọc, đưa cho người xem qua link .../#k=MÃ_XEM
+ *       TOTP_SECRET = (tùy chọn) khóa Google Authenticator (base32, 32 ký tự). Người xem nhập mã 6 số
+ *                     trong app Authenticator một lần trên mỗi trình duyệt, máy nhớ mãi (đổi khóa này = đăng xuất mọi máy)
  *       FOLDER_ID = (tùy chọn) ID thư mục Drive muốn lưu; bỏ trống để tự tạo
  *  3. Triển khai → Triển khai mới → Loại: Ứng dụng web
  *       Thực thi với tư cách: Tôi
@@ -40,12 +42,61 @@ function file_(name, create) {
   return create ? f.createFile(name, '{}', MimeType.PLAIN_TEXT) : null;
 }
 
+/* ---------- Google Authenticator (TOTP, RFC 6238: SHA-1, 6 số, 30 giây) ---------- */
+function b32decode_(str) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = '';
+  for (let i = 0; i < clean.length; i++) bits += ('00000' + A.indexOf(clean[i]).toString(2)).slice(-5);
+  const out = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.substr(i, 8), 2));
+  return out;
+}
+function signed_(arr) { return arr.map(function (b) { return b > 127 ? b - 256 : b; }); }
+function totpAt_(secret, step) {
+  const msg = [0, 0, 0, 0, (step >>> 24) & 255, (step >>> 16) & 255, (step >>> 8) & 255, step & 255];
+  const h = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_1, signed_(msg), signed_(b32decode_(secret))).map(function (b) { return b & 255; });
+  const o = h[h.length - 1] & 15;
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return ('000000' + (n % 1000000)).slice(-6);
+}
+function totpOk_(secret, code, nowMs) {
+  const step = Math.floor((nowMs || Date.now()) / 30000);
+  const c = String(code || '').replace(/\s/g, '');
+  if (!/^\d{6}$/.test(c)) return false;
+  for (let d = -1; d <= 1; d++) if (totpAt_(secret, step + d) === c) return true;
+  return false;
+}
+/** Thẻ đăng nhập vĩnh viễn (chỉ đọc), ký bằng TOTP_SECRET: đổi TOTP_SECRET là mọi thẻ cũ mất hiệu lực. */
+function viewToken_() {
+  const sec = prop_('TOTP_SECRET');
+  if (!sec) return null;
+  return 'T.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('sunday-view-v1', sec)).replace(/=+$/, '');
+}
+function login_(code) {
+  const sec = prop_('TOTP_SECRET');
+  if (!sec) return { ok: false, error: 'Chưa bật Google Authenticator' };
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('login_fails') || 0);
+  if (fails >= 8) return { ok: false, error: 'Nhập sai quá nhiều lần, thử lại sau 10 phút' };
+  if (!totpOk_(sec, code)) {
+    cache.put('login_fails', String(fails + 1), 600);
+    return { ok: false, error: 'Mã xác thực không đúng' };
+  }
+  cache.remove('login_fails');
+  return { ok: true, token: viewToken_(), role: 'view' };
+}
+
 function role_(k) {
   if (!k || typeof k !== 'string') return null;
   const w = prop_('API_KEY');
   if (w && k === w) return 'write';
   const v = prop_('VIEW_KEY');
   if (v && k === v) return 'view';
+  if (k.indexOf('T.') === 0) {
+    const t = viewToken_();
+    if (t && k === t) return 'view';
+  }
   return null;
 }
 
@@ -60,6 +111,7 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' });
   }
+  if (req.action === 'login') return out_(login_(req.payload && req.payload.code));
   // API_KEY = mã ghi (đọc + ghi). VIEW_KEY = mã xem (chỉ đọc), tùy chọn.
   const role = role_(req.key);
   if (!role) return out_({ ok: false, error: 'Sai mã bí mật' });

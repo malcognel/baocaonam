@@ -283,21 +283,34 @@
       note);
   }
 
-  /* màn hình cho người mới mở: nhập mã xem */
+  /* màn hình cho người mới mở: nhập mã 6 số của Google Authenticator (hoặc mã xem). Đăng nhập một lần, trình duyệt nhớ. */
   SD.views.gate = (S) => {
-    const inp = h('input', { class: 'inp', type: 'password', placeholder: 'Mã xem', style: { width: '100%', marginTop: '12px' }, onkeydown: (e) => { if (e.key === 'Enter') go(); } });
+    const inp = h('input', { class: 'inp', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'Mã 6 số', style: { width: '100%', marginTop: '12px', fontSize: '20px', letterSpacing: '4px', textAlign: 'center' }, onkeydown: (e) => { if (e.key === 'Enter') go(); } });
     const msg = h('div', { class: 'mute', style: { marginTop: '10px', minHeight: '20px', color: S.gateMsg ? 'var(--bad, #c0392b)' : '' } }, S.gateMsg || '');
+    const btn = h('button', { class: 'btn pri', onclick: () => go() }, 'Đăng nhập');
+    const save = (key) => { const n = Object.assign(D.getSettings(), { cloudKey: key, cloudRole: null }); D.setSettings(n); S.settings = n; S.gateMsg = null; };
     async function go() {
-      const v = inp.value.trim();
+      const v = inp.value.replace(/\s/g, '');
       if (!v) return;
-      const n = Object.assign(D.getSettings(), { cloudKey: v, cloudRole: null });
-      D.setSettings(n); S.settings = n; S.gateMsg = null;
-      await S.refresh(true);
+      btn.disabled = true; msg.style.color = ''; msg.textContent = 'Đang kiểm tra…';
+      try {
+        if (/^\d{6}$/.test(v)) {
+          try {
+            const r = await D.cloudCall(D.getSettings().cloudUrl, '', 'login', { code: v });
+            save(r.token);
+          } catch (e) {
+            // máy chủ chưa bật Authenticator (bản cũ / chưa cài khóa): thử coi chuỗi này là mã xem
+            if (/Mã xác thực không đúng|quá nhiều/.test(e.message)) { msg.style.color = 'var(--bad, #c0392b)'; msg.textContent = e.message + '.'; return; }
+            save(v);
+          }
+        } else save(v);
+        await S.refresh(true);
+      } finally { btn.disabled = false; }
     }
     return h('div', { class: 'card', style: { maxWidth: '460px', margin: '12vh auto 0' } },
       h('h3', null, 'SUNDAY · Báo cáo điều hành'),
-      h('div', { class: 'hint' }, 'Nhập mã xem để mở báo cáo. Hoặc mở link có sẵn mã do người quản lý gửi.'),
+      h('div', { class: 'hint' }, 'Mở Google Authenticator, nhập mã 6 số của mục SUNDAY. Chỉ cần đăng nhập một lần trên mỗi trình duyệt, lần sau tự vào. Hoặc mở link có sẵn mã do người quản lý gửi.'),
       inp, msg,
-      h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn pri', onclick: go }, 'Xem báo cáo')));
+      h('div', { style: { marginTop: '10px' } }, btn));
   };
 })();

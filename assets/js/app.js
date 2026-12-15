@@ -218,7 +218,7 @@
       if (/Sai mã/.test(e.message)) {
         const n = Object.assign(SD.data.getSettings(), { cloudKey: '', cloudRole: null });
         SD.data.setSettings(n); S.settings = n; S.role = null;
-        S.gateMsg = 'Mã không đúng hoặc đã bị đổi. Hãy nhập lại mã xem.';
+        S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy nhập lại mã 6 số trong Google Authenticator.';
       } else if (empty) S.gateMsg = 'Không tải được dữ liệu: ' + e.message + '. Kiểm tra mạng rồi thử lại.';
       else if (manual) U.toast('Không làm mới được: ' + e.message, 5000);
     } finally {
