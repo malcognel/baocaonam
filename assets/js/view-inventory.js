@@ -137,7 +137,15 @@
         const o = (byGroup[gName(p)] = byGroup[gName(p)] || { g: gName(p), n: 0, out: 0, crit: 0, warn: 0, part: 0, sug: 0, val: 0 });
         o.n++; o[p.status]++; o.sug += p.sug; o.val += p.sugValue;
       });
-      const gList = Object.values(byGroup).sort((a, b) => (b.out + b.crit) - (a.out + a.crit) || (b.warn - a.warn) || b.n - a.n);
+      // doanh thu cả năm (năm của tháng dữ liệu mới nhất) theo nhóm, đúng kênh đang chọn: nhóm bán chạy xếp trên
+      const yr = (M.lastMonth || '').slice(0, 4);
+      const chRev = (F) => (fCh === 7 ? F.r : (fCh & 1 ? F.c[1] : 0) + (fCh & 2 ? F.c[3] : 0) + (fCh & 4 ? F.c[5] : 0));
+      const parentRev = {};
+      M.months.filter((m) => m.slice(0, 4) === yr).forEach((m) => M.byMonth[m].forEach((F) => { parentRev[F.parent] = (parentRev[F.parent] || 0) + chRev(F); }));
+      const groupRev = {};
+      R.list.forEach((p) => { groupRev[gName(p)] = (groupRev[gName(p)] || 0) + (parentRev[p.code] || 0); });
+      Object.values(byGroup).forEach((o) => { o.rev = groupRev[o.g] || 0; });
+      const gList = Object.values(byGroup).sort((a, b) => b.rev - a.rev || b.n - a.n);
       if (fGroup !== 'all' && !byGroup[fGroup]) fGroup = 'all';
 
       const gItem = (key, label, o) => {
@@ -145,10 +153,10 @@
         return h('div', { class: 'gi' + (fGroup === key ? ' on' : ''), onclick: () => { fGroup = key; fSt = 'need'; draw(); } },
           h('div', { class: 'gt' }, h('b', null, label), h('span', { class: 'cnt' }, U.int(o.n))),
           h('div', { class: 'gbar' }, ['out', 'crit', 'warn', 'part'].map((s) => o[s] ? h('i', { style: { width: (o[s] / tot) * 100 + '%', background: ST_COL[s] } }) : null)),
-          h('div', { class: 'gs' }, `${U.int(o.sug)} cái · ≈ ${U.short(o.val)}`));
+          h('div', { class: 'gs' }, `${U.int(o.sug)} cái · ≈ ${U.short(o.val)}`), o.rev !== undefined ? h('div', { class: 'gs' }, `Bán năm ${yr}: ${U.short(o.rev)}`) : null);
       };
       const left = h('div', { class: 'glist card' },
-        h('div', { class: 'gh' }, 'Nhóm hàng cần nhập'),
+        h('div', { class: 'gh' }, 'Nhóm hàng cần nhập', h('div', { class: 'hint', style: { margin: '2px 0 0', fontWeight: 400 } }, `Xếp theo doanh thu năm ${yr}, bán chạy nhất trên cùng`)),
         gItem('all', 'Tất cả nhóm', { n: need.length, out: K.byStatus.out || 0, crit: K.byStatus.crit || 0, warn: K.byStatus.warn || 0, part: K.byStatus.part || 0, sug: K.sugQty, val: K.sugValue }),
         gList.map((o) => gItem(o.g, o.g, o)));
 
