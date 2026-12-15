@@ -123,7 +123,7 @@
     for (const r of ROUTES) {
       if (viewOnly && (r.id === 'data' || r.sep === 'Hệ thống')) continue;
       if (r.sep) { nav.append(h('div', { class: 'sep' }, r.sep)); continue; }
-      nav.append(h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, onclick: () => { S.route = r.id; } }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null));
+      nav.append(h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null));
     }
     const M = S.M;
     return h('aside', { class: 'side' },
