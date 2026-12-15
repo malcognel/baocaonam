@@ -66,7 +66,7 @@
         h('div', { class: 'sfgrid' },
           h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
             h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
-          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, '↻ Tải lại')),
+          h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { S.refresh(true); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, '↻ Tải lại')),
         h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu = tiền hàng trừ giảm giá, chưa gồm VAT.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
 
       if (partial) root.append(V.banner('warn', h('b', null, `${U.monthVN(selM)} chưa đủ tháng: `), `có ${A.days}/${A.dim} ngày, mới đến ${last ? U.dateVN(last) : '–'}. Tổng tháng thấp hơn thực tế; so sánh bằng chỉ số bình quân/ngày.`));
@@ -120,7 +120,9 @@
     if (S.mom) draw();
     else {
       root.append(V.banner('info', 'Đang tải dữ liệu moments…'));
-      load(S).then(draw).catch((e) => { root.replaceChildren(V.banner('warn', 'Không tải được dữ liệu moments: ' + e.message + '. Hãy chắc chắn Apps Script đã triển khai phiên bản mới.')); });
+      load(S).then(draw).catch((e) => {
+        if (/Sai mã/.test(e.message)) { S.refresh(true); return; } // phiên hết hiệu lực: về màn đăng nhập như các trang khác
+        root.replaceChildren(V.banner('warn', 'Không tải được dữ liệu moments: ' + e.message + '. Hãy chắc chắn Apps Script đã triển khai phiên bản mới.')); });
     }
     return root;
   };
