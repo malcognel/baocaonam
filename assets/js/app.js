@@ -1,0 +1,187 @@
+/* app.js — trạng thái, bộ lọc, điều hướng. */
+(function () {
+  'use strict';
+  const { h, $ } = SD.u;
+  const C = SD.calc;
+  const U = SD.u;
+
+  const S = (SD.state = {
+    sales: null, inv: null, M: null, R: null, settings: SD.data.getSettings(), from: { sales: 'web', inv: 'web' },
+    flt: { preset: 'ytd', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
+    route: 'overview',
+  });
+
+  const ICON = {
+    overview: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+    trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    group: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3.3 7.7L12 12.5l8.7-4.8M12 22V12.5',
+    channel: 'M4 6h16M4 12h10M4 18h6',
+    move: 'M7 17l5-5-5-5M13 17l5-5-5-5',
+    stock: 'M3 7l9-4 9 4v10l-9 4-9-4V7zM12 11v10M3 7l9 4 9-4',
+    data: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3',
+  };
+  const icon = (k) => h('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>` });
+
+  const ROUTES = [
+    { id: 'overview', label: 'Tổng quan', ic: 'overview', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
+    { id: 'trends', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
+    { id: 'groups', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
+    { id: 'products', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
+    { id: 'channels', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
+    { id: 'movers', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
+    { sep: 'Tồn kho' },
+    { id: 'inventory', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },
+    { sep: 'Hệ thống' },
+    { id: 'data', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },
+  ];
+
+  /* ---------- bộ lọc ---------- */
+  function applyPreset() {
+    const M = S.M, f = S.flt;
+    if (!M || !M.months.length) return;
+    const last = M.lastMonth;
+    const y = last.slice(0, 4);
+    const lastFull = [...M.months].reverse().find((m) => !M.info[m].partial) || last;
+    const P = {
+      last: [last, last],
+      lastfull: [lastFull, lastFull],
+      qtd: [y + '-' + String(Math.floor((+last.slice(5) - 1) / 3) * 3 + 1).padStart(2, '0'), last],
+      ytd: [y + '-01', last],
+      l12: [C.addMonths(last, -11), last],
+      lyear: [(+y - 1) + '-01', (+y - 1) + '-12'],
+      all: [M.firstMonth, last],
+    };
+    if (P[f.preset]) { f.from = P[f.preset][0]; f.to = P[f.preset][1]; }
+    if (f.from < M.firstMonth) f.from = M.firstMonth;
+  }
+  S.cur = () => ({ from: S.flt.from, to: S.flt.to, cm: S.flt.cm, groups: S.flt.groups });
+  S.cmpFlt = () => {
+    const cp = C.comparePeriod(S.flt.from, S.flt.to, S.flt.cmp);
+    return cp ? Object.assign(S.cur(), { from: cp.from, to: cp.to }) : null;
+  };
+  S.cmpLabel = () => (S.flt.cmp === 'yoy' ? 'cùng kỳ năm trước' : S.flt.cmp === 'prev' ? 'kỳ trước' : '');
+
+  function rebuild() {
+    S.M = C.buildModel(S.sales, S.inv);
+    S.R = null;
+    S.getR = () => (S.R = S.R || C.restock(S.M, S.settings));
+    S.settings = SD.data.getSettings();
+    if (S.flt.groups) {
+      const ok = new Set(S.M.groups);
+      S.flt.groups = new Set([...S.flt.groups].filter((g) => ok.has(g)));
+      if (!S.flt.groups.size || S.flt.groups.size === S.M.groups.length) S.flt.groups = null;
+    }
+    if (S.flt.preset !== 'custom') applyPreset();
+  }
+  S.rebuild = rebuild;
+
+  function chips() {
+    return SD.parse.CHANNELS.map((ch, i) =>
+      h('span', { class: 'chip ' + (S.flt.cm & (1 << i) ? 'on' : ''), onclick: () => {
+        const bit = 1 << i;
+        const next = S.flt.cm ^ bit;
+        S.flt.cm = next === 0 ? 7 : next;
+        render();
+      } }, h('i', { style: { background: ['var(--off)', 'var(--kg)', 'var(--onl)'][i] } }), ch.name));
+  }
+
+  function filterBar(route) {
+    const M = S.M, f = S.flt;
+    const monthOpts = (sel) => M.months.map((m) => h('option', { value: m, selected: m === sel }, U.monthVN(m)));
+    const bar = h('div', { class: 'filters' });
+    if (route.filters === true) {
+      bar.append(
+        h('span', { class: 'lbl' }, 'Kỳ'),
+        h('select', { class: 'sel', onchange: (e) => { f.preset = e.target.value; applyPreset(); render(); } },
+          [['last', 'Tháng mới nhất'], ['lastfull', 'Tháng đủ gần nhất'], ['qtd', 'Quý này'], ['ytd', 'Từ đầu năm'], ['l12', '12 tháng gần nhất'], ['lyear', 'Năm trước'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']]
+            .map(([v, l]) => h('option', { value: v, selected: f.preset === v }, l))),
+        h('select', { class: 'sel', onchange: (e) => { f.from = e.target.value; f.preset = 'custom'; if (f.to < f.from) f.to = f.from; render(); } }, monthOpts(f.from)),
+        h('span', { class: 'mute' }, '→'),
+        h('select', { class: 'sel', onchange: (e) => { f.to = e.target.value; f.preset = 'custom'; if (f.to < f.from) f.from = f.to; render(); } }, monthOpts(f.to)),
+        h('span', { class: 'lbl', style: { marginLeft: '8px' } }, 'So với'),
+        h('select', { class: 'sel', onchange: (e) => { f.cmp = e.target.value; render(); } },
+          [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']].map(([v, l]) => h('option', { value: v, selected: f.cmp === v }, l))));
+    }
+    if (route.filters) {
+      bar.append(h('span', { class: 'lbl', style: { marginLeft: '8px' } }, 'Kênh'), ...chips());
+      const gbtn = h('button', { class: 'btn', onclick: (e) => {
+        U.multiPicker(gbtn, M.groups, f.groups || M.groups, (s) => { f.groups = s.size === M.groups.length || s.size === 0 ? null : s; render(); });
+      } }, 'Nhóm hàng: ' + (f.groups ? f.groups.size + ' chọn' : 'tất cả'));
+      bar.append(gbtn);
+      if (f.groups || f.cm !== 7) bar.append(h('button', { class: 'btn', onclick: () => { f.groups = null; f.cm = 7; render(); } }, '✕ Bỏ lọc'));
+    }
+    return bar;
+  }
+
+  /* ---------- khung trang ---------- */
+  function sidebar() {
+    const nav = h('div', { class: 'nav' });
+    const alertN = S.M && S.inv && S.inv.rows.length ? (() => { try { const k = S.getR().kpi.byStatus; return (k.out || 0) + (k.crit || 0); } catch (e) { return 0; } })() : 0;
+    for (const r of ROUTES) {
+      if (r.sep) { nav.append(h('div', { class: 'sep' }, r.sep)); continue; }
+      nav.append(h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, onclick: () => { S.route = r.id; } }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null));
+    }
+    const M = S.M;
+    return h('aside', { class: 'side' },
+      h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành'))),
+      nav,
+      h('div', { class: 'foot' },
+        h('div', null, 'Doanh thu đến ', h('b', null, M.asOfSales ? U.dateVN(M.asOfSales) : '–')),
+        h('div', null, 'Tồn kho đến ', h('b', null, S.inv.asOf ? U.dateVN(S.inv.asOf) : '–')),
+        h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (S.from.sales === 'local' ? 'dữ liệu import trên máy này' : 'dữ liệu đóng gói'))));
+  }
+
+  S.theme = localStorage.getItem('bcn_theme') || 'light';
+  function applyTheme() {
+    document.documentElement.dataset.theme = S.theme;
+    localStorage.setItem('bcn_theme', S.theme);
+  }
+  applyTheme();
+
+  function render() {
+    U.destroyCharts();
+    const root = $('#app');
+    const route = ROUTES.find((r) => r.id === S.route) || ROUTES[0];
+    if (!S.M || !S.M.months.length) {
+      root.replaceChildren(h('div', { class: 'app' }, sidebar2(), h('div', { class: 'main' }, h('div', { class: 'content' }, SD.views.data(S, true)))));
+      return;
+    }
+    const top = h('div', { class: 'topbar' },
+      h('div', { class: 'row1' },
+        h('div', null, h('h1', null, route.label), h('div', { class: 'sub' }, route.sub)),
+        h('span', { class: 'sp' }),
+        S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, `⚠ ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
+        h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); } }, S.theme === 'dark' ? '☀' : '☾'),
+        h('button', { class: 'btn', onclick: () => window.print() }, '🖨 In / PDF')),
+      route.filters ? filterBar(route) : null);
+    const view = SD.views[route.id];
+    let content;
+    try { content = view(S); } catch (e) { console.error(e); content = h('div', { class: 'banner err' }, 'Lỗi hiển thị: ' + e.message); }
+    root.replaceChildren(h('div', { class: 'app' }, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, content))));
+    window.scrollTo(0, 0);
+  }
+  const sidebar2 = () => h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành'))));
+  S.render = render;
+  S.go = (id) => { location.hash = id; };
+
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (ROUTES.some((r) => r.id === id) && id !== S.route) { S.route = id; render(); }
+  });
+
+  /* ---------- khởi động ---------- */
+  async function boot() {
+    const d = await SD.data.load();
+    S.sales = d.sales; S.inv = d.inv; S.from = d.from;
+    S.sales.log = S.sales.log || [];
+    rebuild();
+    const id = location.hash.slice(1);
+    if (ROUTES.some((r) => r.id === id)) S.route = id;
+    render();
+    // tự tải từ Drive nếu đã cấu hình
+    if (S.settings.cloudUrl && SD.cloud) SD.cloud.autoPull(S).catch((e) => console.warn('cloud', e));
+  }
+  window.addEventListener('DOMContentLoaded', boot);
+  SD.views = SD.views || {};
+})();

@@ -1,0 +1,110 @@
+/* views-common.js — thành phần dùng chung giữa các trang. */
+(function () {
+  'use strict';
+  const { h } = SD.u;
+  const U = SD.u;
+  const C = SD.calc;
+  SD.views = SD.views || {};
+  const V = (SD.vc = {});
+
+  const CH_COL = ['#6f7cff', '#ffb26b', '#ec5fb4'];
+  const CH_NAME = SD.parse.CHANNELS.map((c) => c.name);
+  V.CH_COL = CH_COL;
+  V.CH_NAME = CH_NAME;
+
+  V.card = (title, hint, body, extra) =>
+    h('div', { class: 'card' }, (title || extra) ? h('div', { class: 'head' }, h('div', null, title ? h('h3', null, title) : null, hint ? h('div', { class: 'hint' }, hint) : null), h('span', { class: 'sp' }), extra) : null, body);
+
+  V.kpi = (o) =>
+    h('div', { class: 'card kpi' + (o.hero ? ' hero' : '') },
+      h('div', { class: 't' }, o.title),
+      h('div', { class: 'v' }, o.value, o.unit ? h('small', null, o.unit) : null),
+      h('div', { class: 'd' }, o.delta !== undefined ? [U.delta(o.delta, { invert: o.invert }), o.cmpText ? h('span', { class: 'mute' }, o.cmpText) : null] : null, o.sub ? h('span', { class: 'mute' }, o.sub) : null),
+      o.spark ? h('div', { class: 'spark' }, o.spark) : null);
+
+  V.banner = (kind, ...kids) => h('div', { class: 'banner ' + kind }, h('div', null, ...kids));
+
+  /** Cảnh báo kỳ chưa đủ dữ liệu */
+  V.periodNotes = (S) => {
+    const M = S.M, f = S.flt, out = [];
+    const partial = C.monthsBetween(f.from, f.to).filter((m) => M.info[m] && M.info[m].partial);
+    if (partial.length) {
+      const i = M.info[partial[partial.length - 1]];
+      out.push(V.banner('warn', h('b', null, `${U.monthVN(i.m)} chưa đủ tháng: `), `dữ liệu mới đến ${U.dateVN(i.cover.to)} (${i.days}/${i.dim} ngày). Tổng kỳ bị thấp hơn thực tế; hãy xem thêm các chỉ số "bình quân/ngày" để so sánh công bằng.`));
+    }
+    const miss = C.periodMissing(M, f.from, f.to);
+    if (miss.length) out.push(V.banner('warn', `Chưa có dữ liệu các tháng: ${miss.map(U.monthVN).join(', ')}.`));
+    const cf = S.cmpFlt();
+    if (cf) {
+      const mm = C.periodMissing(M, cf.from, cf.to);
+      if (mm.length === C.monthsBetween(cf.from, cf.to).length) out.push(V.banner('info', `Không có dữ liệu cho ${S.cmpLabel()} (${U.monthVN(cf.from)} → ${U.monthVN(cf.to)}), nên không so sánh được.`));
+    }
+    return out;
+  };
+
+  /** Mã cha -> modal chi tiết */
+  V.openProduct = (S, code) => {
+    const M = S.M, P = M.parents[code];
+    if (!P) return;
+    const f = S.cur();
+    const fp = { from: M.firstMonth, to: M.lastMonth, cm: f.cm, parent: code };
+    const ser = C.series(M, { cm: f.cm, parent: code });
+    const per = C.totals(M, Object.assign({}, f, { groups: null, parent: code }));
+    const cf = S.cmpFlt();
+    const cmpT = cf ? C.totals(M, Object.assign({}, cf, { groups: null, parent: code })) : null;
+    const sk = C.groupBy(M, Object.assign({}, f, { groups: null, parent: code }), (F) => F.sku);
+    const skCmp = cf ? new Map(C.groupBy(M, Object.assign({}, cf, { groups: null, parent: code }), (F) => F.sku).map((x) => [x.key, x])) : new Map();
+    const R = S.inv.rows.length ? S.getR() : null;
+    const rp = R ? R.list.find((x) => x.code === code) : null;
+    const kidMap = rp ? new Map(rp.kids.map((k) => [k.sku, k])) : new Map();
+    const body = h('div');
+    body.append(
+      h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+        V.kpi({ title: 'Doanh thu kỳ lọc', value: U.short(per.r), delta: cmpT ? C.pct(per.r, cmpT.r) : undefined, cmpText: 'vs ' + S.cmpLabel() }),
+        V.kpi({ title: 'Số lượng bán', value: U.int(per.q), delta: cmpT ? C.pct(per.q, cmpT.q) : undefined }),
+        V.kpi({ title: 'Giá bán bình quân', value: U.vnd(per.q ? per.r / per.q : 0), unit: 'đ' }),
+        rp ? V.kpi({ title: 'Tồn hiện tại', value: U.int(rp.stock), sub: rp.v > 0 ? `đủ ~${rp.cover === Infinity ? '∞' : Math.round(rp.cover)} ngày bán` : 'không có tốc độ bán', unit: 'cái' }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
+        rp ? V.kpi({ title: 'Đề xuất nhập', value: U.int(rp.sug), unit: 'cái', sub: SD.calc.STATUS[rp.status].label }) : null),
+      h('div', { class: 'grid g21' },
+        V.card('Doanh thu theo tháng', 'Toàn bộ lịch sử (đường: số lượng)', U.chart({
+          data: { labels: ser.map((s) => U.monthS(s.m)), datasets: [
+            { type: 'bar', label: 'Doanh thu', data: ser.map((s) => s.r), backgroundColor: ser.map((s) => (s.partial ? '#bdb5ff' : '#7a6cff')), yAxisID: 'y', order: 2 },
+            { type: 'line', label: 'Số lượng', data: ser.map((s) => s.q), borderColor: '#ffb26b', backgroundColor: '#ffb26b', yAxisID: 'y1', pointRadius: 1.5, tension: .25, order: 1 }] },
+          options: { plugins: { legend: { display: true, position: 'bottom' } }, scales: { y: { ticks: { callback: U.shortAxis } }, y1: { position: 'right', grid: { display: false } }, x: { ticks: { maxTicksLimit: 14 } } } },
+        }, 'sm')),
+        V.card('Cơ cấu kênh bán', 'Theo kỳ đang lọc', U.chart({
+          type: 'doughnut',
+          data: { labels: CH_NAME, datasets: [{ data: [per.ch[1], per.ch[3], per.ch[5]], backgroundColor: CH_COL }] },
+          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ` } } } },
+        }, 'sm'))),
+      h('div', { style: { marginTop: '14px' } }, V.card('Các biến thể (mã hàng)', 'Doanh thu và tồn của từng mã hàng thuộc mã cha này', SD.u.dataTable({
+        rows: sk, sort: { k: 'r', dir: 'desc' }, pageSize: 15, csv: 'bien-the-' + code, search: (r) => r.key + ' ' + (M.prod[r.key] ? M.prod[r.key].name : ''), searchPh: 'Tìm biến thể…',
+        cols: [
+          { k: 'key', label: 'Mã hàng', get: (r) => r.key },
+          { k: 'name', label: 'Tên', get: (r) => (M.prod[r.key] ? M.prod[r.key].name : ''), cls: 'wrap' },
+          { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
+          { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
+          { k: 'chg', label: 'Δ DT', num: true, title: 'So với ' + S.cmpLabel(), get: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null), fmt: (v) => (v === null ? '' : U.delta(v)), val: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null) },
+          { k: 'stock', label: 'Tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
+          { k: 'cover', label: 'Ngày tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).cover : null), fmt: (v) => (v === null ? '' : v === Infinity ? '∞' : U.int(v)) },
+          { k: 'st', label: 'Trạng thái', get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).status : null), fmt: (v) => (v ? h('span', { class: 'tg ' + C.STATUS[v].cls }, C.STATUS[v].label) : '') },
+          { k: 'need', label: 'Đề xuất nhập', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).need : null), fmt: (v) => (v ? h('b', null, U.int(v)) : '') },
+        ] }).el)));
+    U.modal(`${code} · ${P.name}`, body, { width: '1180px' });
+  };
+
+  /** doanh thu 12 tháng cuối theo khóa (cho sparkline) */
+  V.sparkMap = (S, keyFn) => {
+    const M = S.M;
+    const months = M.months.slice(-12);
+    const g = C.groupBy(M, { from: months[0], to: months[months.length - 1], cm: S.flt.cm, groups: S.flt.groups }, keyFn);
+    return new Map(g.map((x) => [x.key, months.map((m) => (x.byMonth[m] ? x.byMonth[m].r : 0))]));
+  };
+
+  /** thanh chia kênh */
+  V.chBar = (ch) => {
+    const t = ch[1] + ch[3] + ch[5] || 1;
+    return h('div', { class: 'bar', title: CH_NAME.map((n, i) => `${n}: ${U.pct0(ch[i * 2 + 1] / t, 0)}`).join(' · ') },
+      [0, 1, 2].map((i) => h('div', { style: { width: (ch[i * 2 + 1] / t) * 100 + '%', background: CH_COL[i] } })));
+  };
+})();

@@ -1,0 +1,6 @@
+# Dữ liệu kinh doanh: không đưa lên repo công khai. Lưu trên Drive (thư mục này) và đồng bộ qua Apps Script.
+data/*.js
+data/*.json
+*.log
+Thumbs.db
+~$*
