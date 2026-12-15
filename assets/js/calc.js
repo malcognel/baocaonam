@@ -222,7 +222,9 @@
     low: { label: 'Bán ít', cls: 'st-low' },
   };
 
-  function restock(M, st) {
+  /** cm: kênh dùng để tính tốc độ bán (7 = tất cả). Tồn kho là tồn chung, không tách theo kênh. */
+  function restock(M, st, cm) {
+    cm = cm || ALL_CH;
     const inv = M.inv;
     if (!inv || !inv.asOf || !inv.rows.length) return null;
     // cửa sổ bán: N tháng cuối có dữ liệu
@@ -235,8 +237,8 @@
     const soldSku = {};
     const revSku = {};
     for (const m of wMonths) for (const F of M.byMonth[m]) {
-      soldSku[F.sku] = (soldSku[F.sku] || 0) + F.q;
-      revSku[F.sku] = (revSku[F.sku] || 0) + F.r;
+      soldSku[F.sku] = (soldSku[F.sku] || 0) + vq(F, cm);
+      revSku[F.sku] = (revSku[F.sku] || 0) + vr(F, cm);
     }
     // lần bán gần nhất của từng mã cha (toàn lịch sử)
     const lastSale = {};
@@ -353,7 +355,7 @@
     };
     for (const s of Object.keys(STATUS)) kpi.byStatus[s] = list.filter((p) => p.status === s).length;
     kpi.coverAll = kpi.v > 0 ? kpi.stock / kpi.v : null;
-    return { list, kpi, missingList, st: Object.assign({}, st) };
+    return { list, kpi, missingList, cm, st: Object.assign({}, st) };
   }
 
   SD.calc = {

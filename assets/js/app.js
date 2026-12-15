@@ -66,7 +66,8 @@
   function rebuild() {
     S.M = C.buildModel(S.sales, S.inv);
     S.R = null;
-    S.getR = () => (S.R = S.R || C.restock(S.M, S.settings));
+    // cache theo kênh (7 = tất cả); đặt S.R = null để tính lại
+    S.getR = (cm) => { cm = cm || 7; S.R = S.R || {}; return S.R[cm] || (S.R[cm] = C.restock(S.M, S.settings, cm)); };
     S.settings = SD.data.getSettings();
     if (S.flt.groups) {
       const ok = new Set(S.M.groups);
