@@ -276,7 +276,7 @@
       vk,
       h('div', { style: { marginTop: '10px' } }, h('button', { class: 'btn', onclick: async () => {
         const v = vk.value.trim();
-        if (v.length < 12) { note.textContent = 'Mã xem quá ngắn (cần ít nhất 12 ký tự).'; return; }
+        if (v.length < 4) { note.textContent = 'Mã xem quá ngắn (cần ít nhất 4 ký tự).'; return; }
         try { await navigator.clipboard.writeText(PUBLIC_URL + '#k=' + encodeURIComponent(v)); note.textContent = 'Đã sao chép link xem vào clipboard.'; }
         catch (e) { note.textContent = 'Không sao chép được: ' + e.message; }
       } }, 'Sao chép link xem')),
