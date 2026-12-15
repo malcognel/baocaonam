@@ -97,8 +97,8 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
       h('div', { class: 'vt' },
         h('div', { class: 'vr vh' }, h('span', null, 'Biến thể (màu / size)'), h('span', null, 'Tình trạng'), h('span', null, 'Tồn'), h('span', { title: 'Bán trong tháng mới nhất (tháng này)' }, V.m1()), h('span', { title: 'Bán trong 3 tháng gần nhất' }, '3T'), h('span', { title: 'Bán trong 6 tháng gần nhất' }, '6T'), h('span', null, 'Bán/tuần'), h('span', null, 'Đủ bán'), h('span', null, 'Nên nhập')),
         kids.map((k) => h('div', { class: 'vr', title: k.sku + ' · ' + k.name },
-          h('span', { class: 'vn' }, variantLabel(k, p)), h('span', null, stTag(k.status)), h('span', null, U.int(k.stock)), h('span', null, U.int(k.s[0])), h('span', null, U.int(k.s[1])), h('span', null, U.int(k.s[2])),
-          h('span', null, k.v ? U.dec1(k.v * 7) : '–'), h('span', null, k.v > 0 ? (k.stock > 0 ? U.int(k.cover) + ' ngày' : 'hết') : ''), h('b', null, k.need ? U.int(k.need) : ''))), (() => { const sm = (f) => kids.reduce((a, k) => a + f(k), 0); return h('div', { class: 'vr vf' }, h('span', { class: 'vn' }, 'Tổng cộng'), h('span'), h('span', null, U.int(sm((k) => k.stock))), h('span', null, U.int(sm((k) => k.s[0]))), h('span', null, U.int(sm((k) => k.s[1]))), h('span', null, U.int(sm((k) => k.s[2]))), h('span', null, U.dec1(sm((k) => k.v) * 7)), h('span'), h('b', null, U.int(sm((k) => k.need)))); })()),
+          h('span', { class: 'vn' }, variantLabel(k, p)), h('span', null, stTag(k.status)), h('span', { class: 'stk' }, U.int(k.stock)), h('span', null, U.int(k.s[0])), h('span', null, U.int(k.s[1])), h('span', null, U.int(k.s[2])),
+          h('span', null, k.v ? U.dec1(k.v * 7) : '–'), h('span', null, k.v > 0 ? (k.stock > 0 ? U.int(k.cover) + ' ngày' : 'hết') : ''), h('b', null, k.need ? U.int(k.need) : ''))), (() => { const sm = (f) => kids.reduce((a, k) => a + f(k), 0); return h('div', { class: 'vr vf' }, h('span', { class: 'vn' }, 'Tổng cộng'), h('span'), h('span', { class: 'stk' }, U.int(sm((k) => k.stock))), h('span', null, U.int(sm((k) => k.s[0]))), h('span', null, U.int(sm((k) => k.s[1]))), h('span', null, U.int(sm((k) => k.s[2]))), h('span', null, U.dec1(sm((k) => k.v) * 7)), h('span'), h('b', null, U.int(sm((k) => k.need)))); })()),
       h('div', { class: 'pd-act' },
         p.kids.length > alertKids.length ? h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); if (all) showAllKids.delete(p.code); else showAllKids.add(p.code); S.renderInv(); } }, all ? 'Chỉ xem biến thể cần nhập' : `Xem cả ${p.kids.length} biến thể`) : null,
         h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); V.openProduct(S, p.code); } }, 'Lịch sử bán')));
@@ -282,7 +282,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
             { k: 'st', label: 'Tình trạng', get: (p) => C.SEV[p.status], fmt: (_, p) => pTag(p) },
             { k: 'code', label: 'Mã cha', get: (p) => p.code }, { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' }, { k: 'group', label: 'Nhóm', get: (p) => p.group },
             ...sCols((p) => p.s),
-            { k: 'stock', label: 'Tồn', num: true, get: (p) => p.stock, fmt: U.int },
+            { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (p) => p.stock, fmt: U.int },
             { k: 'cover', label: 'Đủ bán (ngày)', num: true, get: (p) => (p.v > 0 ? p.cover : null), fmt: coverTxt },
             { k: 'value', label: 'Giá trị tồn', num: true, get: (p) => p.value, fmt: U.short },
           ],
@@ -294,10 +294,10 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
         h('thead', null, h('tr', null, ['Mã hàng', 'Tên', 'Tồn', V.m1(), '3T', '6T', 'Bán ' + K.window.days + 'n', 'Bán/tuần', 'Ngày tồn', 'Hết hàng dự kiến', 'Trạng thái', 'Nên nhập'].map((x, i) => h('th', { class: i > 1 ? 'num' : '' }, x)))),
         h('tbody', null, p.kids.map((k) => h('tr', null,
           h('td', null, k.sku, k.missingInInv ? h('span', { class: 'tg st-low', style: { marginLeft: '6px' }, title: 'Có bán nhưng không có trong file tồn' }, 'không có trong tồn') : null),
-          h('td', { class: 'wrap' }, k.name), h('td', { class: 'num' }, U.int(k.stock)), h('td', { class: 'num' }, U.int(k.s[0])), h('td', { class: 'num' }, U.int(k.s[1])), h('td', { class: 'num' }, U.int(k.s[2])), h('td', { class: 'num' }, U.int(k.sold)),
+          h('td', { class: 'wrap' }, k.name), h('td', { class: 'num stk' }, U.int(k.stock)), h('td', { class: 'num' }, U.int(k.s[0])), h('td', { class: 'num' }, U.int(k.s[1])), h('td', { class: 'num' }, U.int(k.s[2])), h('td', { class: 'num' }, U.int(k.sold)),
           h('td', { class: 'num' }, k.v ? U.dec1(k.v * 7) : '–'), h('td', { class: 'num' }, coverTxt(k.v > 0 ? k.cover : null)),
           h('td', { class: 'num' }, k.stockoutDate ? U.dateVN(k.stockoutDate) : ''), h('td', { class: 'num' }, stTag(k.status)), h('td', { class: 'num' }, k.need ? h('b', null, U.int(k.need)) : '')))),
-        (() => { const sm = (f) => p.kids.reduce((a, k) => a + f(k), 0); return h('tfoot', null, h('tr', null, h('td', null, 'Tổng cộng'), h('td', null), h('td', { class: 'num' }, U.int(sm((k) => k.stock))), h('td', { class: 'num' }, U.int(sm((k) => k.s[0]))), h('td', { class: 'num' }, U.int(sm((k) => k.s[1]))), h('td', { class: 'num' }, U.int(sm((k) => k.s[2]))), h('td', { class: 'num' }, U.int(sm((k) => k.sold))), h('td', { class: 'num' }, U.dec1(sm((k) => k.v) * 7)), h('td'), h('td'), h('td'), h('td', { class: 'num' }, U.int(sm((k) => k.need))))); })()));
+        (() => { const sm = (f) => p.kids.reduce((a, k) => a + f(k), 0); return h('tfoot', null, h('tr', null, h('td', null, 'Tổng cộng'), h('td', null), h('td', { class: 'num stk' }, U.int(sm((k) => k.stock))), h('td', { class: 'num' }, U.int(sm((k) => k.s[0]))), h('td', { class: 'num' }, U.int(sm((k) => k.s[1]))), h('td', { class: 'num' }, U.int(sm((k) => k.s[2]))), h('td', { class: 'num' }, U.int(sm((k) => k.sold))), h('td', { class: 'num' }, U.dec1(sm((k) => k.v) * 7)), h('td'), h('td'), h('td'), h('td', { class: 'num' }, U.int(sm((k) => k.need))))); })()));
       root.append(h('details', { class: 'card', style: { marginBottom: '14px' } },
         h('summary', null, `Bảng đầy đủ tất cả mã cha (${U.int(rows.length)} mã) — dạng bảng Excel`),
         h('div', { style: { marginTop: '10px' } }, U.dataTable({
@@ -313,7 +313,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
             ...sCols((p) => p.s),
             { k: 'sold', label: 'Đã bán ' + K.window.days + 'n', num: true, get: (p) => p.sold, fmt: U.int },
             { k: 'v', label: 'Bán/tuần', num: true, get: (p) => p.v * 7, fmt: (v) => (v ? U.dec1(v) : '–') },
-            { k: 'stock', label: 'Tồn', num: true, get: (p) => p.stock, fmt: U.int },
+            { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (p) => p.stock, fmt: U.int },
             { k: 'cover', label: 'Ngày tồn', num: true, get: (p) => (p.v > 0 ? p.cover : null), fmt: coverTxt },
             { k: 'so', label: 'Hết hàng dự kiến', num: true, get: (p) => p.stockoutDate, fmt: (v) => (v ? U.dateVN(v) : '') },
             { k: 'sug', label: 'Nên nhập', num: true, get: (p) => p.sug, fmt: (v) => (v ? h('b', null, U.int(v)) : '') },

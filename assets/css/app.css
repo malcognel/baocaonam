@@ -364,3 +364,7 @@ table.t.kid tfoot td{position:static;background:transparent;backdrop-filter:none
 .pkt{min-width:0;flex:1}
 .pkt .a{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .pkt .b{font-size:12px;color:var(--ink3)}
+
+/* cột Tồn: chữ xanh lá đậm ở mọi bảng */
+.stk{color:#166534;font-weight:700}
+[data-theme="dark"] .stk{color:#4ade80}

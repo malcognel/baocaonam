@@ -145,7 +145,7 @@
         { k: 's1', label: '3T', num: true, get: (r) => r.s[1], fmt: U.int },
         { k: 's2', label: '6T', num: true, get: (r) => r.s[2], fmt: U.int },
         { k: 'tr', label: 'Xu hướng', get: (r) => { const t = V.trendOf(M, r.s); return t ? t.x : null; }, fmt: (v, r) => { const t = V.trendOf(M, r.s); return t ? h('span', { class: 'tr ' + t.c, title: t.tip }, t.t) : ''; } },
-        { k: 'stock', label: 'Tồn', num: true, get: (r) => (r.ip ? r.ip.stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
+        { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (r) => (r.ip ? r.ip.stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
         { k: 'cover', label: 'Đủ bán (ngày)', num: true, get: (r) => (r.ip && r.ip.v > 0 ? r.ip.cover : null), fmt: (v) => (v === null ? '' : v === Infinity ? '∞' : U.int(v)) },
         { k: 'st', label: 'Tình trạng', get: (r) => (r.ip ? C.SEV[r.ip.status] : 99), fmt: (_, r) => (r.ip ? h('span', { class: 'tg ' + C.STATUS[r.ip.status].cls }, C.STATUS[r.ip.status].label) : '') },
         { k: 'sug', label: 'Nên nhập', num: true, get: (r) => (r.ip ? r.ip.sug : null), fmt: (v) => (v ? U.int(v) : '') },

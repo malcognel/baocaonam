@@ -130,7 +130,7 @@
         base ? { k: 'chg', label: 'Δ DT', num: true, title: 'So với ' + S.cmpLabel(), get: (r) => C.pct(r.r, (prev.get(r.key) || { r: 0 }).r), fmt: (v) => (v === null ? h('span', { class: 'dl flat' }, 'mới') : U.delta(v)), val: (r) => { const p = C.pct(r.r, (prev.get(r.key) || { r: 0 }).r); return p === null ? 9e9 : p; } } : null,
         { k: 'ch', label: 'Kênh', nosort: true, get: (r) => r.ch, fmt: V.chBar, noCsv: true },
         { k: 'sp', label: '12 tháng', nosort: true, get: (r) => r.key, fmt: (v) => U.spark(sp.get(v) || []), noCsv: true },
-        R ? { k: 'stock', label: 'Tồn', num: true, get: (r) => { const o = pMode === 'parent' ? rmap.get(r.key) : kmap.get(r.key); return o ? o.stock : null; }, fmt: (v) => (v === null ? '–' : U.int(v)) } : null,
+        R ? { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (r) => { const o = pMode === 'parent' ? rmap.get(r.key) : kmap.get(r.key); return o ? o.stock : null; }, fmt: (v) => (v === null ? '–' : U.int(v)) } : null,
         R ? { k: 'cover', label: 'Ngày tồn', num: true, get: (r) => { const o = pMode === 'parent' ? rmap.get(r.key) : kmap.get(r.key); return o ? o.cover : null; }, fmt: (v) => (v === null ? '' : v === Infinity ? '∞' : U.int(v)) } : null,
         R ? { k: 'st', label: 'Cảnh báo', get: (r) => { const o = pMode === 'parent' ? rmap.get(r.key) : kmap.get(r.key); return o ? o.status : null; }, fmt: (v) => (v ? h('span', { class: 'tg ' + C.STATUS[v].cls }, C.STATUS[v].label) : '') } : null,
       ].filter(Boolean);
@@ -146,7 +146,7 @@
               h('td', null, k.key), h('td', { class: 'wrap' }, M.prod[k.key].name), h('td', { class: 'num' }, U.vnd(k.r)), h('td', { class: 'num' }, U.int(k.q)),
               ...(recSku.get(k.key) || [0, 0, 0]).map((x) => h('td', { class: 'num' }, U.int(x))),
               base ? h('td', { class: 'num' }, (() => { const p = C.pct(k.r, (kp.get(k.key) || { r: 0 }).r); return p === null ? h('span', { class: 'dl flat' }, 'mới') : U.delta(p); })()) : null,
-              R ? h('td', { class: 'num' }, o ? U.int(o.stock) : '–') : null,
+              R ? h('td', { class: 'num stk' }, o ? U.int(o.stock) : '–') : null,
               R ? h('td', { class: 'num' }, o ? (o.cover === Infinity ? '∞' : U.int(o.cover)) : '') : null,
               R ? h('td', { class: 'num' }, o ? h('span', { class: 'tg ' + C.STATUS[o.status].cls }, C.STATUS[o.status].label) : '') : null);
           })),

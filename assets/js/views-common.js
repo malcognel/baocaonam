@@ -149,7 +149,7 @@
           { k: 's1', label: V.m1(), num: true, title: 'Số cái bán trong tháng mới nhất (tháng này, có thể chưa đủ ngày)', get: (r) => (rc.bySku[r.key] || [0])[0], fmt: U.int },
           { k: 's3', label: '3T', num: true, title: 'Số cái bán trong 3 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0, 0])[1], fmt: U.int },
           { k: 's6', label: '6T', num: true, title: 'Số cái bán trong 6 tháng gần nhất', get: (r) => (rc.bySku[r.key] || [0, 0, 0])[2], fmt: U.int },
-          { k: 'stock', label: 'Tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
+          { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).stock : null), fmt: (v) => (v === null ? '–' : U.int(v)) },
           { k: 'cover', label: 'Ngày tồn', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).cover : null), fmt: (v) => (v === null ? '' : v === Infinity ? '∞' : U.int(v)) },
           { k: 'st', label: 'Trạng thái', get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).status : null), fmt: (v) => (v ? h('span', { class: 'tg ' + C.STATUS[v].cls }, C.STATUS[v].label) : '') },
           { k: 'need', label: 'Đề xuất nhập', num: true, get: (r) => (kidMap.has(r.key) ? kidMap.get(r.key).need : null), fmt: (v) => (v ? h('b', null, U.int(v)) : '') },
