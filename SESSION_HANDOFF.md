@@ -21,6 +21,30 @@ Web app báo cáo SUNDAY: sales + tồn kho từ MShopkeeper. Repo `malcognel/ba
 - Xóa `VIEW_KEY` trong Script Properties khi đăng nhập mã 6 số đã chạy ổn.
 - Xóa `C:\Users\Dell\sunday-authenticator.txt` và `sunday-ma-bi-mat.txt` sau khi cất khóa vào trình quản lý mật khẩu.
 
+## Chuỗi 2 · moments (CukCuk), cập nhật 16/12/2026
+- Web `view-moments.js`: dashboard Tháng (KPI + dự báo, lũy kế, thứ trong tuần, xu hướng 12 tháng, giờ, chi nhánh, top món, món tăng/giảm, bảng) và Ngày (so hôm trước / cùng thứ / TB 4 tuần). Bấm cột doanh thu hoặc dòng bảng ngày để mở popup/chuyển ngày. Bảng và tooltip hiện đủ số tiền; ô KPI viết tắt. Ngày hiển thị dd/mm/yy toàn trang (`U.dateVN`, `U.dtVN`).
+- Doanh thu chính = gồm VAT (TotalAmount); kèm chưa VAT. Tên chi nhánh chưa có (gọi "Chi nhánh 1, 2…" theo thứ tự mã).
+- Đăng nhập Authenticator 6 số giờ có quyền GHI (không cần API_KEY); VIEW_KEY vẫn là quyền xem.
+- Apps Script `apps-script/CukCuk.gs` + `Code.gs` (Web App đã Deploy tới bản có action `sync` và quyền ghi cho thẻ T.):
+  - `syncCukcuk`: trigger hằng đêm 0–1h, lùi 3 ngày.
+  - `syncToday_`/`syncNow_`: nút "Cập nhật ngay" kéo CHỈ hôm nay (action `sync`, 1 lần/phút).
+  - `backfillCukcuk`: trigger 5 phút, kéo LÙI từ 30/11/2026 về 01/01/2024 bằng `momDayLite_` (chỉ tổng theo ngày, không có món), bỏ qua ngày đã có, mốc `bfBack`, giới hạn 4.000 lượt/ngày (`MOM_BF_CAP`).
+  - Giờ: mỗi ngày có thể có `h:{'HH':[số HĐ, tổng]}` nếu RefDate của CukCuk có giờ (CHƯA xác nhận).
+
+## Việc dở (quan trọng)
+- Hết hạn mức UrlFetch/ngày (backfill bản cũ); trigger backfill đang lỗi mỗi 5 phút. Hạn mức hồi khoảng 15:00 giờ VN (chưa xác nhận). Chưa thử nút Cập nhật ngay với CukCuk thật; chưa kiểm số hôm nay khớp CukCuk.
+- Dữ liệu hiện có: 01/01/2024 đến ~30/06/2024 (đã kéo bản cũ) + 12/2026. Phần còn lại do backfill lùi kéo khi hạn mức hồi. Xong thì xóa trigger `backfillCukcuk` (chạy `checkCukcukData` xem log).
+- Kiểm biểu đồ "Doanh thu theo giờ" có hiện không (cần RefDate có giờ); ngày cũ chưa có giờ.
+- Bản web mới nhất (biểu đồ giờ) CHƯA đẩy lên GitHub; Apps Script đã lưu bản giới hạn backfill + giờ (chưa chạy thử).
+- Món chi tiết của ngày kéo bản nhẹ: không có. Nếu cần, làm bản chậm riêng cho 09–11/2026 (~9.000 lượt/tháng) hoặc nhập file xuất từ CukCuk.
+- SUNDAY (Tổng quan chính) chưa xem theo ngày: nguồn là Excel theo tháng, cần API phần mềm bán hàng.
+- Trigger 30 phút cho syncCukcukToday: người dùng chọn KHÔNG đặt.
+
+## Việc người dùng tự làm
+- Đặt `TOTP_SECRET` trong Script Properties (đã làm, máy chủ nhận), thêm khóa vào Authenticator.
+- Xóa `VIEW_KEY` trong Script Properties khi đăng nhập mã 6 số đã chạy ổn.
+- Xóa `C:\Users\Dell\sunday-authenticator.txt` và `sunday-ma-bi-mat.txt` sau khi cất khóa vào trình quản lý mật khẩu.
+
 ## Chuỗi 2 · moments (CukCuk), phiên 15/12/2026
 - View `view-moments.js` (route moments): xem theo Tháng/Ngày, doanh thu chính = **gồm VAT** (TotalAmount, khớp CukCuk) + số chưa VAT; nút Tải lại; nút **Cập nhật ngay** (gọi action `sync`, kéo hôm qua + hôm nay).
 - Apps Script `apps-script/CukCuk.gs`: `syncCukcuk` (trigger hằng ngày 0–1h), `backfillCukcuk` (trigger 5 phút, kéo 2024-01-01 đến 2026-11-30 bằng `momDayLite_`: chỉ tổng theo ngày, không có bảng món), `syncCukcukToday` (chạy tay) / `syncNow_` (nút web, giới hạn 1 lần/phút), `checkCukcukData`. Dữ liệu: `moments-sales.json` trên Drive.
@@ -38,5 +62,6 @@ Web app báo cáo SUNDAY: sales + tồn kho từ MShopkeeper. Repo `malcognel/ba
 - Xóa `VIEW_KEY` trong Script Properties khi đăng nhập mã 6 số ổn; xóa `C:\Users\Dell\sunday-authenticator.txt` và `sunday-ma-bi-mat.txt` sau khi cất khóa vào trình quản lý mật khẩu.
 
 ## Điểm tiếp nối
-- Deploy bản Apps Script mới, đợi hạn mức hồi, bấm Cập nhật ngay, so số hôm nay với CukCuk.
-- Hỏi người dùng phần mềm bán hàng SUNDAY có API không (để xem theo ngày).
+- Đẩy bản web (biểu đồ giờ) nếu người dùng cho phép ("Đẩy lên").
+- Sau 15:00: bấm Cập nhật ngay, so số hôm nay với CukCuk, xem backfill lùi chạy và biểu đồ giờ.
+- Xin tên chi nhánh thật; hỏi phần mềm bán hàng SUNDAY có API không.

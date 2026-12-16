@@ -107,6 +107,30 @@
 
   /* các khối dùng chung cho tháng và ngày */
   const pointer = (e, els) => { const t = e.native && e.native.target; if (t) t.style.cursor = els.length ? 'pointer' : 'default'; };
+  /* doanh thu theo giờ: mỗi ngày có thể kèm h = { '08': [số hóa đơn, tổng gồm VAT] }. Ngày kéo từ trước khi có tính năng này không có giờ. */
+  function hourCard(j, days, avg, sub) {
+    const acc = {}; let have = 0;
+    days.forEach((k) => {
+      const hh = j.days[k] && j.days[k].h;
+      if (!hh) return;
+      have++;
+      for (const [x, v] of Object.entries(hh)) { const o = (acc[x] = acc[x] || { n: 0, r: 0 }); o.n += v[0]; o.r += v[1]; }
+    });
+    const keys = Object.keys(acc).sort();
+    if (!keys.length) return null;
+    const div = avg ? have : 1;
+    const lo = Math.min(Number(keys[0]), 7), hi = Math.max(Number(keys[keys.length - 1]), 22);
+    const hrs = []; for (let x = lo; x <= hi; x++) hrs.push(String(x).padStart(2, '0'));
+    const peak = hrs.reduce((p, c) => ((acc[c] ? acc[c].r : 0) > (acc[p] ? acc[p].r : 0) ? c : p), hrs[0]);
+    return V.card('Doanh thu theo giờ', (sub || '') + (avg ? ` Bình quân mỗi ngày (${have} ngày có giờ).` : '') + ` Giờ cao nhất: ${peak}h.`, U.chart({
+      type: 'bar',
+      data: { labels: hrs.map((x) => x + 'h'), datasets: [
+        { type: 'bar', label: 'Doanh thu (gồm VAT)', data: hrs.map((x) => (acc[x] ? acc[x].r / div : 0)), backgroundColor: hrs.map((x) => (x === peak ? '#1f8f98' : '#a9e0e4')), borderRadius: 4, order: 2, yAxisID: 'y' },
+        { type: 'line', label: 'Hóa đơn', data: hrs.map((x) => (acc[x] ? acc[x].n / div : 0)), borderColor: '#e08a3c', backgroundColor: '#e08a3c', pointRadius: 2, tension: 0.2, order: 1, yAxisID: 'y2' },
+      ] },
+      options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.yAxisID === 'y2' ? ` Hóa đơn: ${(Math.round(c.parsed.y * 10) / 10).toLocaleString('vi-VN')}` : ` Doanh thu: ${U.vnd(c.parsed.y)} đ` } } }, scales: { y: { ticks: { callback: U.shortAxis } }, y2: { position: 'right', grid: { drawOnChartArea: false }, beginAtZero: true } } },
+    }, 'sm'));
+  }
   const grid2 = (...c) => h('div', { class: 'grid g2', style: { marginTop: '14px' } }, c.filter(Boolean));
   const gap = { marginTop: '14px' };
 
@@ -219,6 +243,8 @@
           V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món' }),
           V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '' })),
       ];
+      const hcP = hourCard(j, [d], false, '');
+      if (hcP) parts.push(h('div', { style: gap }, hcP));
       const bc = branchCards(branchesOf(j, [d], branchIds(j)));
       if (bc.length) parts.push(h('div', { style: gap }, bc[1]));
       if (A.items.length) parts.push(h('div', { style: gap }, itemTable(A.items, 'moments-mat-hang-' + d, 10, 'Doanh thu món = thành tiền trừ khuyến mại.')));
@@ -306,6 +332,9 @@
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: U.shortAxis } } } },
         }, 'sm'))));
 
+      const hcM = hourCard(j, A.rows.map((x) => x.d), true, '');
+      if (hcM) root.append(h('div', { style: gap }, hcM));
+
       /* hàng 3: chi nhánh (chỉ khi có từ 2 chi nhánh) */
       const bc = branchCards(branchesOf(j, A.rows.map((x) => x.d), ids));
       if (bc.length) root.append(grid2(...bc));
@@ -390,6 +419,8 @@
         V.card('14 ngày gần nhất', 'Cột đậm = ngày đang xem. Bấm cột để chuyển ngày', bar(win, (d) => wdOf(d) + ' ' + dom(d))),
         V.card(`8 tuần cùng ${wdOf(selD)}`, 'Cùng thứ trong tuần, cột đậm = ngày đang xem', bar(wk8, (d) => U.dateVN(d).slice(0, 5)))));
 
+      const hcD = hourCard(j, [selD], false, selD === localToday() ? 'Hôm nay: số mới đến lần cập nhật gần nhất.' : '');
+      if (hcD) root.append(h('div', { style: gap }, hcD));
       const bc = branchCards(branchesOf(j, [selD], ids));
       if (bc.length) root.append(grid2(...bc));
 

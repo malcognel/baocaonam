@@ -60,6 +60,19 @@ function momLoad_() {
 }
 
 /** Gộp một ngày: theo chi nhánh, tổng hóa đơn và từng mặt hàng. Thay hẳn dữ liệu ngày đó. */
+/** Giờ của hóa đơn ("08".."23") nếu RefDate có kèm giờ, không thì null. */
+function momHour_(x) { const m = /[T ](\d\d):\d\d/.exec(String(x.RefDate)); return m ? m[1] : null; }
+function momAddHour_(out, x) {
+  const hh = momHour_(x);
+  if (hh === null) return;
+  const H = (out.h = out.h || {});
+  const o = (H[hh] = H[hh] || [0, 0]);
+  o[0]++; o[1] += x.TotalAmount || 0;
+}
+/** RefDate chỉ có ngày (giờ luôn 00) thì bỏ, tránh một cột giờ giả. */
+function momDropFakeHours_(out) { if (out.h && Object.keys(out.h).length === 1 && out.h['00']) delete out.h; }
+let MOM_CALLS = 0; // đếm số lượt gọi phân trang trong một lần chạy (để giới hạn backfill)
+
 function momDay_(hdr, day) {
   const inv = [];
   for (let page = 1; page < 60; page++) {
@@ -73,6 +86,8 @@ function momDay_(hdr, day) {
     if (past || arr.length < 100) break;
   }
   const out = { n: inv.length, b: {} };
+  inv.forEach(function (x) { momAddHour_(out, x); });
+  momDropFakeHours_(out);
   for (let i = 0; i < inv.length; i += 20) {
     const chunk = inv.slice(i, i + 20);
     const res = UrlFetchApp.fetchAll(chunk.map(function (x) { return { url: 'https://graphapi.cukcuk.vn/api/v1/sainvoices/detail/' + x.RefId, method: 'get', muteHttpExceptions: true, headers: hdr }; }));
@@ -97,10 +112,12 @@ function momDayLite_(hdr, day) {
   for (let page = 1; page < 60; page++) {
     const r = JSON.parse(UrlFetchApp.fetch('https://graphapi.cukcuk.vn/api/v1/sainvoices/paging', { method: 'post', muteHttpExceptions: true, headers: hdr, contentType: 'application/json', payload: JSON.stringify({ Page: page, Limit: 100, LastSyncDate: day + 'T00:00:00' }) }).getContentText());
     const arr = r.Data || [];
+    MOM_CALLS++;
     let past = false;
     arr.forEach(function (x) {
       const dd = String(x.RefDate).slice(0, 10);
       if (dd === day && x.RefType === 550) {
+        momAddHour_(out, x);
         out.n++;
         const B = (out.b[x.BranchId] = out.b[x.BranchId] || { n: 0, amt: 0, disc: 0, tot: 0, it: {} });
         B.n++; B.amt += x.Amount || 0; B.disc += x.DiscountAmount || 0; B.tot += x.TotalAmount || 0;
@@ -108,6 +125,7 @@ function momDayLite_(hdr, day) {
     });
     if (past || arr.length < 100) break;
   }
+  momDropFakeHours_(out);
   return out;
 }
 
@@ -145,6 +163,7 @@ function syncCukcuk() {
 
 /** Kéo lịch sử từ 01/01/2024 đến trước 01/12/2026. Đặt trigger mỗi 5 phút; chạy xong thì tự không làm gì nữa. */
 const MOM_BF_START = '2024-01-01'; // lùi tới ngày này
+const MOM_BF_CAP = 4000; // tối đa số lượt gọi API cho backfill mỗi ngày, phần còn lại để dành cho xem live
 const MOM_BF_FROM = '2026-11-30'; // bắt đầu từ đây, lùi dần về quá khứ (hôm nay và tháng 12/2026 do syncCukcuk / nút Cập nhật ngay lo)
 /** Ghi mốc con trỏ mà không đụng dữ liệu ngày. */
 function momSetCursor_(key, val) {
@@ -160,22 +179,25 @@ function backfillCukcuk() {
   const S0 = momLoad_();
   let day = S0.j.bfBack || MOM_BF_FROM;
   if (day < MOM_BF_START) { Logger.log('Backfill đã xong. Có thể xóa trigger backfillCukcuk.'); return; }
+  const todayKey = Utilities.formatDate(new Date(), MOM_TZ, 'yyyy-MM-dd');
+  let used = props.getProperty('BF_USED_DAY') === todayKey ? Number(props.getProperty('BF_USED') || 0) : 0;
+  if (used >= MOM_BF_CAP) { Logger.log('Đã dùng %s/%s lượt hôm nay, dừng để dành cho xem live', used, MOM_BF_CAP); return; }
   props.setProperty('BF_RUN', String(Date.now()));
   const t0 = Date.now();
   let done = 0;
   try {
     const d = cukcukLogin_();
     const hdr = { Authorization: 'Bearer ' + d.AccessToken, CompanyCode: d.CompanyCode };
-    while (day >= MOM_BF_START && Date.now() - t0 < MOM_BUDGET_MS) {
-      if (!S0.j.days[day]) { momPut_(day, momDayLite_(hdr, day), 'bfBack', momPrev_(day, 1)); done++; }
+    while (day >= MOM_BF_START && Date.now() - t0 < MOM_BUDGET_MS && used < MOM_BF_CAP) {
+      if (!S0.j.days[day]) { MOM_CALLS = 0; momPut_(day, momDayLite_(hdr, day), 'bfBack', momPrev_(day, 1)); used += MOM_CALLS; done++; }
       day = momPrev_(day, 1);
     }
-  } finally { props.deleteProperty('BF_RUN'); }
+  } finally { props.deleteProperty('BF_RUN'); props.setProperty('BF_USED_DAY', todayKey); props.setProperty('BF_USED', String(used)); }
   momSetCursor_('bfBack', day);
   Logger.log('Backfill lùi: %s ngày mới, mốc tiếp theo=%s, đích=%s, mất %s giây', done, day, MOM_BF_START, Math.round((Date.now() - t0) / 1000));
 }
 
-/** Cập nhật hôm qua và hôm nay (khoảng 20 giây). Trả { ok, done } hoặc { ok:false, error }. Dùng cho nút "Cập nhật ngay" trên web. Bỏ qua nếu backfill đang chạy (tránh đăng nhập song song). */
+/** Cập nhật hôm nay (khoảng 10 giây; hôm qua do trigger hằng đêm lo). Trả { ok, done } hoặc { ok:false, error }. Dùng cho nút "Cập nhật ngay" trên web. Bỏ qua nếu backfill đang chạy (tránh đăng nhập song song). */
 function syncToday_() {
   const props = PropertiesService.getScriptProperties();
   const bf = Number(props.getProperty('BF_RUN') || 0);
@@ -184,7 +206,7 @@ function syncToday_() {
   const hdr = { Authorization: 'Bearer ' + d.AccessToken, CompanyCode: d.CompanyCode };
   const today = Utilities.formatDate(new Date(), MOM_TZ, 'yyyy-MM-dd');
   const done = [];
-  [momPrev_(today, 1), today].forEach(function (day) {
+  [today].forEach(function (day) {
     const data = momDay_(hdr, day);
     const old = momLoad_().j.days[day];
     // lỡ đăng nhập bị chồng làm kết quả rỗng: không ghi đè số đang có
