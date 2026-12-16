@@ -197,7 +197,7 @@
             }
             draw();
           } }, U.ico('refresh'), ' Cập nhật ngay')),
-        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + new Date(j.updatedAt).toLocaleString('vi-VN') + '.' : '')))));
+        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + U.dtVN(j.updatedAt) + '.' : '')))));
 
       if (mode === 'day') { drawDay(j, dayKeys); return; }
       drawMonth(j, months);

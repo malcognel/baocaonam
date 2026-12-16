@@ -65,7 +65,7 @@
   }
 
   const fmtN = (n) => Math.round(n).toLocaleString('vi-VN');
-  const fmtD = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+  const fmtD = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4);
 
   /* ----- Ghi file doanh thu vào bộ dữ liệu: thay nguyên cả tháng ----- */
   function applySales(sales, parsed, now) {

@@ -167,7 +167,7 @@
           h('div', { class: 'diff', style: { gridTemplateColumns: 'auto 1fr' } },
             h('div', null, 'Doanh thu'), h('div', { class: 'r' }, S.M && S.M.months.length ? `${S.M.months.length} tháng (${U.monthVN(S.M.firstMonth)} → ${U.monthVN(S.M.lastMonth)}), đến ${U.dateVN(S.M.asOfSales)}` : 'trống'),
             h('div', null, 'Tồn kho'), h('div', { class: 'r' }, S.inv.asOf ? `đến ${U.dateVN(S.inv.asOf)} · ${U.int(S.inv.rows.length)} dòng` : 'trống'),
-            h('div', null, 'Cập nhật lần cuối'), h('div', { class: 'r' }, S.sales.updatedAt ? new Date(S.sales.updatedAt).toLocaleString('vi-VN') : '—')))));
+            h('div', null, 'Cập nhật lần cuối'), h('div', { class: 'r' }, S.sales.updatedAt ? U.dtVN(S.sales.updatedAt) : '—')))));
 
       /* dropzone */
       const fileInput = h('input', { type: 'file', multiple: true, accept: '.xlsx,.xls,.csv', style: { display: 'none' }, onchange: async (e) => { pending = pending.concat(await readFiles([...e.target.files], S)); draw(); } });
@@ -215,7 +215,7 @@
       const log = S.sales.log || [];
       if (log.length) root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Nhật ký import'), U.dataTable({
         rows: log, pageSize: 10, cols: [
-          { k: 'at', label: 'Lúc', get: (r) => r.at, fmt: (v) => new Date(v).toLocaleString('vi-VN') },
+          { k: 'at', label: 'Lúc', get: (r) => r.at, fmt: (v) => U.dtVN(v) },
           { k: 'type', label: 'Loại', get: (r) => (r.type === 'sales' ? 'Doanh thu' : 'Tồn kho') },
           { k: 'month', label: 'Tháng', get: (r) => (r.month ? U.monthVN(r.month) : '') },
           { k: 'to', label: 'Đến ngày', get: (r) => (r.to ? U.dateVN(r.to) : '') },
@@ -258,7 +258,7 @@
       h('div', { class: 'hint' }, 'Tùy chọn. Dán địa chỉ Web App của Apps Script (xem apps-script/Code.gs). Khi bật, mỗi lần ghi dữ liệu sẽ tự lưu lên Drive và máy khác mở web sẽ tự tải về.'),
       url, key,
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } },
-        h('button', { class: 'btn', onclick: run(async () => { const m = await SD.cloud.meta(); return `Kết nối được. Drive: doanh thu cập nhật ${m.sales && m.sales.updatedAt ? new Date(m.sales.updatedAt).toLocaleString('vi-VN') : 'chưa có'}.`; }) }, 'Kiểm tra'),
+        h('button', { class: 'btn', onclick: run(async () => { const m = await SD.cloud.meta(); return `Kết nối được. Drive: doanh thu cập nhật ${m.sales && m.sales.updatedAt ? U.dtVN(m.sales.updatedAt) : 'chưa có'}.`; }) }, 'Kiểm tra'),
         h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.push(S); return 'Đã tải lên Drive.'; }) }, U.ico('up'), ' Đẩy lên Drive'),
         h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.pull(S); S.render(); return 'Đã tải từ Drive.'; }) }, U.ico('down'), ' Lấy từ Drive')),
       msg,

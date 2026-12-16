@@ -70,7 +70,8 @@
   const pctF = (p, d = 1) => (p === null || p === undefined || !isFinite(p) ? '–' : (p > 0 ? '+' : '') + (p * 100).toLocaleString('vi-VN', { maximumFractionDigits: d, minimumFractionDigits: d }) + '%');
   const pct0 = (p, d = 1) => (p === null || p === undefined || !isFinite(p) ? '–' : (p * 100).toLocaleString('vi-VN', { maximumFractionDigits: d, minimumFractionDigits: d }) + '%');
   const dec1 = (n) => (n === null || n === undefined || !isFinite(n) ? '–' : nf1.format(n));
-  const dateVN = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '–');
+  const dateVN = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '–');
+  const dtVN = (v) => { const d = new Date(v); if (isNaN(d)) return '–'; const p = (n) => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
   const dateS = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '–');
   const monthVN = (m) => 'T' + m.slice(5, 7) + '/' + m.slice(0, 4);
   const monthS = (m) => m.slice(5, 7) + '/' + m.slice(2, 4);
@@ -294,5 +295,5 @@
     return pop;
   }
 
-  SD.u = { h, $, int, vnd, short, shortAxis, pctF, pct0, dec1, dateVN, dateS, monthVN, monthS, esc, delta, spark, toast, modal, download, toCsv, dataTable, chart, destroyCharts, moneyTip, PAL, multiPicker, ico };
+  SD.u = { h, $, int, vnd, short, shortAxis, pctF, pct0, dec1, dateVN, dtVN, dateS, monthVN, monthS, esc, delta, spark, toast, modal, download, toCsv, dataTable, chart, destroyCharts, moneyTip, PAL, multiPicker, ico };
 })(window);
