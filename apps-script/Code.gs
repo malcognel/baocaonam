@@ -67,7 +67,7 @@ function totpOk_(secret, code, nowMs) {
   for (let d = -1; d <= 1; d++) if (totpAt_(secret, step + d) === c) return true;
   return false;
 }
-/** Thẻ đăng nhập vĩnh viễn (chỉ đọc), ký bằng TOTP_SECRET: đổi TOTP_SECRET là mọi thẻ cũ mất hiệu lực. */
+/** Thẻ đăng nhập vĩnh viễn (đọc + ghi), ký bằng TOTP_SECRET: đổi TOTP_SECRET là mọi thẻ cũ mất hiệu lực. */
 function viewToken_() {
   const sec = prop_('TOTP_SECRET');
   if (!sec) return null;
@@ -84,7 +84,7 @@ function login_(code) {
     return { ok: false, error: 'Mã xác thực không đúng' };
   }
   cache.remove('login_fails');
-  return { ok: true, token: viewToken_(), role: 'view' };
+  return { ok: true, token: viewToken_(), role: 'write' };
 }
 
 function role_(k) {
@@ -95,7 +95,7 @@ function role_(k) {
   if (v && k === v) return 'view';
   if (k.indexOf('T.') === 0) {
     const t = viewToken_();
-    if (t && k === t) return 'view';
+    if (t && k === t) return 'write';
   }
   return null;
 }
