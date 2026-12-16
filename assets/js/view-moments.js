@@ -129,10 +129,10 @@
         { k: 'code', label: 'Mã', get: (o) => o.code },
         { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
         { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
-        { k: 'r', label: 'Doanh thu (chưa VAT)', num: true, get: (o) => o.r, fmt: U.short },
+        { k: 'r', label: 'Doanh thu (chưa VAT)', num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
         { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
       ],
-      footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.short(rs.reduce((a, o) => a + o.r, 0)), ''],
+      footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.vnd(rs.reduce((a, o) => a + o.r, 0)), ''],
     }).el);
   }
   function branchCards(br) {
@@ -144,12 +144,12 @@
         rows: br, sort: { k: 'r', dir: 'desc' }, pageSize: 10,
         cols: [
           { k: 'name', label: 'Chi nhánh', get: (o) => o.name },
-          { k: 'r', label: 'Gồm VAT', num: true, get: (o) => o.r, fmt: U.short },
+          { k: 'r', label: 'Gồm VAT', num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
           { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
           { k: 'n', label: 'Hóa đơn', num: true, get: (o) => o.n, fmt: U.int },
           { k: 'b', label: 'TB/hóa đơn', num: true, get: (o) => (o.n ? o.r / o.n : 0), fmt: (v) => U.vnd(v) },
         ],
-        footer: (rs) => ['Tổng', U.short(rs.reduce((a, o) => a + o.r, 0)), '', U.int(rs.reduce((a, o) => a + o.n, 0)), ''],
+        footer: (rs) => ['Tổng', U.vnd(rs.reduce((a, o) => a + o.r, 0)), '', U.int(rs.reduce((a, o) => a + o.n, 0)), ''],
       }).el),
     ];
   }
@@ -325,9 +325,9 @@
             rows, pageSize: 12,
             cols: [
               { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
-              { k: 'p', label: U.monthVN(pm), num: true, get: (o) => o.p, fmt: U.short },
-              { k: 'r', label: U.monthVN(selM), num: true, get: (o) => o.r, fmt: U.short },
-              { k: 'dv', label: 'Chênh lệch', num: true, get: (o) => o.dv, fmt: (v) => (v > 0 ? '+' : '') + U.short(v) },
+              { k: 'p', label: U.monthVN(pm), num: true, get: (o) => o.p, fmt: (v) => U.vnd(v) },
+              { k: 'r', label: U.monthVN(selM), num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
+              { k: 'dv', label: 'Chênh lệch', num: true, get: (o) => o.dv, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(v) },
             ],
           }).el);
         } else movers = V.card('Món tăng / giảm mạnh nhất', null, h('div', { class: 'mute', style: { padding: '8px 0' } }, 'Chưa đủ chi tiết món của cả hai tháng để so sánh (nhiều ngày mới chỉ có tổng doanh thu).'));
@@ -342,12 +342,12 @@
           cols: [
             { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => wdOf(v) + ' ' + U.dateVN(v) },
             { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int },
-            { k: 'r', label: 'Gồm VAT', num: true, get: (x) => x.r, fmt: U.short },
-            { k: 'x', label: 'Chưa VAT', num: true, get: (x) => x.x, fmt: U.short },
+            { k: 'r', label: 'Gồm VAT', num: true, get: (x) => x.r, fmt: (v) => U.vnd(v) },
+            { k: 'x', label: 'Chưa VAT', num: true, get: (x) => x.x, fmt: (v) => U.vnd(v) },
             { k: 'b', label: 'TB/hóa đơn', num: true, get: (x) => (x.n ? x.r / x.n : 0), fmt: (v) => U.vnd(v) },
             { k: 'q', label: 'SL món', num: true, get: (x) => x.q, fmt: U.int },
           ],
-          footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.short(rs.reduce((a, x) => a + x.r, 0)), U.short(rs.reduce((a, x) => a + x.x, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
+          footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.vnd(rs.reduce((a, x) => a + x.r, 0)), U.vnd(rs.reduce((a, x) => a + x.x, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
         }).el)));
     }
 
