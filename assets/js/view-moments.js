@@ -203,6 +203,32 @@
       drawMonth(j, months);
     };
 
+    /* popup chi tiết một ngày (bấm dòng trong bảng "Doanh thu từng ngày") */
+    function openDay(j, d) {
+      const A = agg(j, [d]);
+      const pd = shift(d, -1), wk = shift(d, -7);
+      const P = j.days[pd] ? agg(j, [pd]) : null, W = j.days[wk] ? agg(j, [wk]) : null;
+      const d1 = (a, b, k) => (b && b.n ? C.pct(a, b[k]) : undefined);
+      const parts = [
+        h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+          V.kpi({ hero: true, title: 'Doanh thu gồm VAT', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }),
+          V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
+          V.kpi({ title: 'Cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? wdOf(wk) + ' ' + U.dateVN(wk) : 'Chưa có dữ liệu', delta: d1(A.r, W, 'r'), cmpText: 'ngày này so với đó' }),
+          V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: d1(A.n, P, 'n'), cmpText: 'vs hôm trước' }),
+          V.kpi({ title: 'Giá trị TB / hóa đơn', value: U.vnd(A.bill), unit: 'đ' }),
+          V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món' }),
+          V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '' })),
+      ];
+      const bc = branchCards(branchesOf(j, [d], branchIds(j)));
+      if (bc.length) parts.push(h('div', { style: gap }, bc[1]));
+      if (A.items.length) parts.push(h('div', { style: gap }, itemTable(A.items, 'moments-mat-hang-' + d, 10, 'Doanh thu món = thành tiền trừ khuyến mại.')));
+      else parts.push(V.banner('info', 'Ngày này mới có tổng doanh thu, chưa có chi tiết từng món.'));
+      const body = h('div', null, ...parts);
+      const m = U.modal(wdOf(d) + ' ' + U.dateVN(d) + ' · bán như thế nào', body, { width: '1100px' });
+      parts.push(h('div', { style: { marginTop: '14px', textAlign: 'right' } }, h('button', { class: 'btn pri', onclick: () => { m.close(); selD = d; mode = 'day'; draw(); window.scrollTo(0, 0); } }, 'Mở ở chế độ Ngày (có biểu đồ so sánh)')));
+      body.append(parts[parts.length - 1]);
+    }
+
     /* ---------- chế độ Tháng ---------- */
     function drawMonth(j, months) {
       const A = monthOf(j, selM);
@@ -311,8 +337,8 @@
       /* hàng 5: bảng */
       root.append(grid2(
         itemTable(A.items, 'moments-mat-hang-' + selM, 15, 'Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.'),
-        V.card('Doanh thu từng ngày', 'Mới nhất trên cùng', U.dataTable({
-          rows: A.rows, sort: { k: 'd', dir: 'desc' }, pageSize: 15, csv: 'moments-theo-ngay-' + selM,
+        V.card('Doanh thu từng ngày', 'Mới nhất trên cùng. Bấm vào dòng để xem ngày đó bán thế nào', U.dataTable({
+          rows: A.rows, sort: { k: 'd', dir: 'desc' }, pageSize: 15, csv: 'moments-theo-ngay-' + selM, onRow: (x) => openDay(j, x.d),
           cols: [
             { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => wdOf(v) + ' ' + U.dateVN(v) },
             { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int },
