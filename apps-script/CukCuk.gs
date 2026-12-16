@@ -144,28 +144,35 @@ function syncCukcuk() {
 }
 
 /** Kéo lịch sử từ 01/01/2024 đến trước 01/12/2026. Đặt trigger mỗi 5 phút; chạy xong thì tự không làm gì nữa. */
-const MOM_BF_START = '2024-01-01';
-const MOM_BF_STOP = '2026-12-01';
+const MOM_BF_START = '2024-01-01'; // lùi tới ngày này
+const MOM_BF_FROM = '2026-11-30'; // bắt đầu từ đây, lùi dần về quá khứ (hôm nay và tháng 12/2026 do syncCukcuk / nút Cập nhật ngay lo)
+/** Ghi mốc con trỏ mà không đụng dữ liệu ngày. */
+function momSetCursor_(key, val) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  try { const S = momLoad_(); S.j[key] = val; S.f.setContent(JSON.stringify(S.j)); } finally { lock.releaseLock(); }
+}
+/** Kéo lịch sử LÙI từ 30/11/2026 về 01/01/2024 (tháng gần nhất trước), chỉ lấy tổng theo ngày (nhẹ), bỏ qua ngày đã có dữ liệu. Trigger 5 phút. */
 function backfillCukcuk() {
   const props = PropertiesService.getScriptProperties();
   const running = Number(props.getProperty('BF_RUN') || 0);
   if (running && Date.now() - running < 6 * 60 * 1000) { Logger.log('Đang có lần chạy khác, bỏ qua'); return; }
   const S0 = momLoad_();
-  let day = S0.j.bfCursor || MOM_BF_START;
-  if (day >= MOM_BF_STOP) { Logger.log('Backfill đã xong (mốc %s). Có thể xóa trigger backfillCukcuk.', day); return; }
+  let day = S0.j.bfBack || MOM_BF_FROM;
+  if (day < MOM_BF_START) { Logger.log('Backfill đã xong. Có thể xóa trigger backfillCukcuk.'); return; }
   props.setProperty('BF_RUN', String(Date.now()));
   const t0 = Date.now();
   let done = 0;
   try {
     const d = cukcukLogin_();
     const hdr = { Authorization: 'Bearer ' + d.AccessToken, CompanyCode: d.CompanyCode };
-    while (day < MOM_BF_STOP && Date.now() - t0 < MOM_BUDGET_MS) {
-      momPut_(day, momDayLite_(hdr, day), 'bfCursor', momNext_(day));
-      day = momNext_(day);
-      done++;
+    while (day >= MOM_BF_START && Date.now() - t0 < MOM_BUDGET_MS) {
+      if (!S0.j.days[day]) { momPut_(day, momDayLite_(hdr, day), 'bfBack', momPrev_(day, 1)); done++; }
+      day = momPrev_(day, 1);
     }
   } finally { props.deleteProperty('BF_RUN'); }
-  Logger.log('Backfill: %s ngày, mốc tiếp theo=%s, đích=%s, mất %s giây', done, day, MOM_BF_STOP, Math.round((Date.now() - t0) / 1000));
+  momSetCursor_('bfBack', day);
+  Logger.log('Backfill lùi: %s ngày mới, mốc tiếp theo=%s, đích=%s, mất %s giây', done, day, MOM_BF_START, Math.round((Date.now() - t0) / 1000));
 }
 
 /** Cập nhật hôm qua và hôm nay (khoảng 20 giây). Trả { ok, done } hoặc { ok:false, error }. Dùng cho nút "Cập nhật ngay" trên web. Bỏ qua nếu backfill đang chạy (tránh đăng nhập song song). */

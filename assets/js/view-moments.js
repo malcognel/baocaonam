@@ -281,11 +281,11 @@
       root.append(grid2(
         V.card('Doanh thu theo ngày', (P ? 'Cột = tháng đang chọn, đường = cùng ngày của tháng trước' : 'Doanh thu từng ngày trong tháng') + '. Bấm vào cột để xem ngày đó bán thế nào', U.chart({
           type: 'bar', data: { labels, datasets: ds },
-          options: { onHover: pointer, onClick: (e, els) => { const el = els.find((x) => x.datasetIndex === 0); if (el && A.rows[el.index]) { selD = A.rows[el.index].d; mode = 'day'; draw(); window.scrollTo(0, 0); } }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.y)}` } } }, scales: { x: { title: { display: false } }, y: { ticks: { callback: U.shortAxis } } } },
+          options: { onHover: pointer, onClick: (e, els) => { const el = els.find((x) => x.datasetIndex === 0); if (el && A.rows[el.index]) { selD = A.rows[el.index].d; mode = 'day'; draw(); window.scrollTo(0, 0); } }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { x: { title: { display: false } }, y: { ticks: { callback: U.shortAxis } } } },
         }, 'sm')),
         V.card('Lũy kế trong tháng', 'Cộng dồn doanh thu từ đầu tháng; nét đứt = tháng trước', U.chart({
           type: 'line', data: { labels: cumLabels, datasets: cds },
-          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.y)}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
         }, 'sm'))));
 
       /* hàng 2: thứ trong tuần + xu hướng 12 tháng */
@@ -295,7 +295,7 @@
       root.append(grid2(
         V.card('Doanh thu theo thứ trong tuần', `Bình quân mỗi ngày bán trong ${U.monthVN(selM)}. Mạnh nhất: ${peak.avg ? peak.label : '–'}.`, U.chart({
           type: 'bar', data: { labels: wd.map((x) => x.label), datasets: [{ data: wd.map((x) => x.avg), backgroundColor: wd.map((x) => (x === peak && x.avg ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
-          options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.short(c.parsed.y)} (${wd[c.dataIndex].c} ngày)` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+          options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'} (${wd[c.dataIndex].c} ngày)` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
         }, 'sm')),
         V.card('Xu hướng theo tháng', 'Cột = tổng doanh thu gồm VAT (tháng chưa đủ sẽ thấp), đường = bình quân/ngày. Cột đậm = tháng đang chọn', U.chart({
           type: 'bar',
@@ -303,7 +303,7 @@
             { type: 'bar', label: 'Tổng doanh thu', data: m12.map((a) => a.r), backgroundColor: m12.map((a) => (a.m === selM ? '#1f8f98' : '#a9e0e4')), borderRadius: 4, order: 2, yAxisID: 'y' },
             { type: 'line', label: 'Bình quân/ngày', data: m12.map((a) => a.perDay), borderColor: '#e08a3c', backgroundColor: '#e08a3c', pointRadius: 3, tension: 0.2, order: 1, yAxisID: 'y2' },
           ] },
-          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.y)}` } } }, scales: { y: { ticks: { callback: U.shortAxis } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: U.shortAxis } } } },
+          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: U.shortAxis } } } },
         }, 'sm'))));
 
       /* hàng 3: chi nhánh (chỉ khi có từ 2 chi nhánh) */
@@ -384,7 +384,7 @@
       const bar = (days, label) => U.chart({
         type: 'bar',
         data: { labels: days.map(label), datasets: [{ type: 'bar', label: 'Doanh thu', data: days.map((d) => (j.days[d] ? dayOf(j.days[d]).r : null)), backgroundColor: days.map((d) => (d === selD ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
-        options: { onHover: pointer, onClick: (e, els) => { if (els.length && j.days[days[els[0].index]]) { selD = days[els[0].index]; draw(); window.scrollTo(0, 0); } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.short(c.parsed.y)}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+        options: { onHover: pointer, onClick: (e, els) => { if (els.length && j.days[days[els[0].index]]) { selD = days[els[0].index]; draw(); window.scrollTo(0, 0); } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
       }, 'sm');
       root.append(grid2(
         V.card('14 ngày gần nhất', 'Cột đậm = ngày đang xem. Bấm cột để chuyển ngày', bar(win, (d) => wdOf(d) + ' ' + dom(d))),
