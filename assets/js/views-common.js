@@ -105,6 +105,11 @@
     const cf = S.cmpFlt();
     const cmpT = cf ? C.totals(M, Object.assign({}, cf, { groups: null, parent: code })) : null;
     const sk = C.groupBy(M, Object.assign({}, f, { groups: null, parent: code }), (F) => F.sku);
+    // biến thể có tồn nhưng không bán trong kỳ lọc vẫn phải hiện (doanh thu 0)
+    if (rp) {
+      const have = new Set(sk.map((x) => x.key));
+      rp.kids.forEach((k) => { if (!have.has(k.sku)) sk.push({ key: k.sku, q: 0, r: 0, ch: [0, 0, 0, 0, 0, 0], skus: new Set([k.sku]), byMonth: {} }); });
+    }
     const skCmp = cf ? new Map(C.groupBy(M, Object.assign({}, cf, { groups: null, parent: code }), (F) => F.sku).map((x) => [x.key, x])) : new Map();
     const kidMap = rp ? new Map(rp.kids.map((k) => [k.sku, k])) : new Map();
     const rc = V.recent(M, code, f.cm);
@@ -142,7 +147,7 @@
         rows: sk, sort: { k: 'r', dir: 'desc' }, pageSize: 15, csv: 'bien-the-' + code, search: (r) => r.key + ' ' + (M.prod[r.key] ? M.prod[r.key].name : ''), searchPh: 'Tìm biến thể…',
         cols: [
           { k: 'key', label: 'Mã hàng', get: (r) => r.key },
-          { k: 'name', label: 'Tên', get: (r) => (M.prod[r.key] ? M.prod[r.key].name : ''), cls: 'wrap' },
+          { k: 'name', label: 'Tên', get: (r) => (M.prod[r.key] ? M.prod[r.key].name : (kidMap.has(r.key) ? kidMap.get(r.key).name : '')), cls: 'wrap' },
           { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
           { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
           { k: 'chg', label: 'Δ DT', num: true, title: 'So với ' + S.cmpLabel(), get: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null), fmt: (v) => (v === null ? '' : U.delta(v)), val: (r) => (skCmp.size ? C.pct(r.r, (skCmp.get(r.key) || { r: 0 }).r) : null) },
