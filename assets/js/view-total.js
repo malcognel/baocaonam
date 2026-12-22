@@ -1,0 +1,246 @@
+/* Tổng hợp doanh thu SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý hoặc năm.
+   Mặc định tháng gần nhất. Chưa VAT là số chính, gồm VAT ghi kèm. Cột Tổng đứng đầu. */
+(function () {
+  'use strict';
+  const { h } = SD.u;
+  const U = SD.u;
+  const C = SD.calc;
+  const V = SD.vc;
+  const D = SD.data;
+
+  const VAT = 1.08;
+  /* file doanh thu SUNDAY: từ tháng này là số chưa VAT, trước đó là số đã gồm VAT */
+  const NET_FROM = '2026-01';
+  const pair = (m, v) => (m >= NET_FROM ? { x: v, r: v * VAT } : { x: v / VAT, r: v });
+
+  /* c = vị trí doanh thu trong F.c của model (off, ký gửi, online) */
+  const CHAN = [
+    { k: 'onl', name: 'Online', c: 5, color: '#ec5fb4' },
+    { k: 'off', name: '184 Trần Phú', c: 1, color: '#6f7cff' },
+    { k: 'kg', name: 'Ký gửi', c: 3, color: '#ffb26b' },
+  ];
+  const MOM = { k: 'mo', name: 'moments', color: '#3fc1c9' };
+  const OTH = { k: 'oth', name: 'Khác', color: '#a78bfa' };
+  const SOURCES = [...CHAN, MOM];
+  const KEYS = ['all', 'onl', 'off', 'kg', 'oth', 'sd', 'mo'];
+
+  /* đơn vị xem: len = số tháng trong một kỳ */
+  const UNITS = {
+    month: { name: 'Tháng', low: 'tháng', len: 1, key: (m) => m, start: (k) => k, label: (k) => U.monthVN(k), short: (k) => U.monthS(k) },
+    quarter: { name: 'Quý', low: 'quý', len: 3, key: (m) => m.slice(0, 4) + '-Q' + Math.ceil(Number(m.slice(5)) / 3),
+      start: (k) => k.slice(0, 4) + '-' + String(Number(k.slice(6)) * 3 - 2).padStart(2, '0'), label: (k) => k.slice(5) + '/' + k.slice(0, 4), short: (k) => k.slice(5) + '/' + k.slice(2, 4) },
+    year: { name: 'Năm', low: 'năm', len: 12, key: (m) => m.slice(0, 4), start: (k) => k + '-01', label: (k) => 'Năm ' + k, short: (k) => k },
+  };
+
+  const flt = { unit: 'month', preset: 'last', from: null, to: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null };
+
+  const add = (a, b) => (b ? { x: (a ? a.x : 0) + b.x, r: (a ? a.r : 0) + b.r } : a);
+  const dimOf = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate();
+
+  /* một tháng theo bộ lọc: mỗi nguồn là {x: chưa VAT, r: gồm VAT} hoặc null nếu không có dữ liệu / bị lọc bỏ */
+  function monthRow(S, m) {
+    const row = { m, notes: [], partial: false, sdDays: 0, moDays: 0 };
+    const info = S.M.info[m];
+    const chans = CHAN.filter((c) => flt.src.has(c.k));
+    if (info && chans.length) {
+      let tot = 0, listed = 0;
+      const ch = { 1: 0, 3: 0, 5: 0 };
+      for (const F of S.M.byMonth[m]) {
+        if (flt.groups && !flt.groups.has(F.group)) continue;
+        tot += F.r;
+        for (const c of CHAN) { ch[c.c] += F.c[c.c]; listed += F.c[c.c]; }
+      }
+      let sum = 0;
+      chans.forEach((c) => { row[c.k] = pair(m, ch[c.c]); sum += ch[c.c]; });
+      /* phần không thuộc 3 kênh chỉ cộng khi đang chọn đủ cả 3 */
+      if (chans.length === CHAN.length && Math.abs(tot - listed) > 5) { row.oth = pair(m, tot - listed); sum += tot - listed; }
+      row.sd = pair(m, sum);
+      row.sdDays = info.days;
+      if (info.partial) { row.partial = true; row.notes.push('SUNDAY đến ' + U.dateS(info.cover.to)); }
+    }
+    /* moments không có nhóm hàng chung với SUNDAY nên bị loại khi lọc nhóm */
+    const days = S.mom && flt.src.has('mo') && !flt.groups ? Object.keys(S.mom.days).filter((k) => k.slice(0, 7) === m) : [];
+    if (days.length) {
+      const a = { x: 0, r: 0 };
+      for (const k of days) for (const b of Object.values(S.mom.days[k].b || {})) { a.x += b.amt - b.disc; a.r += b.tot || 0; }
+      row.mo = a;
+      row.moDays = days.length;
+      if (days.length < dimOf(m)) { row.partial = true; row.notes.push(`moments ${days.length}/${dimOf(m)} ngày`); }
+    }
+    row.all = add(add(null, row.sd), row.mo);
+    return row;
+  }
+
+  function sumRows(rows) {
+    const t = { partial: false, sdDays: 0, moDays: 0, sdMonths: 0, moMonths: 0, n: rows.length, notes: [] };
+    rows.forEach((r) => {
+      KEYS.forEach((k) => { if (r[k]) t[k] = add(t[k], r[k]); });
+      t.partial = t.partial || r.partial;
+      t.notes.push(...r.notes);
+      t.sdDays += r.sdDays; t.moDays += r.moDays;
+      if (r.sd) t.sdMonths++;
+      if (r.mo) t.moMonths++;
+    });
+    return t;
+  }
+  /* bình quân/ngày của một nguồn: mỗi chuỗi chia cho số ngày dữ liệu của chính nó */
+  function daily(t, k) {
+    if (k === 'all') return (t.sd && t.sdDays ? t.sd.x / t.sdDays : 0) + (t.mo && t.moDays ? t.mo.x / t.moDays : 0);
+    const d = k === 'mo' ? t.moDays : t.sdDays;
+    return t[k] && d ? t[k].x / d : 0;
+  }
+  /* so với kỳ so sánh. Kỳ chưa đủ ngày hoặc khác số tháng thì so bình quân/ngày. Hai kỳ phải đủ cùng nguồn. */
+  function change(cur, prev, k) {
+    if (!prev || !cur[k] || !prev[k]) return null;
+    const need = k === 'all' ? ['sdMonths', 'moMonths'] : k === 'mo' ? ['moMonths'] : ['sdMonths'];
+    if (need.some((f) => !!cur[f] !== !!prev[f] || (cur[f] && (cur[f] !== cur.n || prev[f] !== prev.n)))) return null;
+    const perDay = cur.partial || prev.partial || cur.n !== prev.n;
+    return C.pct(perDay ? daily(cur, k) : cur[k].x, perDay ? daily(prev, k) : prev[k].x);
+  }
+
+  const cell = (v, strong) => (v
+    ? [h(strong ? 'b' : 'div', { style: { display: 'block' } }, U.vnd(v.x)), h('small', { class: 'mute', style: { display: 'block' }, title: 'Gồm VAT' }, U.vnd(v.r))]
+    : '–');
+
+  SD.views.total = (S) => {
+    const root = h('div');
+    let failed = null;
+
+    const draw = () => {
+      U.destroyCharts();
+      root.replaceChildren();
+      const momMonths = S.mom ? Object.keys(S.mom.days).map((k) => k.slice(0, 7)) : [];
+      const months = [...new Set([...S.M.months, ...momMonths])].sort();
+      const last = months[months.length - 1];
+      const first = months[0];
+      const unit = UNITS[flt.unit];
+      /* các tháng thuộc một kỳ, chỉ lấy trong khoảng đã có dữ liệu */
+      const monthsOf = (k) => C.monthsBetween(unit.start(k), C.addMonths(unit.start(k), unit.len - 1)).filter((m) => m >= first && m <= last);
+      const periodRow = (k) => {
+        const list = monthsOf(k);
+        const r = Object.assign(sumRows(list.map((m) => monthRow(S, m))), { key: k });
+        if (list.length && list.length < unit.len) {
+          r.partial = true;
+          if (list[list.length - 1] === last) r.notes.unshift(`chưa hết ${unit.low}: đến ${U.monthVN(last)}`);
+        }
+        return r;
+      };
+      const periods = [...new Set(months.map(unit.key))];
+      if (flt.preset === 'last') { flt.from = flt.to = periods[periods.length - 1]; }
+      if (flt.preset === 'lastfull') { flt.from = flt.to = [...periods].reverse().find((k) => !periodRow(k).partial) || periods[periods.length - 1]; }
+
+      const selKeys = periods.filter((k) => k >= flt.from && k <= flt.to);
+      const shift = flt.cmp === 'prev' ? -selKeys.length * unit.len : flt.cmp === 'yoy' ? -12 : 0;
+      const cmpKeys = shift ? selKeys.map((k) => unit.key(C.addMonths(unit.start(k), shift))) : [];
+      const sel = selKeys.flatMap(monthsOf);
+      const rows = selKeys.map(periodRow);
+      const cmpRows = cmpKeys.map(periodRow).filter((r) => r.n);
+      const tot = sumRows(sel.map((m) => monthRow(S, m)));
+      const prev = shift ? sumRows(cmpKeys.flatMap(monthsOf).map((m) => monthRow(S, m))) : null;
+      const perDay = tot.partial || (prev ? prev.partial || tot.n !== prev.n : false);
+      const cmpName = flt.cmp === 'yoy' ? 'cùng kỳ năm trước' : 'kỳ trước';
+      const cmpText = (perDay ? 'BQ/ngày vs ' : 'vs ') + cmpName;
+      const span = (a, b) => (a === b ? unit.label(a) : unit.label(a) + ' → ' + unit.label(b));
+
+      /* --- cảnh báo --- */
+      if (failed) root.append(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
+      else if (!S.mom) root.append(V.banner('info', 'Đang tải dữ liệu moments… Tổng bên dưới tạm thời chỉ có SUNDAY.'));
+      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !S.M.info[m])) root.append(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !S.M.info[m]).map(U.monthVN).join(', ') + '.'));
+      if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
+
+      /* --- bộ lọc --- */
+      const periodSel = (val, onPick) => h('select', { class: 'sel', onchange: (e) => { flt.preset = 'custom'; onPick(e.target.value); draw(); } },
+        periods.slice().reverse().map((k) => h('option', { value: k, selected: k === val }, unit.label(k))));
+      const chips = SOURCES.map((s) => h('span', { class: 'chip ' + (flt.src.has(s.k) ? 'on' : ''), onclick: () => {
+        flt.src.has(s.k) ? flt.src.delete(s.k) : flt.src.add(s.k);
+        if (!flt.src.size) SOURCES.forEach((x) => flt.src.add(x.k));
+        draw();
+      } }, h('i', { style: { background: s.color } }), s.name));
+      const groups = S.M.groups;
+      const gbtn = h('button', { class: 'btn', onclick: () => {
+        U.multiPicker(gbtn, groups, flt.groups || groups, (s) => { flt.groups = s.size === groups.length || s.size === 0 ? null : s; draw(); });
+      } }, 'Nhóm hàng: ' + (flt.groups ? flt.groups.size + ' chọn' : 'tất cả'));
+      const dirty = flt.unit !== 'month' || flt.preset !== 'last' || flt.cmp !== 'prev' || flt.groups || flt.src.size !== SOURCES.length;
+
+      root.append(h('div', { class: 'card sfbar' },
+        h('div', { class: 'sfgrid' },
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Xem theo'),
+            h('select', { class: 'sel', onchange: (e) => { flt.unit = e.target.value; if (flt.preset === 'custom') flt.preset = 'last'; draw(); } },
+              Object.entries(UNITS).map(([v, u]) => h('option', { value: v, selected: flt.unit === v }, u.name)))),
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Kỳ'),
+            h('select', { class: 'sel', onchange: (e) => { flt.preset = e.target.value; draw(); } },
+              [['last', unit.name + ' mới nhất'], ['lastfull', unit.name + ' đủ gần nhất'], ['custom', 'Tùy chọn…']].map(([v, l]) => h('option', { value: v, selected: flt.preset === v }, l)))),
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Từ ' + unit.low), periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Đến ' + unit.low), periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
+          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'So với'),
+            h('select', { class: 'sel', onchange: (e) => { flt.cmp = e.target.value; draw(); } },
+              [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']].map(([v, l]) => h('option', { value: v, selected: flt.cmp === v }, l))))),
+        h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } },
+          h('span', { class: 'lbl' }, 'Nguồn'), chips, gbtn,
+          dirty ? h('button', { class: 'btn', onclick: () => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); } }, U.ico('close'), ' Bỏ lọc') : null),
+        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
+
+      /* --- chỉ số --- */
+      const kpi = (title, k, hero) => {
+        const v = tot[k], d = change(tot, prev, k);
+        return V.kpi({ hero, title, value: v ? U.short(v.x) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? 'gồm VAT ' + U.short(v.r) : 'không có dữ liệu' });
+      };
+      const dayNow = daily(tot, 'all');
+      const dayCmp = prev && change(tot, prev, 'all') !== null ? C.pct(dayNow, daily(prev, 'all')) : null;
+      root.append(h('div', { class: 'grid kpis', style: { marginTop: '14px' } },
+        kpi('Tổng chưa VAT', 'all', true), kpi('SUNDAY chưa VAT', 'sd'), kpi('moments chưa VAT', 'mo'),
+        V.kpi({ title: 'Bình quân/ngày chưa VAT', value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName })));
+
+      /* --- bảng: Tổng đứng đầu --- */
+      const cols = [{ k: 'all', name: 'Tổng', strong: true },
+        ...CHAN.filter((c) => flt.src.has(c.k)),
+        ...(tot.oth || (prev && prev.oth) ? [OTH] : []),
+        ...(CHAN.some((c) => flt.src.has(c.k)) ? [{ k: 'sd', name: 'SUNDAY', strong: true }] : []),
+        ...(flt.src.has('mo') && !flt.groups ? [MOM] : [])];
+      const share = (k) => (tot[k] && tot.all && tot.all.x ? U.pct0(tot[k].x / tot.all.x) : '–');
+      const line = (r, note, muted) => h('tr', { style: muted ? { opacity: '.65' } : null },
+        h('td', null, unit.label(r.key), [note, ...r.notes].filter(Boolean).length ? h('small', { class: 'mute', style: { display: 'block' } }, [note, ...r.notes].filter(Boolean).join(' · ')) : null),
+        cols.map((c) => h('td', { class: 'num' }, cell(r[c.k], c.strong))));
+
+      const csv = () => {
+        const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), 'Ghi chú'];
+        const out = (r, note) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])), [note, ...r.notes].filter(Boolean).join('; ')];
+        const body = [...rows.slice().reverse().map((r) => out(r, '')), ...cmpRows.slice().reverse().map((r) => out(r, 'kỳ so sánh'))];
+        U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
+      };
+
+      const table = h('table', { class: 't' },
+        h('thead', null, h('tr', null, h('th', null, unit.name), cols.map((c) => h('th', { class: 'num' }, c.name)))),
+        h('tbody', null,
+          rows.slice().reverse().map((r) => line(r)),
+          cmpRows.slice().reverse().map((r) => line(r, 'kỳ so sánh', true))),
+        h('tfoot', null,
+          rows.length > 1 ? h('tr', null, h('td', null, 'Cộng kỳ chọn'), cols.map((c) => h('td', { class: 'num' }, cell(tot[c.k], true)))) : null,
+          prev ? h('tr', null, h('td', null, perDay ? 'Thay đổi (BQ/ngày)' : 'Thay đổi'), cols.map((c) => { const d = change(tot, prev, c.k); return h('td', { class: 'num' }, d === null ? '–' : U.delta(d)); })) : null,
+          h('tr', null, h('td', null, 'Tỷ trọng'), cols.map((c) => h('td', { class: 'num' }, share(c.k))))));
+
+      root.append(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, span(flt.from, flt.to) + (cmpRows.length ? ' · so với ' + span(cmpRows[0].key, cmpRows[cmpRows.length - 1].key) : ''), h('div', { class: 'tw' }, table),
+        h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
+
+      /* --- biểu đồ cột chồng đến kỳ đang chọn. Tháng: từ đầu năm; quý: từ đầu năm trước; năm: tất cả --- */
+      const endYear = Number(monthsOf(flt.to)[0].slice(0, 4));
+      const chartFrom = flt.unit === 'year' ? periods[0] : unit.key((endYear - (flt.unit === 'quarter' ? 1 : 0)) + '-01');
+      const lo = flt.from < chartFrom ? flt.from : chartFrom;
+      const hist = periods.filter((k) => k >= lo && k <= flt.to).map(periodRow);
+      const parts = [...cols.filter((c) => !c.strong && c !== OTH), ...(hist.some((r) => r.oth) ? [OTH] : [])];
+      if (!parts.length || !hist.length) return;
+      root.append(h('div', { style: { marginTop: '14px' } }, V.card('Cơ cấu theo nguồn', 'Chưa VAT · ' + span(hist[0].key, hist[hist.length - 1].key), U.chart({
+        type: 'bar',
+        data: { labels: hist.map((r) => unit.short(r.key)), datasets: parts.map((c) => ({ label: c.name, data: hist.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: c.color })) },
+        options: { plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
+      }))));
+    };
+
+    draw();
+    if (!S.mom) {
+      SD.loadMoments(S).then(() => { if (root.isConnected) draw(); })
+        .catch((e) => { failed = D.getSettings().cloudKey ? e.message : 'chưa đăng nhập Drive'; if (root.isConnected) draw(); });
+    }
+    return root;
+  };
+})();

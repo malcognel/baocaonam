@@ -26,6 +26,7 @@
 
   const ROUTES = [
     { id: 'overview', label: 'Tổng quan', ic: 'overview', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
+    { id: 'total', label: 'Tổng hợp 2 chuỗi', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
     { id: 'trends', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'groups', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
     { id: 'products', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },

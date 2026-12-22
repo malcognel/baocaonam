@@ -105,6 +105,8 @@
     return inflight;
   }
 
+  SD.loadMoments = load; // trang Tổng hợp dùng chung
+
   /* các khối dùng chung cho tháng và ngày */
   const pointer = (e, els) => { const t = e.native && e.native.target; if (t) t.style.cursor = els.length ? 'pointer' : 'default'; };
   /* doanh thu theo giờ: mỗi ngày có thể kèm h = { '08': [số hóa đơn, tổng gồm VAT] }. Ngày kéo từ trước khi có tính năng này không có giờ. */
