@@ -25,15 +25,15 @@
   const icon = (k) => h('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>` });
 
   const ROUTES = [
-    { id: 'overview', label: 'Tổng quan', ic: 'overview', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
-    { id: 'total', label: 'Tổng hợp 2 chuỗi', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
+    { id: 'overview', label: 'SUNDAY in HOI AN', ic: 'overview', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
+    { id: 'total', label: 'Tổng quan chung', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
     { id: 'trends', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'groups', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
     { id: 'products', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
     { id: 'channels', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
     { id: 'movers', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
     { sep: 'Chuỗi 2' },
-    { id: 'moments', label: 'Tổng quan moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
+    { id: 'moments', label: 'moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
     { sep: 'Tồn kho' },
     { id: 'stockrep', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
     { id: 'inventory', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },

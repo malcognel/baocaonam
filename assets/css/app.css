@@ -140,6 +140,7 @@ table.t th .ar{opacity:.6;margin-left:3px;font-size:10px}
 table.t td{padding:9px 12px;border-bottom:1px solid var(--line2);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis}
 table.t td.wrap{white-space:normal;min-width:200px}
 table.t tbody tr:hover td{background:var(--brand-soft)}
+table.t tbody tr.sel td{background:var(--brand-soft)}
 table.t tr.click{cursor:pointer}
 table.t tr.exp>td{padding:0;background:var(--glass3);white-space:normal;max-width:none}
 table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filter:blur(14px);font-weight:700;border-top:1px solid var(--line)}

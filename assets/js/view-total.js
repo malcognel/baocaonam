@@ -32,7 +32,7 @@
     year: { name: 'Năm', low: 'năm', len: 12, key: (m) => m.slice(0, 4), start: (k) => k + '-01', label: (k) => 'Năm ' + k, short: (k) => k },
   };
 
-  const flt = { unit: 'month', preset: 'last', from: null, to: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null };
+  const flt = { unit: 'month', preset: 'last', from: null, to: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null, year: 'all' };
 
   const add = (a, b) => (b ? { x: (a ? a.x : 0) + b.x, r: (a ? a.r : 0) + b.r } : a);
   const dimOf = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate();
@@ -133,8 +133,6 @@
       const shift = flt.cmp === 'prev' ? -selKeys.length * unit.len : flt.cmp === 'yoy' ? -12 : 0;
       const cmpKeys = shift ? selKeys.map((k) => unit.key(C.addMonths(unit.start(k), shift))) : [];
       const sel = selKeys.flatMap(monthsOf);
-      const rows = selKeys.map(periodRow);
-      const cmpRows = cmpKeys.map(periodRow).filter((r) => r.n);
       const tot = sumRows(sel.map((m) => monthRow(S, m)));
       const prev = shift ? sumRows(cmpKeys.flatMap(monthsOf).map((m) => monthRow(S, m))) : null;
       const perDay = tot.partial || (prev ? prev.partial || tot.n !== prev.n : false);
@@ -191,35 +189,62 @@
         kpi('Tổng chưa VAT', 'all', true), kpi('SUNDAY chưa VAT', 'sd'), kpi('moments chưa VAT', 'mo'),
         V.kpi({ title: 'Bình quân/ngày chưa VAT', value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName })));
 
-      /* --- bảng: Tổng đứng đầu --- */
+      /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
+      /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
+      const step = flt.cmp === 'prev' ? -unit.len : flt.cmp === 'yoy' ? -12 : 0;
+      const all = periods.slice().reverse().map((k) => {
+        const r = periodRow(k);
+        if (step) {
+          const p = periodRow(unit.key(C.addMonths(unit.start(k), step)));
+          r.chg = change(r, p, 'all');
+          r.chgDaily = r.partial || p.partial || r.n !== p.n;
+        }
+        return r;
+      });
       const cols = [{ k: 'all', name: 'Tổng', strong: true },
         ...CHAN.filter((c) => flt.src.has(c.k)),
-        ...(tot.oth || (prev && prev.oth) ? [OTH] : []),
+        ...(all.some((r) => r.oth) ? [OTH] : []),
         ...(CHAN.some((c) => flt.src.has(c.k)) ? [{ k: 'sd', name: 'SUNDAY', strong: true }] : []),
         ...(flt.src.has('mo') && !flt.groups ? [MOM] : [])];
-      const share = (k) => (tot[k] && tot.all && tot.all.x ? U.pct0(tot[k].x / tot.all.x) : '–');
-      const line = (r, note, muted) => h('tr', { style: muted ? { opacity: '.65' } : null },
-        h('td', null, unit.label(r.key), [note, ...r.notes].filter(Boolean).length ? h('small', { class: 'mute', style: { display: 'block' } }, [note, ...r.notes].filter(Boolean).join(' · ')) : null),
-        cols.map((c) => h('td', { class: 'num' }, cell(r[c.k], c.strong))));
+      const chgName = flt.cmp === 'yoy' ? 'So cùng kỳ' : 'So kỳ trước';
+
+      const years = [...new Set(months.map((m) => m.slice(0, 4)))].reverse();
+      if (flt.unit === 'year' || !years.includes(flt.year)) flt.year = 'all';
+      const shown = () => all.filter((r) => flt.year === 'all' || r.key.slice(0, 4) === flt.year);
+
+      const small = (text) => h('small', { class: 'mute', style: { display: 'block' } }, text);
+      const tcols = [
+        { k: 'key', label: unit.name, get: (r) => r.key, fmt: (k, r) => [unit.label(k), r.notes.length ? small(r.notes.join(' · ')) : null] },
+        ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => cell(r[c.k], c.strong) })),
+      ];
+      if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
+        fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgDaily ? small('BQ/ngày') : null]) });
+
+      const foot = (rs) => {
+        const sum = {};
+        cols.forEach((c) => { sum[c.k] = rs.reduce((t, r) => add(t, r[c.k]), null); });
+        return tcols.map((c, i) => {
+          if (i === 0) return ['Tổng cộng', small('tỷ trọng')];
+          const v = sum[c.k];
+          if (c.k === 'chg') return '';
+          return v ? [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')] : '–';
+        });
+      };
+      const dt = U.dataTable({
+        rows: shown(), cols: tcols, sort: { k: 'key', dir: 'desc' }, pageSize: 200, maxH: '560px', footer: foot,
+        rowClass: (r) => (selKeys.includes(r.key) ? 'sel' : ''),
+        toolbar: flt.unit === 'year' ? null : h('select', { class: 'sel', title: 'Lọc bảng theo năm', onchange: (e) => { flt.year = e.target.value; dt.setRows(shown()); } },
+          [['all', 'Tất cả các năm'], ...years.map((y) => [y, 'Năm ' + y])].map(([v, l]) => h('option', { value: v, selected: flt.year === v }, l))),
+      });
 
       const csv = () => {
-        const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), 'Ghi chú'];
-        const out = (r, note) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])), [note, ...r.notes].filter(Boolean).join('; ')];
-        const body = [...rows.slice().reverse().map((r) => out(r, '')), ...cmpRows.slice().reverse().map((r) => out(r, 'kỳ so sánh'))];
+        const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), ...(step ? [chgName] : []), 'Ghi chú'];
+        const body = shown().map((r) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])),
+          ...(step ? [r.chg === null || r.chg === undefined ? '' : U.pctF(r.chg)] : []), r.notes.join('; ')]);
         U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
       };
 
-      const table = h('table', { class: 't' },
-        h('thead', null, h('tr', null, h('th', null, unit.name), cols.map((c) => h('th', { class: 'num' }, c.name)))),
-        h('tbody', null,
-          rows.slice().reverse().map((r) => line(r)),
-          cmpRows.slice().reverse().map((r) => line(r, 'kỳ so sánh', true))),
-        h('tfoot', null,
-          rows.length > 1 ? h('tr', null, h('td', null, 'Cộng kỳ chọn'), cols.map((c) => h('td', { class: 'num' }, cell(tot[c.k], true)))) : null,
-          prev ? h('tr', null, h('td', null, perDay ? 'Thay đổi (BQ/ngày)' : 'Thay đổi'), cols.map((c) => { const d = change(tot, prev, c.k); return h('td', { class: 'num' }, d === null ? '–' : U.delta(d)); })) : null,
-          h('tr', null, h('td', null, 'Tỷ trọng'), cols.map((c) => h('td', { class: 'num' }, share(c.k))))));
-
-      root.append(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, span(flt.from, flt.to) + (cmpRows.length ? ' · so với ' + span(cmpRows[0].key, cmpRows[cmpRows.length - 1].key) : ''), h('div', { class: 'tw' }, table),
+      root.append(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
         h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
 
       /* --- biểu đồ cột chồng đến kỳ đang chọn. Tháng: từ đầu năm; quý: từ đầu năm trước; năm: tất cả --- */
