@@ -9,7 +9,7 @@
     sales: null, inv: null, M: null, R: null, settings: SD.data.getSettings(), from: { sales: 'web', inv: 'web' },
     role: SD.data.getSettings().cloudRole, loading: false, gateMsg: null,
     flt: { preset: 'last', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
-    route: 'overview',
+    route: 'total',
   });
 
   const ICON = {
@@ -227,12 +227,12 @@
     let k = mk[1]; try { k = decodeURIComponent(k); } catch (e) { /* giữ nguyên */ }
     const n = Object.assign(SD.data.getSettings(), { cloudKey: k.trim(), cloudRole: null });
     SD.data.setSettings(n); S.settings = n; S.role = null; S.gateMsg = null;
-    history.replaceState(null, '', location.pathname + location.search + '#overview');
+    history.replaceState(null, '', location.pathname + location.search + '#total');
     return true;
   }
 
   window.addEventListener('hashchange', () => {
-    if (keyFromHash()) { S.route = 'overview'; refresh(true); return; }
+    if (keyFromHash()) { S.route = 'total'; refresh(true); return; }
     const id = location.hash.slice(1);
     if (ROUTES.some((r) => r.id === id) && id !== S.route && !(S.role === 'view' && id === 'data')) { S.route = id; render(); }
   });

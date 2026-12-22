@@ -149,11 +149,20 @@
       /* --- bộ lọc --- */
       const periodSel = (val, onPick) => h('select', { class: 'sel', onchange: (e) => { flt.preset = 'custom'; onPick(e.target.value); draw(); } },
         periods.slice().reverse().map((k) => h('option', { value: k, selected: k === val }, unit.label(k))));
-      const chips = SOURCES.map((s) => h('span', { class: 'chip ' + (flt.src.has(s.k) ? 'on' : ''), onclick: () => {
-        flt.src.has(s.k) ? flt.src.delete(s.k) : flt.src.add(s.k);
-        if (!flt.src.size) SOURCES.forEach((x) => flt.src.add(x.k));
-        draw();
-      } }, h('i', { style: { background: s.color } }), s.name));
+      /* chọn nguồn: bấm một lần là xem riêng nguồn đó; null là vạch ngăn */
+      const PICKS = [{ name: 'Tất cả', keys: SOURCES.map((x) => x.k) }, null,
+        { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...CHAN.map((c) => ({ name: c.name, color: c.color, keys: [c.k] })), null,
+        { name: MOM.name, color: MOM.color, keys: [MOM.k] }];
+      const hasChan = () => CHAN.some((c) => flt.src.has(c.k));
+      const chips = PICKS.map((p) => {
+        if (!p) return h('span', { style: { width: '1px', alignSelf: 'stretch', background: 'var(--ink3)', opacity: '.35' } });
+        const on = p.keys.length === flt.src.size && p.keys.every((k) => flt.src.has(k));
+        return h('span', { class: 'chip ' + (on ? 'on' : ''), onclick: () => {
+          flt.src = new Set(p.keys);
+          if (!hasChan()) flt.groups = null; // moments không có nhóm hàng SUNDAY
+          draw();
+        } }, p.color ? h('i', { style: { background: p.color } }) : null, p.name);
+      });
       const groups = S.M.groups;
       const gbtn = h('button', { class: 'btn', onclick: () => {
         U.multiPicker(gbtn, groups, flt.groups || groups, (s) => { flt.groups = s.size === groups.length || s.size === 0 ? null : s; draw(); });
@@ -174,7 +183,7 @@
             h('select', { class: 'sel', onchange: (e) => { flt.cmp = e.target.value; draw(); } },
               [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']].map(([v, l]) => h('option', { value: v, selected: flt.cmp === v }, l))))),
         h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } },
-          h('span', { class: 'lbl' }, 'Nguồn'), chips, gbtn,
+          h('span', { class: 'lbl' }, 'Nguồn'), chips, hasChan() ? gbtn : null,
           dirty ? h('button', { class: 'btn', onclick: () => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); } }, U.ico('close'), ' Bỏ lọc') : null),
         h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
 
