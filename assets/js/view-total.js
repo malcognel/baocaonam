@@ -84,18 +84,18 @@
     return t;
   }
   /* bình quân/ngày của một nguồn: mỗi chuỗi chia cho số ngày dữ liệu của chính nó */
-  function daily(t, k) {
-    if (k === 'all') return (t.sd && t.sdDays ? t.sd.x / t.sdDays : 0) + (t.mo && t.moDays ? t.mo.x / t.moDays : 0);
+  function daily(t, k, f = 'x') {
+    if (k === 'all') return (t.sd && t.sdDays ? t.sd[f] / t.sdDays : 0) + (t.mo && t.moDays ? t.mo[f] / t.moDays : 0);
     const d = k === 'mo' ? t.moDays : t.sdDays;
-    return t[k] && d ? t[k].x / d : 0;
+    return t[k] && d ? t[k][f] / d : 0;
   }
   /* so với kỳ so sánh. Kỳ chưa đủ ngày hoặc khác số tháng thì so bình quân/ngày. Hai kỳ phải đủ cùng nguồn. */
-  function change(cur, prev, k) {
+  function change(cur, prev, k, f = 'x') {
     if (!prev || !cur[k] || !prev[k]) return null;
     const need = k === 'all' ? ['sdMonths', 'moMonths'] : k === 'mo' ? ['moMonths'] : ['sdMonths'];
     if (need.some((f) => !!cur[f] !== !!prev[f] || (cur[f] && (cur[f] !== cur.n || prev[f] !== prev.n)))) return null;
     const perDay = cur.partial || prev.partial || cur.n !== prev.n;
-    return C.pct(perDay ? daily(cur, k) : cur[k].x, perDay ? daily(prev, k) : prev[k].x);
+    return C.pct(perDay ? daily(cur, k, f) : cur[k][f], perDay ? daily(prev, k, f) : prev[k][f]);
   }
 
   const cell = (v, strong) => (v
@@ -179,15 +179,19 @@
         h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
 
       /* --- chỉ số --- */
-      const kpi = (title, k, hero) => {
-        const v = tot[k], d = change(tot, prev, k);
-        return V.kpi({ hero, title, value: v ? U.short(v.x) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? 'gồm VAT ' + U.short(v.r) : 'không có dữ liệu' });
+      /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
+      const kpiRow = (f, vat) => {
+        const kpi = (title, k, hero) => {
+          const v = tot[k], d = change(tot, prev, k, f);
+          return V.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' });
+        };
+        const dayNow = daily(tot, 'all', f);
+        const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
+        return h('div', { class: 'grid kpis', style: { marginTop: '14px' } },
+          kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
+          V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
       };
-      const dayNow = daily(tot, 'all');
-      const dayCmp = prev && change(tot, prev, 'all') !== null ? C.pct(dayNow, daily(prev, 'all')) : null;
-      root.append(h('div', { class: 'grid kpis', style: { marginTop: '14px' } },
-        kpi('Tổng chưa VAT', 'all', true), kpi('SUNDAY chưa VAT', 'sd'), kpi('moments chưa VAT', 'mo'),
-        V.kpi({ title: 'Bình quân/ngày chưa VAT', value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName })));
+      root.append(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
       /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
       /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
