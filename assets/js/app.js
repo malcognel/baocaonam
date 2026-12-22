@@ -86,14 +86,11 @@
   }
   S.rebuild = rebuild;
 
+  /* bấm một lần là xem riêng kênh đó; 7 = tất cả */
   function chips() {
-    return SD.parse.CHANNELS.map((ch, i) =>
-      h('span', { class: 'chip ' + (S.flt.cm & (1 << i) ? 'on' : ''), onclick: () => {
-        const bit = 1 << i;
-        const next = S.flt.cm ^ bit;
-        S.flt.cm = next === 0 ? 7 : next;
-        render();
-      } }, h('i', { style: { background: ['var(--off)', 'var(--kg)', 'var(--onl)'][i] } }), ch.name));
+    const chip = (cm, name, color) => h('span', { class: 'chip ' + (S.flt.cm === cm ? 'on' : ''), onclick: () => { S.flt.cm = cm; render(); } },
+      color ? h('i', { style: { background: color } }) : null, name);
+    return [chip(7, 'Tất cả'), ...SD.parse.CHANNELS.map((ch, i) => chip(1 << i, ch.name, ['var(--off)', 'var(--kg)', 'var(--onl)'][i]))];
   }
 
   function filterBar(route) {
