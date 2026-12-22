@@ -217,9 +217,11 @@
       const shown = () => all.filter((r) => flt.year === 'all' || r.key.slice(0, 4) === flt.year);
 
       const small = (text) => h('small', { class: 'mute', style: { display: 'block' } }, text);
+      /* số cột SUNDAY và moments tô màu riêng */
+      const tint = (k, kids) => (k === 'sd' || k === 'mo' ? h('div', { class: 'c-' + k }, kids) : kids);
       const tcols = [
         { k: 'key', label: unit.name, get: (r) => r.key, fmt: (k, r) => [unit.label(k), r.notes.length ? small(r.notes.join(' · ')) : null] },
-        ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => cell(r[c.k], c.strong) })),
+        ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => tint(c.k, cell(r[c.k], c.strong)) })),
       ];
       if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
         fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgDaily ? small('BQ/ngày') : null]) });
@@ -231,13 +233,13 @@
           if (i === 0) return ['Tổng cộng', small('tỷ trọng')];
           const v = sum[c.k];
           if (c.k === 'chg') return '';
-          return v ? [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')] : '–';
+          return v ? tint(c.k, [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')]) : '–';
         });
       };
       const dt = U.dataTable({
         rows: shown(), cols: tcols, sort: { k: 'key', dir: 'desc' }, pageSize: 200, maxH: '560px', footer: foot,
         rowClass: (r) => (selKeys.includes(r.key) ? 'sel' : ''),
-        toolbar: flt.unit === 'year' ? null : h('select', { class: 'sel', title: 'Lọc bảng theo năm', onchange: (e) => { flt.year = e.target.value; dt.setRows(shown()); } },
+        toolbar: flt.unit === 'year' ? null : h('select', { class: 'sel', title: 'Lọc bảng theo năm', onchange: (e) => { flt.year = e.target.value; dt.setRows(shown()); updateProg(); } },
           [['all', 'Tất cả các năm'], ...years.map((y) => [y, 'Năm ' + y])].map(([v, l]) => h('option', { value: v, selected: flt.year === v }, l))),
       });
 
@@ -248,8 +250,51 @@
         U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
       };
 
+      /* --- biểu đồ tiến độ: SUNDAY + moments theo kỳ, số Tổng trên đỉnh cột; theo bộ lọc năm của bảng, tối đa 12 kỳ --- */
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const series = cols.filter((c) => c.k === 'sd' || c.k === 'mo').map((c) => ({ k: c.k, name: c.name,
+        color: c.k === 'sd' ? (dark ? '#93b4ff' : '#1e3a8a') : (dark ? '#fdba74' : '#c2410c') }));
+      const progRows = () => shown().filter((r) => r.all).slice(0, 12).reverse();
+      let prog = progRows();
+      const progData = () => ({ labels: prog.map((r) => unit.short(r.key)), datasets: series.map((c) => ({ label: c.name,
+        data: prog.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: prog.map((r) => c.color + (r.partial ? '80' : '')) })) });
+      const totalOnTop = { id: 'totalOnTop', afterDatasetsDraw(chart) {
+        const bars = chart.getDatasetMeta(0).data;
+        if (!bars.length || chart.chartArea.width / bars.length < 46) return; // cột quá hẹp thì xem số bằng cách chạm vào cột
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.font = '700 11px ' + Chart.defaults.font.family;
+        ctx.fillStyle = Chart.defaults.color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        bars.forEach((bar, i) => {
+          const sum = chart.data.datasets.reduce((t, d, j) => t + (chart.isDatasetVisible(j) ? d.data[i] : 0), 0);
+          if (sum) ctx.fillText(U.short(sum), bar.x, chart.scales.y.getPixelForValue(sum) - 4);
+        });
+        ctx.restore();
+      } };
+      const progBox = series.length ? U.chart({
+        type: 'bar',
+        data: progData(),
+        plugins: [totalOnTop],
+        options: {
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: U.moneyTip.callbacks.label,
+            footer: (items) => { const r = prog[items[0].dataIndex]; return r ? 'Tổng ' + U.vnd(r.all.x) + ' đ · gồm VAT ' + U.vnd(r.all.r) + ' đ' : ''; } } } },
+          scales: { x: { stacked: true }, y: { stacked: true, grace: '10%', ticks: { callback: U.shortAxis } } },
+        },
+      }) : null;
+      function updateProg() {
+        prog = progRows();
+        const c = progBox && window.Chart && Chart.getChart(progBox.querySelector('canvas'));
+        if (c) { c.data = progData(); c.update(); }
+      }
+      if (progBox) root.append(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
+        'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ' gần nhất theo bộ lọc năm của bảng', progBox)));
+
       root.append(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
         h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
+      dt.el.classList.add('tong');
 
       /* --- biểu đồ cột chồng đến kỳ đang chọn. Tháng: từ đầu năm; quý: từ đầu năm trước; năm: tất cả --- */
       const endYear = Number(monthsOf(flt.to)[0].slice(0, 4));
