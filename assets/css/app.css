@@ -60,6 +60,7 @@ a{color:var(--brand)}
 .nav a.on{background:var(--grad);color:#fff;box-shadow:0 8px 22px rgba(176,140,246,.45), inset 0 1px 0 rgba(255,255,255,.45)}
 .nav svg{width:19px;height:19px;flex:none}
 .nav .sep{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink3);padding:16px 14px 6px}
+.nav .line{height:1px;flex:none;margin:8px 14px;background:var(--ink3);opacity:.35}
 .nav .badge{margin-left:auto;background:#ef4468;color:#fff;border-radius:var(--pill);font-size:11px;padding:1px 8px;font-weight:700}
 .side .foot{margin-top:auto;padding:14px 10px 0;font-size:11.5px;color:var(--ink3);line-height:1.55}
 .side .foot b{color:var(--ink);font-weight:650}
