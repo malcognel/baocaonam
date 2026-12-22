@@ -61,6 +61,17 @@ a{color:var(--brand)}
 .nav svg{width:19px;height:19px;flex:none}
 .nav .sep{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink3);padding:16px 14px 6px}
 .nav .line{height:1px;flex:none;margin:8px 14px;background:var(--ink3);opacity:.35}
+.nav .grp{display:flex;flex-direction:column;flex:none}
+.nav .grp-head{position:relative;display:flex;flex-direction:column}
+.nav .grp-head a{padding-right:44px}
+.nav .chev{position:absolute;right:8px;top:50%;margin-top:-16px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer;transition:transform .15s;color:var(--ink2)}
+.nav .chev:hover{background:var(--glass3)}
+.nav .grp-head a.on + .chev{color:#fff}
+.nav .grp.open .chev{transform:rotate(90deg)}
+.nav .kids{display:none;flex-direction:column;margin-left:16px;border-left:1px solid var(--line);padding-left:8px}
+.nav .grp.open .kids{display:flex}
+.nav .grp.open .grp-head .badge{display:none}
+.nav .kids a{padding-top:8px;padding-bottom:8px;font-size:13px}
 .nav .badge{margin-left:auto;background:#ef4468;color:#fff;border-radius:var(--pill);font-size:11px;padding:1px 8px;font-weight:700}
 .side .foot{margin-top:auto;padding:14px 10px 0;font-size:11.5px;color:var(--ink3);line-height:1.55}
 .side .foot b{color:var(--ink);font-weight:650}

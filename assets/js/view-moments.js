@@ -105,7 +105,8 @@
     return inflight;
   }
 
-  SD.loadMoments = load; // trang Tổng hợp dùng chung
+  SD.loadMoments = load; // trang Tổng quan chung và các mục con moments dùng chung
+  SD.momentsLogin = askLogin;
 
   /* các khối dùng chung cho tháng và ngày */
   const pointer = (e, els) => { const t = e.native && e.native.target; if (t) t.style.cursor = els.length ? 'pointer' : 'default'; };

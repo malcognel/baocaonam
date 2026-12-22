@@ -28,16 +28,19 @@
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
     { line: true },
     { id: 'moments', label: 'moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
+    { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng giữa các năm, lũy kế, thứ trong tuần' },
+    { id: 'm-groups', parent: 'moments', label: 'Nhóm hàng', title: 'moments · Nhóm hàng', ic: 'group', filters: false, sub: 'Cơ cấu và thay đổi theo nhóm món' },
+    { id: 'm-items', parent: 'moments', label: 'Mã hàng', title: 'moments · Mã hàng', ic: 'box', filters: false, sub: 'Chi tiết từng món, phân hạng ABC' },
+    { id: 'm-movers', parent: 'moments', label: 'Biến động', title: 'moments · Biến động', ic: 'move', filters: false, sub: 'Món tăng, giảm, mới bán, ngừng bán' },
     { line: true },
     { id: 'overview', label: 'SUNDAY in HOI AN', ic: 'overview', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
-    { id: 'trends', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
-    { id: 'groups', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
-    { id: 'products', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
-    { id: 'channels', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
-    { id: 'movers', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
-    { sep: 'Tồn kho' },
-    { id: 'stockrep', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
-    { id: 'inventory', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },
+    { id: 'trends', parent: 'overview', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
+    { id: 'groups', parent: 'overview', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
+    { id: 'products', parent: 'overview', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
+    { id: 'channels', parent: 'overview', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
+    { id: 'movers', parent: 'overview', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
+    { id: 'stockrep', parent: 'overview', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
+    { id: 'inventory', parent: 'overview', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },
     { sep: 'Hệ thống' },
     { id: 'data', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },
   ];
@@ -126,11 +129,21 @@
     const nav = h('div', { class: 'nav' });
     const alertN = S.M && S.inv && S.inv.rows.length ? (() => { try { const k = S.getR().kpi.byStatus; return (k.out || 0) + (k.crit || 0); } catch (e) { return 0; } })() : 0;
     const viewOnly = S.role === 'view';
+    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null);
     for (const r of ROUTES) {
       if (viewOnly && (r.id === 'data' || r.sep === 'Hệ thống')) continue;
       if (r.sep) { nav.append(h('div', { class: 'sep' }, r.sep)); continue; }
       if (r.line) { nav.append(h('div', { class: 'line' })); continue; }
-      nav.append(h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null));
+      if (r.parent) continue; // mục con vẽ cùng mục cha
+      const kids = ROUTES.filter((k) => k.parent === r.id);
+      if (!kids.length) { nav.append(link(r)); continue; }
+      /* mục cha thu gọn được: mặc định chỉ mở phần đang xem */
+      const open = S.navOpen[r.id] !== undefined ? S.navOpen[r.id] : S.route === r.id || kids.some((k) => k.id === S.route);
+      const box = h('div', { class: 'grp' + (open ? ' open' : '') });
+      box.append(h('div', { class: 'grp-head' }, link(Object.assign({}, r, { badge: kids.some((k) => k.badge) })),
+        h('button', { class: 'chev', type: 'button', 'aria-label': 'Mở hoặc đóng mục con của ' + r.label, onclick: () => { S.navOpen[r.id] = box.classList.toggle('open'); } }, '›')),
+        h('div', { class: 'kids' }, kids.map(link)));
+      nav.append(box);
     }
     const M = S.M;
     return h('aside', { class: 'side' },
@@ -193,7 +206,7 @@
     }
     const top = h('div', { class: 'topbar' },
       h('div', { class: 'row1' },
-        h('div', null, h('h1', null, route.label), h('div', { class: 'sub' }, route.sub)),
+        h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)),
         h('span', { class: 'sp' }),
         S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
         route.filters ? h('button', { class: 'btn ftoggle', onclick: (e) => e.currentTarget.closest('.topbar').classList.toggle('fopen') }, U.ico('sliders'), ' Bộ lọc') : null,
@@ -208,7 +221,7 @@
     const appEl = h('div', { class: 'app' });
     const mbar = h('div', { class: 'mbar' },
       h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, U.ico('menu')),
-      h('div', { class: 'ttl' }, route.label),
+      h('div', { class: 'ttl' }, route.title || route.label),
       h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
@@ -218,6 +231,7 @@
   }
   const sidebar2 = () => h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành'))));
   S.render = render;
+  S.navOpen = {};
   S.go = (id) => { location.hash = id; };
 
   /* link có sẵn mã xem: .../#k=MÃ — lưu mã rồi bỏ khỏi thanh địa chỉ */
@@ -234,7 +248,7 @@
   window.addEventListener('hashchange', () => {
     if (keyFromHash()) { S.route = 'total'; refresh(true); return; }
     const id = location.hash.slice(1);
-    if (ROUTES.some((r) => r.id === id) && id !== S.route && !(S.role === 'view' && id === 'data')) { S.route = id; render(); }
+    if (ROUTES.some((r) => r.id === id) && id !== S.route && !(S.role === 'view' && id === 'data')) { S.route = id; S.navOpen = {}; render(); }
   });
 
   /* tải bản mới từ Drive. Đang trống dữ liệu thì hiện màn hình chờ. */
