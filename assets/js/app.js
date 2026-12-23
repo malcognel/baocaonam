@@ -28,7 +28,7 @@
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
     { line: true },
     { id: 'moments', label: 'moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
-    { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng giữa các năm, lũy kế, thứ trong tuần' },
+    { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'm-groups', parent: 'moments', label: 'Nhóm hàng', title: 'moments · Nhóm hàng', ic: 'group', filters: false, sub: 'Cơ cấu và thay đổi theo nhóm món' },
     { id: 'm-items', parent: 'moments', label: 'Mã hàng', title: 'moments · Mã hàng', ic: 'box', filters: false, sub: 'Chi tiết từng món, phân hạng ABC' },
     { id: 'm-movers', parent: 'moments', label: 'Biến động', title: 'moments · Biến động', ic: 'move', filters: false, sub: 'Món tăng, giảm, mới bán, ngừng bán' },
