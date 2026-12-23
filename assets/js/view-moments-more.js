@@ -18,8 +18,6 @@
   const wdIndex = (d) => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const dimOf = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate();
   const today = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
-  const sel = (value, options, onPick) => h('select', { class: 'sel', onchange: (e) => onPick(e.target.value) },
-    options.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
   const signed = (v) => h('span', { class: v >= 0 ? 'up-t' : 'down-t' }, (v > 0 ? '+' : '') + U.vnd(v));
   const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
 
@@ -100,11 +98,7 @@
     const mt = METRICS[metric];
     const money = metric !== 'q';
 
-    root.append(h('div', { class: 'tb' },
-      h('span', { class: 'lbl' }, 'Chỉ số'),
-      ...Object.keys(METRICS).map((k) => h('span', { class: 'chip ' + (metric === k ? 'on' : ''), onclick: () => { metric = k; draw(); } }, METRICS[k][0])),
-      h('span', { class: 'sp' }),
-      h('span', { class: 'mute' }, 'Số tiền chưa VAT. Ô có dấu * là tháng chưa đủ ngày.')));
+    root.append(V.metricBar(METRICS, metric, (k) => { metric = k; draw(); }, 'Số tiền chưa VAT. Ô có dấu * là tháng chưa đủ ngày.'));
 
     /* bản đồ nhiệt */
     let mx = 0;
@@ -239,17 +233,14 @@
   }
 
   function filterBar(j, f, p, draw) {
-    const monthSel = (val, onPick) => sel(val, p.months.slice().reverse().map((m) => [m, U.monthVN(m)]), (v) => { f.preset = 'custom'; onPick(v); draw(); });
+    const monthSel = (val, onPick) => V.select(p.months.slice().reverse().map((m) => [m, U.monthVN(m)]), val, (v) => { f.preset = 'custom'; onPick(v); draw(); });
     const byMonth = f.preset !== 'd7' && f.preset !== 'd14';
-    /* display đặt tại chỗ: .filters bị ẩn trên điện thoại vì dành cho thanh trên cùng */
-    return h('div', { class: 'filters', style: { display: 'flex', marginTop: 0, marginBottom: '14px' } },
-      h('span', { class: 'lbl' }, 'Kỳ'),
-      sel(f.preset, [['last', 'Tháng mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']], (v) => { f.preset = v; draw(); }),
-      byMonth ? monthSel(f.from, (v) => { f.from = v; if (f.to < v) f.to = v; }) : null,
-      byMonth ? h('span', { class: 'mute' }, '→') : null,
-      byMonth ? monthSel(f.to, (v) => { f.to = v; if (f.from > v) f.from = v; }) : null,
-      h('span', { class: 'lbl', style: { marginLeft: '8px' } }, 'So với'),
-      sel(f.cmp, [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']], (v) => { f.cmp = v; draw(); }));
+    return V.filterRow({ marginTop: 0, marginBottom: '14px' },
+      V.lbl('Kỳ'),
+      V.select([['last', 'Tháng mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']], f.preset, (v) => { f.preset = v; draw(); }),
+      byMonth ? V.range(monthSel(f.from, (v) => { f.from = v; if (f.to < v) f.to = v; }), monthSel(f.to, (v) => { f.to = v; if (f.from > v) f.from = v; })) : null,
+      V.lbl('So với', { marginLeft: '8px' }),
+      V.select(V.CMP, f.cmp, (v) => { f.cmp = v; draw(); }));
   }
 
   function notes(j, f, p) {
@@ -380,8 +371,8 @@
       onRow: (o) => U.modal(o.name, V.card('Doanh thu bình quân/ngày theo tháng', 'Các tháng có chi tiết món, chưa VAT', historyChart(p.months, sp.get(o.code) || [])), { width: '700px' }),
       footer: (rs) => cols.map((c, i) => (i === 1 ? 'Tổng ' + U.int(rs.length) : c.k === 'r' ? U.vnd(sum(rs, 'x')) : c.k === 'q' ? U.int(sum(rs, 'q')) : '')),
       toolbar: [
-        sel(iAbc, [['all', 'Mọi hạng ABC'], ['A', 'Hạng A'], ['B', 'Hạng B'], ['C', 'Hạng C']], (v) => { iAbc = v; draw(); }),
-        sel(iGroup, [['all', 'Mọi nhóm'], ...groups.map((x) => [x, x])], (v) => { iGroup = v; draw(); }),
+        V.select([['all', 'Mọi hạng ABC'], ['A', 'Hạng A'], ['B', 'Hạng B'], ['C', 'Hạng C']], iAbc, (v) => { iAbc = v; draw(); }),
+        V.select([['all', 'Mọi nhóm'], ...groups.map((x) => [x, x])], iGroup, (v) => { iGroup = v; draw(); }),
       ],
     }).el));
   });

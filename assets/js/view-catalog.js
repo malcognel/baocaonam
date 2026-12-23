@@ -167,10 +167,10 @@
         cols,
         footer: (rs) => cols.map((c, i) => (i === 1 ? 'Tổng ' + U.int(rs.length) : c.k === 'r' ? U.vnd(rs.reduce((a, r) => a + r.r, 0)) : c.k === 'q' ? U.int(rs.reduce((a, r) => a + r.q, 0)) : '')),
         toolbar: [
-          h('select', { class: 'sel', onchange: (e) => { pMode = e.target.value; draw(); } }, [['parent', 'Xem theo mã cha'], ['sku', 'Xem theo mã hàng (SKU)']].map(([v, l]) => h('option', { value: v, selected: pMode === v }, l))),
-          h('select', { class: 'sel', onchange: (e) => { pAbc = e.target.value; draw(); } }, [['all', 'Mọi hạng ABC'], ['A', 'Hạng A'], ['B', 'Hạng B'], ['C', 'Hạng C']].map(([v, l]) => h('option', { value: v, selected: pAbc === v }, l))),
-          R ? h('select', { class: 'sel', onchange: (e) => { pStock = e.target.value; draw(); } }, [['all', 'Mọi trạng thái tồn'], ['alert', 'Cần nhập (hết / gấp / sắp)'], ['over', 'Tồn dư'], ['ok', 'Đủ hàng'], ['slow', 'Không bán']].map(([v, l]) => h('option', { value: v, selected: pStock === v }, l))) : null,
-          h('label', { class: 'chip ' + (pOther ? 'on' : ''), onclick: (e) => { e.preventDefault(); pOther = !pOther; draw(); }, title: 'Phí giao hàng, "Hàng bán trên Shopee" gộp, phụ thu…' }, 'Hiện "Nhóm khác"'),
+          V.select([['parent', 'Xem theo mã cha'], ['sku', 'Xem theo mã hàng (SKU)']], pMode, (v) => { pMode = v; draw(); }),
+          V.select([['all', 'Mọi hạng ABC'], ['A', 'Hạng A'], ['B', 'Hạng B'], ['C', 'Hạng C']], pAbc, (v) => { pAbc = v; draw(); }),
+          R ? V.select([['all', 'Mọi trạng thái tồn'], ['alert', 'Cần nhập (hết / gấp / sắp)'], ['over', 'Tồn dư'], ['ok', 'Đủ hàng'], ['slow', 'Không bán']], pStock, (v) => { pStock = v; draw(); }) : null,
+          V.toggle('Hiện "Nhóm khác"', pOther, () => { pOther = !pOther; draw(); }, 'Phí giao hàng, "Hàng bán trên Shopee" gộp, phụ thu…'),
         ],
       });
       root.append(V.card(pMode === 'parent' ? 'Danh sách mã cha' : 'Danh sách mã hàng', pMode === 'parent' ? 'Bấm + để xổ các biến thể (màu/size), bấm dòng để xem chi tiết' : 'Từng mã hàng (SKU) riêng lẻ', tbl.el));

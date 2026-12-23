@@ -93,35 +93,29 @@
 
   /* bấm một lần là xem riêng kênh đó; 7 = tất cả */
   function chips() {
-    const chip = (cm, name, color) => h('span', { class: 'chip ' + (S.flt.cm === cm ? 'on' : ''), onclick: () => { S.flt.cm = cm; render(); } },
-      color ? h('i', { style: { background: color } }) : null, name);
+    const chip = (cm, name, color) => SD.vc.chip(name, { on: S.flt.cm === cm, dot: color, onClick: () => { S.flt.cm = cm; render(); } });
     return [chip(7, 'Tất cả'), ...SD.parse.CHANNELS.map((ch, i) => chip(1 << i, ch.name, ['var(--off)', 'var(--kg)', 'var(--onl)'][i]))];
   }
 
   function filterBar(route) {
-    const M = S.M, f = S.flt;
-    const monthOpts = (sel) => M.months.map((m) => h('option', { value: m, selected: m === sel }, U.monthVN(m)));
+    const M = S.M, f = S.flt, V = SD.vc;
+    const months = M.months.map((m) => [m, U.monthVN(m)]);
     const bar = h('div', { class: 'filters' });
     if (route.filters === true) {
       bar.append(
-        h('span', { class: 'lbl' }, 'Kỳ'),
-        h('select', { class: 'sel', onchange: (e) => { f.preset = e.target.value; applyPreset(); render(); } },
-          [['last', 'Tháng mới nhất'], ['lastfull', 'Tháng đủ gần nhất'], ['qtd', 'Quý này'], ['ytd', 'Từ đầu năm'], ['l12', '12 tháng gần nhất'], ['lyear', 'Năm trước'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']]
-            .map(([v, l]) => h('option', { value: v, selected: f.preset === v }, l))),
-        h('select', { class: 'sel', onchange: (e) => { f.from = e.target.value; f.preset = 'custom'; if (f.to < f.from) f.to = f.from; render(); } }, monthOpts(f.from)),
-        h('span', { class: 'mute' }, '→'),
-        h('select', { class: 'sel', onchange: (e) => { f.to = e.target.value; f.preset = 'custom'; if (f.to < f.from) f.from = f.to; render(); } }, monthOpts(f.to)),
-        h('span', { class: 'lbl', style: { marginLeft: '8px' } }, 'So với'),
-        h('select', { class: 'sel', onchange: (e) => { f.cmp = e.target.value; render(); } },
-          [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']].map(([v, l]) => h('option', { value: v, selected: f.cmp === v }, l))));
+        V.lbl('Kỳ'),
+        V.select([['last', 'Tháng mới nhất'], ['lastfull', 'Tháng đủ gần nhất'], ['qtd', 'Quý này'], ['ytd', 'Từ đầu năm'], ['l12', '12 tháng gần nhất'], ['lyear', 'Năm trước'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']],
+          f.preset, (v) => { f.preset = v; applyPreset(); render(); }),
+        ...V.range(
+          V.select(months, f.from, (v) => { f.from = v; f.preset = 'custom'; if (f.to < f.from) f.to = f.from; render(); }),
+          V.select(months, f.to, (v) => { f.to = v; f.preset = 'custom'; if (f.to < f.from) f.from = f.to; render(); })),
+        V.lbl('So với', { marginLeft: '8px' }),
+        V.select(V.CMP, f.cmp, (v) => { f.cmp = v; render(); }));
     }
     if (route.filters) {
-      bar.append(h('span', { class: 'lbl', style: { marginLeft: '8px' } }, 'Kênh'), ...chips());
-      const gbtn = h('button', { class: 'btn', onclick: (e) => {
-        U.multiPicker(gbtn, M.groups, f.groups || M.groups, (s) => { f.groups = s.size === M.groups.length || s.size === 0 ? null : s; render(); });
-      } }, 'Nhóm hàng: ' + (f.groups ? f.groups.size + ' chọn' : 'tất cả'));
-      bar.append(gbtn);
-      if (f.groups || f.cm !== 7) bar.append(h('button', { class: 'btn', onclick: () => { f.groups = null; f.cm = 7; render(); } }, U.ico('close'), ' Bỏ lọc'));
+      bar.append(V.lbl('Kênh', { marginLeft: '8px' }), ...chips());
+      bar.append(V.groupBtn(M.groups, f.groups, (s) => { f.groups = s; render(); }));
+      if (f.groups || f.cm !== 7) bar.append(V.clearBtn(() => { f.groups = null; f.cm = 7; render(); }));
     }
     return bar;
   }

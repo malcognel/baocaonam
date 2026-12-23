@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { h } = SD.u;
+  const V = SD.vc;
   const U = SD.u;
   const C = SD.calc;
   const D = SD.data;
@@ -80,9 +81,9 @@
       h('div', { class: 'head' },
         h('div', null, h('h3', null, `Doanh thu ${U.monthVN(p.month)}`, h('span', { class: 'pill', style: { marginLeft: '8px' } }, i.isNew ? 'tháng mới' : 'cập nhật tháng đã có')), h('div', { class: 'hint' }, p.fileName)),
         h('span', { class: 'sp' }),
-        h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; redraw(); } }, it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua')),
+        V.toggle(it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua', it.include, () => { it.include = !it.include; redraw(); })),
       h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } },
-        h('span', { class: 'lbl' }, 'Dữ liệu đến ngày'),
+        V.lbl('Dữ liệu đến ngày'),
         h('input', { class: 'inp', type: 'date', min: p.cover.from, max: p.period.to, value: it.to, onchange: (e) => { if (e.target.value) { it.to = e.target.value; redraw(); } } }),
         h('span', { class: 'mute' }, `(đọc từ ${p.toSource}) · ${full ? 'đủ tháng' : `mới ${Number(it.to.slice(8))}/${dim} ngày — tháng sẽ đánh dấu "chưa đủ"`}`)),
       h('div', { class: 'diff' },
@@ -101,9 +102,9 @@
       h('div', { class: 'head' },
         h('div', null, h('h3', null, 'Tồn kho', h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'thay toàn bộ ảnh chụp tồn')), h('div', { class: 'hint' }, it.parsed.fileName)),
         h('span', { class: 'sp' }),
-        h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; redraw(); } }, it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua')),
+        V.toggle(it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua', it.include, () => { it.include = !it.include; redraw(); })),
       h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } },
-        h('span', { class: 'lbl' }, 'Tồn tại ngày'), h('input', { class: 'inp', type: 'date', value: it.asOf, onchange: (e) => { if (e.target.value) { it.asOf = e.target.value; redraw(); } } }),
+        V.lbl('Tồn tại ngày'), h('input', { class: 'inp', type: 'date', value: it.asOf, onchange: (e) => { if (e.target.value) { it.asOf = e.target.value; redraw(); } } }),
         h('span', { class: 'mute' }, `(đọc từ ${it.parsed.asOfSource})`)),
       h('div', { class: 'diff' },
         h('div', { class: 'h' }), h('div', { class: 'h' }, 'Đang có'), h('div', { class: 'h' }, 'File mới'), h('div', { class: 'h' }, 'Thay đổi'),
@@ -186,7 +187,7 @@
           else if (it.kind === 'sales') list.append(salesCard(it, draw));
           else if (it.kind === 'inv') list.append(invCard(it, draw));
           else list.append(h('div', { class: 'card', style: { marginBottom: '12px' } },
-            h('div', { class: 'head' }, h('div', null, h('h3', null, 'CSV gộp ' + it.parsed.items.length + ' tháng'), h('div', { class: 'hint' }, it.parsed.fileName)), h('span', { class: 'sp' }), h('label', { class: 'chip ' + (it.include ? 'on' : ''), onclick: (e) => { e.preventDefault(); it.include = !it.include; draw(); } }, it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua')),
+            h('div', { class: 'head' }, h('div', null, h('h3', null, 'CSV gộp ' + it.parsed.items.length + ' tháng'), h('div', { class: 'hint' }, it.parsed.fileName)), h('span', { class: 'sp' }), V.toggle(it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua', it.include, () => { it.include = !it.include; draw(); })),
             h('div', { class: 'mute' }, 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
             h('div', { class: 'mgrid', style: { marginTop: '10px' } }, it.parsed.items.map((x, k) => h('div', { class: 'mcell' }, h('b', null, U.monthVN(x.month)), U.short(x.totals.r), it.infos[k].isNew ? ' · mới' : ''))),
             issuesEl(it.infos.flatMap((x) => x.issues))));

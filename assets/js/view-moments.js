@@ -196,20 +196,16 @@
       const dayKeys = Object.keys(j.days).sort();
       if (!selD || !j.days[selD]) selD = dayKeys[dayKeys.length - 1];
 
-      root.append(h('div', { class: 'card sfbar' },
-        h('div', { class: 'sfgrid' },
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Xem theo'),
-            h('select', { class: 'sel', onchange: (e) => { mode = e.target.value; draw(); } }, [['month', 'Tháng'], ['day', 'Ngày']].map(([v, l]) => h('option', { value: v, selected: mode === v }, l)))),
+      root.append(V.filterCard(
+        V.fields(
+          V.field('Xem theo', V.select([['month', 'Tháng'], ['day', 'Ngày']], mode, (v) => { mode = v; draw(); })),
           mode === 'day'
             ? [
-              h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Ngày'),
-                h('input', { class: 'sel', type: 'date', min: dayKeys[0], max: dayKeys[dayKeys.length - 1], value: selD, onchange: (e) => { if (e.target.value) { selD = e.target.value; draw(); } } })),
-              h('div', { class: 'sf' }, h('span', { class: 'lbl' }, 'Chuyển ngày'),
-                h('div', { class: 'dnav' },
+              V.field('Ngày', h('input', { class: 'sel', type: 'date', min: dayKeys[0], max: dayKeys[dayKeys.length - 1], value: selD, onchange: (e) => { if (e.target.value) { selD = e.target.value; draw(); } } })),
+              V.field('Chuyển ngày', h('div', { class: 'dnav' },
                   h('button', { class: 'btn', title: 'Ngày trước', onclick: () => { const p = dayKeys.filter((k) => k < selD).pop(); if (p) { selD = p; draw(); } } }, '‹ Trước'),
-                  h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, 'Sau ›')))]
-            : h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Tháng'),
-              h('select', { class: 'sel', onchange: (e) => { selM = e.target.value; draw(); } }, months.slice().reverse().map((m) => h('option', { value: m, selected: m === selM }, U.monthVN(m))))),
+                  h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, 'Sau ›')), { tag: 'div' })]
+            : V.field('Tháng', V.select(months.slice().reverse().map((m) => [m, U.monthVN(m)]), selM, (v) => { selM = v; draw(); })),
           h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, U.ico('refresh'), ' Tải lại'),
           h('button', { class: 'btn', title: 'Kéo hóa đơn hôm qua và hôm nay từ CukCuk về (khoảng 20 giây)', onclick: async (e) => {
             const b = e.currentTarget; b.disabled = true; b.lastChild.textContent = ' Đang cập nhật…';
@@ -224,7 +220,7 @@
             }
             draw();
           } }, U.ico('refresh'), ' Cập nhật ngay')),
-        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + U.dtVN(j.updatedAt) + '.' : '')))));
+        V.filterSum(h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + U.dtVN(j.updatedAt) + '.' : '')))));
 
       if (mode === 'day') { drawDay(j, dayKeys); return; }
       drawMonth(j, months);

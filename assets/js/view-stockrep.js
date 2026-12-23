@@ -62,23 +62,21 @@
       const groupsAll = [...new Set(all.map(gName))].sort((a, b) => a.localeCompare(b, 'vi'));
 
       /* ---- thanh bộ lọc ---- */
-      const sel = (label, key, opts) => h('label', { class: 'sf' }, h('span', { class: 'lbl' }, label),
-        h('select', { class: 'sel', onchange: (e) => setF({ [key]: e.target.value }) }, opts.map(([v, t]) => h('option', { value: v, selected: String(F[key]) === String(v) }, t))));
-      const gbtn = h('button', { class: 'btn', onclick: () => {
-        U.multiPicker(gbtn, groupsAll, F.groups || groupsAll, (s) => { F.groups = s.size === groupsAll.length || s.size === 0 ? null : s; clearTimeout(qTimer); qTimer = setTimeout(draw, 250); });
-      } }, F.groups ? `${F.groups.size} nhóm` : 'Tất cả nhóm');
+      const sel = (label, key, opts) => V.field(label, V.select(opts, F[key], (v) => setF({ [key]: v })));
+      const gbtn = V.groupBtn(groupsAll, F.groups, (s) => { F.groups = s; clearTimeout(qTimer); qTimer = setTimeout(draw, 250); },
+        F.groups ? `${F.groups.size} nhóm` : 'Tất cả nhóm');
       const q = h('input', { class: 'inp', id: 'sr-q', placeholder: 'Từ khóa: áo thun, mã, nhóm…', value: F.q, oninput: (e) => { F.q = e.target.value.trim(); clearTimeout(qTimer); qTimer = setTimeout(draw, 300); } });
       const mv = h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: F.minVal, style: { width: '96px' }, onchange: (e) => setF({ minVal: e.target.value.trim() }) });
-      root.append(h('div', { class: 'card sfbar' },
-        h('div', { class: 'tabs', style: { marginBottom: '10px' } }, CH_TABS.map(([cm, label]) => h('button', { class: 'tab' + (F.ch === cm ? ' on' : ''), onclick: () => setF({ ch: cm }) }, cm === 7 ? null : h('i', { style: { background: V.CH_COL[Math.log2(cm)] } }), label))),
-        h('div', { class: 'sfgrid' },
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Nhóm hàng'), gbtn),
+      root.append(V.filterCard(
+        V.chTabs(CH_TABS, F.ch, (cm) => setF({ ch: cm }), { style: { marginBottom: '10px' } }),
+        V.fields(
+          V.field('Nhóm hàng', gbtn),
           sel('Tình trạng', 'st', [['all', 'Tất cả'], ['need', 'Cần nhập (4 mức)'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần nhập'], ['part', 'Thiếu vài màu/size'], ['ok', 'Đủ hàng'], ['idle', 'Tồn dư + không bán'], ['over', 'Tồn dư'], ['slow', 'Không bán'], ['low', 'Bán ít']]),
           sel('Hạng ABC', 'abc', [['all', 'Tất cả'], ['A', 'A · bán chạy'], ['B', 'B · trung bình'], ['C', 'C · đuôi dài']]),
           sel('Đủ bán', 'cov', [['all', 'Tất cả']].concat(BUCKETS.map(([k, t]) => [k, t]))),
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Giá trị tồn ≥ (triệu đ)'), mv),
-          h('label', { class: 'sf sfq' }, h('span', { class: 'lbl' }, 'Tìm kiếm'), q)),
-        h('div', { class: 'sfsum' },
+          V.field('Giá trị tồn ≥ (triệu đ)', mv),
+          V.field('Tìm kiếm', q, { cls: 'sfq' })),
+        V.filterSum(
           h('span', null, h('b', null, U.int(L.length)), ` / ${U.int(all.length)} mã cha`, isFiltered() ? ` · ${U.short(sum(L, (p) => p.value))} / ${U.short(K.value)} giá trị tồn` : ''),
           F.ch !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán tính riêng kênh ${V.CH_NAME[Math.log2(F.ch)]}; tồn kho là tồn chung.`) : null,
           F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, F.q, L) }, U.ico('chart'), ' Xem chung ' + U.int(L.length) + ' mã') : null,

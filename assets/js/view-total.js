@@ -147,8 +147,8 @@
       if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- bộ lọc --- */
-      const periodSel = (val, onPick) => h('select', { class: 'sel', onchange: (e) => { flt.preset = 'custom'; flt.year = 'all'; onPick(e.target.value); draw(); } },
-        periods.slice().reverse().map((k) => h('option', { value: k, selected: k === val }, unit.label(k))));
+      const periodSel = (val, onPick) => V.select(periods.slice().reverse().map((k) => [k, unit.label(k)]), val,
+        (v) => { flt.preset = 'custom'; flt.year = 'all'; onPick(v); draw(); });
       /* chọn nguồn: bấm một lần là xem riêng nguồn đó; null là vạch ngăn */
       const PICKS = [{ name: 'Tất cả', keys: SOURCES.map((x) => x.k) }, null,
         { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...CHAN.map((c) => ({ name: c.name, color: c.color, keys: [c.k] })), null,
@@ -157,35 +157,26 @@
       const chips = PICKS.map((p) => {
         if (!p) return h('span', { style: { width: '1px', alignSelf: 'stretch', background: 'var(--ink3)', opacity: '.35' } });
         const on = p.keys.length === flt.src.size && p.keys.every((k) => flt.src.has(k));
-        return h('span', { class: 'chip ' + (on ? 'on' : ''), onclick: () => {
+        return V.chip(p.name, { on, dot: p.color, onClick: () => {
           flt.src = new Set(p.keys);
           if (!hasChan()) flt.groups = null; // moments không có nhóm hàng SUNDAY
           draw();
-        } }, p.color ? h('i', { style: { background: p.color } }) : null, p.name);
+        } });
       });
-      const groups = S.M.groups;
-      const gbtn = h('button', { class: 'btn', onclick: () => {
-        U.multiPicker(gbtn, groups, flt.groups || groups, (s) => { flt.groups = s.size === groups.length || s.size === 0 ? null : s; draw(); });
-      } }, 'Nhóm hàng: ' + (flt.groups ? flt.groups.size + ' chọn' : 'tất cả'));
+      const gbtn = V.groupBtn(S.M.groups, flt.groups, (s) => { flt.groups = s; draw(); });
       const dirty = flt.unit !== 'month' || flt.preset !== 'last' || flt.cmp !== 'prev' || flt.groups || flt.src.size !== SOURCES.length;
 
-      root.append(h('div', { class: 'card sfbar' },
-        h('div', { class: 'sfgrid' },
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Xem theo'),
-            h('select', { class: 'sel', onchange: (e) => { flt.unit = e.target.value; if (flt.preset === 'custom') flt.preset = 'last'; draw(); } },
-              Object.entries(UNITS).map(([v, u]) => h('option', { value: v, selected: flt.unit === v }, u.name)))),
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Kỳ'),
-            h('select', { class: 'sel', onchange: (e) => { flt.preset = e.target.value; flt.year = 'all'; draw(); } },
-              [['last', unit.name + ' mới nhất'], ['lastfull', unit.name + ' đủ gần nhất'], ['custom', 'Tùy chọn…']].map(([v, l]) => h('option', { value: v, selected: flt.preset === v }, l)))),
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Từ ' + unit.low), periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'Đến ' + unit.low), periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
-          h('label', { class: 'sf' }, h('span', { class: 'lbl' }, 'So với'),
-            h('select', { class: 'sel', onchange: (e) => { flt.cmp = e.target.value; draw(); } },
-              [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']].map(([v, l]) => h('option', { value: v, selected: flt.cmp === v }, l))))),
+      root.append(V.filterCard(
+        V.fields(
+          V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset === 'custom') flt.preset = 'last'; draw(); })),
+          V.field('Kỳ', V.select([['last', unit.name + ' mới nhất'], ['lastfull', unit.name + ' đủ gần nhất'], ['custom', 'Tùy chọn…']], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); })),
+          V.field('Từ ' + unit.low, periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
+          V.field('Đến ' + unit.low, periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
+          V.field('So với', V.select(V.CMP, flt.cmp, (v) => { flt.cmp = v; draw(); }))),
         h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } },
-          h('span', { class: 'lbl' }, 'Nguồn'), chips, hasChan() ? gbtn : null,
-          dirty ? h('button', { class: 'btn', onclick: () => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); } }, U.ico('close'), ' Bỏ lọc') : null),
-        h('div', { class: 'sfsum' }, h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
+          V.lbl('Nguồn'), chips, hasChan() ? gbtn : null,
+          dirty ? V.clearBtn(() => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); }) : null),
+        V.filterSum(h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
 
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
@@ -248,8 +239,8 @@
       const dt = U.dataTable({
         rows: shown(), cols: tcols, sort: { k: 'key', dir: 'desc' }, pageSize: 200, maxH: '560px', footer: foot,
         rowClass: (r) => (selKeys.includes(r.key) ? 'sel' : ''),
-        toolbar: flt.unit === 'year' ? null : h('select', { class: 'sel', title: 'Lọc bảng theo năm', onchange: (e) => { flt.year = e.target.value; dt.setRows(shown()); updateCharts(); } },
-          [['all', 'Tất cả các năm'], ...years.map((y) => [y, 'Năm ' + y])].map(([v, l]) => h('option', { value: v, selected: flt.year === v }, l))),
+        toolbar: flt.unit === 'year' ? null : V.select([['all', 'Tất cả các năm'], ...years.map((y) => [y, 'Năm ' + y])], flt.year,
+          (v) => { flt.year = v; dt.setRows(shown()); updateCharts(); }, { title: 'Lọc bảng theo năm' }),
       });
 
       const csv = () => {

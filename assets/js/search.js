@@ -119,7 +119,7 @@
     const coverV = vel > 0 ? stock / vel : null;
     const body = h('div');
     body.append(h('div', { class: 'pstate' },
-      h('span', { class: 'chip on' }, 'Từ khóa: ' + q + (only ? ' · ' + only.size + ' sản phẩm đã chọn' : '')),
+      V.chip('Từ khóa: ' + q + (only ? ' · ' + only.size + ' sản phẩm đã chọn' : ''), { on: true }),
       h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
     body.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
       V.kpi({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true }),

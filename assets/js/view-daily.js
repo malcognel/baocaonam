@@ -211,16 +211,15 @@
       const list = inRange.filter(STATUS[flt.st][1]);
 
       const dateInput = (key) => h('input', { type: 'date', class: 'inp', value: flt[key], onchange: (e) => { if (!e.target.value) return; flt.preset = 'custom'; flt[key] = e.target.value; if (flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = e.target.value; draw(); } });
-      const chip = (v, name) => h('span', { class: 'chip ' + (flt.ch === v ? 'on' : ''), onclick: () => { flt.ch = v; draw(); } }, v === 'all' ? null : h('i', { style: { background: color(v) } }), name);
-      rootEl.append(h('div', { class: 'card sfbar' },
-        h('div', { class: 'filters', style: { display: 'flex', marginTop: 0 } },
-          h('span', { class: 'lbl' }, 'Kỳ'),
-          h('select', { class: 'sel', onchange: (e) => { flt.preset = e.target.value; draw(); } },
-            [['day', 'Ngày mới nhất'], ['week', '7 ngày gần nhất'], ['month', 'Tháng mới nhất'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']].map(([v, l]) => h('option', { value: v, selected: flt.preset === v }, l))),
-          dateInput('from'), h('span', { class: 'mute' }, '→'), dateInput('to'),
-          h('span', { class: 'lbl', style: { marginLeft: '8px' } }, 'Trạng thái'),
-          h('select', { class: 'sel', onchange: (e) => { flt.st = e.target.value; draw(); } }, Object.entries(STATUS).map(([v, s]) => h('option', { value: v, selected: flt.st === v }, s[0])))),
-        h('div', { class: 'filters', style: { display: 'flex' } }, h('span', { class: 'lbl' }, 'Kênh'), chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
+      const chip = (v, name) => V.chip(name, { on: flt.ch === v, dot: v === 'all' ? null : color(v), onClick: () => { flt.ch = v; draw(); } });
+      rootEl.append(V.filterCard(
+        V.filterRow({ marginTop: 0 },
+          V.lbl('Kỳ'),
+          V.select([['day', 'Ngày mới nhất'], ['week', '7 ngày gần nhất'], ['month', 'Tháng mới nhất'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']], flt.preset, (v) => { flt.preset = v; draw(); }),
+          V.range(dateInput('from'), dateInput('to')),
+          V.lbl('Trạng thái', { marginLeft: '8px' }),
+          V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); })),
+        V.filterRow(null, V.lbl('Kênh'), chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
 
       const empty = () => rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
       const money = [

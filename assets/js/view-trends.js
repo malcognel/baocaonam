@@ -22,11 +22,7 @@
     const draw = () => {
       root.replaceChildren();
       const mt = METRICS[metric];
-      root.append(h('div', { class: 'tb' },
-        h('span', { class: 'lbl' }, 'Chỉ số'),
-        ...Object.keys(METRICS).map((k) => h('span', { class: 'chip ' + (metric === k ? 'on' : ''), onclick: () => { metric = k; draw(); } }, METRICS[k][0])),
-        h('span', { class: 'sp' }),
-        h('span', { class: 'mute' }, 'Áp dụng bộ lọc kênh / nhóm hàng ở trên. Ô có dấu * là tháng chưa đủ ngày.')));
+      root.append(V.metricBar(METRICS, metric, (k) => { metric = k; draw(); }, 'Áp dụng bộ lọc kênh / nhóm hàng ở trên. Ô có dấu * là tháng chưa đủ ngày.'));
 
       /* heatmap */
       let mx = 0;

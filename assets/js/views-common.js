@@ -26,6 +26,57 @@
 
   V.banner = (kind, ...kids) => h('div', { class: 'banner ' + kind }, h('div', null, ...kids));
 
+  /* ---------- bộ lọc: nhãn, chip, ô chọn, thanh lọc (cách dùng: COMPONENTS.md) ---------- */
+  V.lbl = (text, style) => h('span', { class: 'lbl', style }, text);
+
+  /** chip bấm chọn. o: on, onClick, dot (màu chấm), tag ('label' cho ô bật/tắt), title */
+  V.chip = (text, o = {}) => h(o.tag || 'span', { class: 'chip ' + (o.on ? 'on' : ''), onclick: o.onClick, title: o.title },
+    o.dot ? h('i', { style: { background: o.dot } }) : null, text);
+
+  /** ô bật/tắt dạng chip */
+  V.toggle = (text, on, flip, title) => V.chip(text, { tag: 'label', on, title, onClick: (e) => { e.preventDefault(); flip(); } });
+
+  /** ô chọn. options: [[giá trị, nhãn]] */
+  V.select = (options, value, onPick, attrs) => h('select', Object.assign({ class: 'sel' }, attrs, { onchange: (e) => onPick(e.target.value) }),
+    options.map(([v, l]) => h('option', { value: v, selected: String(v) === String(value) }, l)));
+
+  /* các kiểu so sánh kỳ, dùng chung mọi thanh lọc */
+  V.CMP = [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']];
+
+  /** ô "từ → đến" */
+  V.range = (from, to) => [from, h('span', { class: 'mute' }, '→'), to];
+
+  /** thẻ bộ lọc, lưới ô lọc trong thẻ, dòng tóm tắt cuối thẻ, ô lọc có nhãn */
+  V.filterCard = (...kids) => h('div', { class: 'card sfbar' }, ...kids);
+  V.fields = (...kids) => h('div', { class: 'sfgrid' }, ...kids);
+  V.filterSum = (...kids) => h('div', { class: 'sfsum' }, ...kids);
+  V.field = (label, control, o = {}) => h(o.tag || 'label', { class: 'sf' + (o.cls ? ' ' + o.cls : '') }, V.lbl(label), control);
+
+  /** dòng lọc nằm trong nội dung trang (đặt display tại chỗ vì .filters bị ẩn trên điện thoại) */
+  V.filterRow = (style, ...kids) => h('div', { class: 'filters', style: Object.assign({ display: 'flex' }, style) }, ...kids);
+
+  /** thanh chọn chỉ số của các trang xu hướng. metrics: { khóa: [nhãn, …] } */
+  V.metricBar = (metrics, current, onPick, note) => h('div', { class: 'tb' },
+    V.lbl('Chỉ số'),
+    Object.keys(metrics).map((k) => V.chip(metrics[k][0], { on: current === k, onClick: () => onPick(k) })),
+    h('span', { class: 'sp' }),
+    h('span', { class: 'mute' }, note));
+
+  /** tab kênh bán. tabs: [[cm, nhãn]]; o: count(cm) hiện số, style */
+  V.chTabs = (tabs, current, onPick, o = {}) => h('div', { class: 'tabs', style: o.style }, tabs.map(([cm, label]) =>
+    h('button', { class: 'tab' + (current === cm ? ' on' : ''), onclick: () => onPick(cm) },
+      cm === 7 ? null : h('i', { style: { background: V.CH_COL[Math.log2(cm)] } }), label, o.count ? h('span', { class: 'cnt' }, U.int(o.count(cm))) : null)));
+
+  /** nút chọn nhiều nhóm; chọn hết hoặc bỏ hết thì trả null (= tất cả) */
+  V.groupBtn = (all, selected, onPick, text) => {
+    const btn = h('button', { class: 'btn', onclick: () => {
+      U.multiPicker(btn, all, selected || all, (s) => onPick(s.size === all.length || s.size === 0 ? null : s));
+    } }, text || 'Nhóm hàng: ' + (selected ? selected.size + ' chọn' : 'tất cả'));
+    return btn;
+  };
+
+  V.clearBtn = (onClick) => h('button', { class: 'btn', onclick: onClick }, U.ico('close'), ' Bỏ lọc');
+
   /** Cảnh báo kỳ chưa đủ dữ liệu */
   V.periodNotes = (S) => {
     const M = S.M, f = S.flt, out = [];
@@ -120,8 +171,8 @@
     const kSell = rp ? rp.kids.filter((k) => k.sold > 0).length : 0;
     body.append(h('div', { class: 'pstate' },
       rp ? h('span', { class: 'tg ' + C.STATUS[rp.status].cls }, C.STATUS[rp.status].label) : h('span', { class: 'tg st-low' }, 'Chưa có dữ liệu tồn'),
-      gInfo ? h('span', { class: 'chip on' }, 'Nhóm: ' + gInfo) : null,
-      rp && rp._class ? h('span', { class: 'chip on' }, 'Hạng ' + rp._class) : null,
+      gInfo ? V.chip('Nhóm: ' + gInfo, { on: true }) : null,
+      rp && rp._class ? V.chip('Hạng ' + rp._class, { on: true }) : null,
       rp ? h('span', { class: 'mute' }, `${U.int(rp.kids.length)} biến thể · ${U.int(kStock)} còn tồn · ${U.int(kSell)} đang bán${rp.v > 0 ? ' · bán ~' + (rp.v * 7 >= 10 ? U.int(rp.v * 7) : (Math.round(rp.v * 70) / 10).toString().replace('.', ',')) + ' cái/tuần' : ''}${rp.transit ? ' · đang chuyển ' + U.int(rp.transit) : ''}${rp.lastSale ? ' · bán gần nhất ' + U.monthVN(rp.lastSale) : ''}`) : null));
     body.append(
       h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
