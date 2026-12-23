@@ -134,7 +134,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.accounts` (`accounts/api.js`) | Đăng nhập bằng ID, danh sách và lưu tài khoản (có test) | `login`, `loginCode`, `list`, `save` | màn đăng nhập, trang Tài khoản |
 | `SD.session` (`accounts/session.js`) | Vào, ra, đổi người thì xóa bản lưu trên máy (có test) | `signIn`, `signOut`, `apply` | màn đăng nhập, menu, `app.js` |
 | `SD.views.gate` (`accounts/gate.js`) | Màn đăng nhập: ID và mật khẩu, hoặc mã Authenticator | `gate(S)` | khi chưa đăng nhập |
-| `SD.views.accounts`, `SD.accounts.form` (`accounts/page.js`, `form.js`) | Thêm, sửa, khóa tài khoản (không xóa) | route `accounts`, `form({ account, onSave })` | Quản lý |
+| `SD.views.accounts`, `SD.accounts.form` (`accounts/page.js`, `form.js`) | Thêm, sửa, khóa tài khoản (không xóa) | route `accounts`, `form({ account, onSave })`; một tài khoản chọn nhiều vai (`V.toggle`, `SD.perms.toggleRole`), quyền gộp lại | Quản lý |
 | `SD.sidebar`, `SD.sidebarPlain` (`shell/sidebar.js`) | Menu trái theo quyền, tên người đăng nhập, Đăng xuất | `sidebar(S)` | mọi trang |
 | `SD.ROUTES`, `SD.icon` (`shell/routes.js`), `SD.checkVersion` (`shell/version.js`) | Danh sách trang, icon menu, báo có bản mới | | `app.js`, menu |
 

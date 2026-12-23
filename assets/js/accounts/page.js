@@ -55,7 +55,7 @@
       cols: [
         { k: 'id', label: 'ID', filter: 'text', get: (a) => a.id, fmt: (v) => h('span', { class: 'link' }, v) },
         { k: 'name', label: 'Tên', filter: 'text', get: (a) => a.name },
-        { k: 'role', label: 'Vai', filter: ['manager', 'sales', 'marketing'].map((r) => [r, SD.perms.ROLE_NAMES[r]]), get: (a) => a.role, fmt: (v) => SD.perms.ROLE_NAMES[v] },
+        { k: 'role', label: 'Vai', filter: 'text', get: (a) => SD.perms.roleName(a.role) },
         { k: 'active', label: 'Trạng thái', get: (a) => (a.active ? 'Đang dùng' : 'Đã khóa') },
         { k: 'createdAt', label: 'Ngày tạo', get: (a) => a.createdAt, fmt: (v) => U.dtVN(v) },
       ],

@@ -8,7 +8,7 @@
   const brand = () => h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành')));
   const who = (S) => {
     const user = S.settings.cloudUser;
-    const role = SD.perms.ROLE_NAMES[S.role];
+    const role = SD.perms.roleName(S.role);
     return user ? `${user.name} · ${role}` : S.role === 'view' ? role : null;
   };
 

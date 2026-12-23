@@ -121,3 +121,17 @@ test('đọc thẻ đăng nhập', () => {
   assert.deepEqual(R.readToken('U~lan.01~2~99~sig'), { id: 'lan.01', ver: 2, exp: 99, body: 'lan.01~2~99', sig: 'sig' });
   for (const bad of ['', 'T.abc', 'U~lan~2~99', 'U~a b~1~1~s']) assert.equal(R.readToken(bad), null);
 });
+
+test('nhiều vai: quyền gộp lại, lưu theo thứ tự chuẩn, có Quản lý thì chỉ còn Quản lý', () => {
+  const both = perms('sales,marketing'), sales = perms('sales');
+  for (const k of ['pages', 'data', 'manageData', 'accounts', 'orders', 'products']) assert.deepEqual(both[k], sales[k], k);
+  assert.equal(perms('marketing,manager').accounts, true);
+  assert.equal(perms('sales,view'), null);
+  assert.equal(perms(''), null);
+  const input = { create: true, id: 'lan', name: 'Lan', proof: PROOF };
+  const role = (value) => R.planAccount(null, Object.assign({ role: value }, input), null, 'now');
+  assert.equal(role('marketing,sales,sales').record.role, 'sales,marketing');
+  assert.equal(role('sales,manager').record.role, 'manager');
+  assert.match(role('sales,view').error, /Vai/);
+  assert.match(role('').error, /Vai/);
+});

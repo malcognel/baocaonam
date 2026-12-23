@@ -110,3 +110,14 @@ test('meta của máy chủ đổi quyền thì báo vẽ lại, y như cũ thì
   assert.equal(session.apply(S, meta), false);
   assert.equal(session.apply(S, {}), false);
 });
+
+test('bật tắt vai: chọn được nhiều, Quản lý đứng một mình', () => {
+  assert.equal(perms.toggleRole('sales', 'marketing'), 'sales,marketing');
+  assert.equal(perms.toggleRole('marketing', 'sales'), 'sales,marketing');
+  assert.equal(perms.toggleRole('sales,marketing', 'sales'), 'marketing');
+  assert.equal(perms.toggleRole('sales,marketing', 'manager'), 'manager');
+  assert.equal(perms.toggleRole('manager', 'sales'), 'sales');
+  assert.equal(perms.toggleRole('sales', 'sales'), '');
+  assert.equal(perms.roleName('sales,marketing'), 'Sales, Marketing');
+  assert.equal(perms.of('sales,marketing').accounts, false);
+});

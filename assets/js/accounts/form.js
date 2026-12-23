@@ -23,11 +23,20 @@
 
     const text = (value, attrs, set) => h('input', Object.assign({ class: 'inp', type: 'text', value, autocomplete: 'off', oninput: (e) => { set(e.target.value); touch(); } }, attrs));
     const secret = (label, set) => text('', { type: 'password', autocomplete: 'new-password', 'aria-label': label }, set);
-    const hint = h('div', { class: 'mute' }, HINT[a.role]);
+    const hint = h('div', { class: 'mute' });
+    const picks = h('div', { class: 'sfrow', style: { marginTop: '0' } });
+    /* chọn được nhiều vai, quyền là gộp lại; gợi ý theo vai rộng nhất đang chọn */
+    function drawRoles() {
+      const on = SD.perms.rolesOf(a.role);
+      const top = SD.perms.PICKS.find((r) => on.includes(r));
+      hint.textContent = !top ? 'Chọn ít nhất một vai.' : HINT[top] + (on.length > 1 ? ' Marketing không thêm quyền nào ngoài Sales.' : '');
+      picks.replaceChildren(...['sales', 'marketing', 'manager'].map((r) => V.toggle(SD.perms.ROLE_NAMES[r], on.includes(r), () => { a.role = SD.perms.toggleRole(a.role, r); drawRoles(); touch(); })));
+    }
+    drawRoles();
     const state = (value, label) => h('label', null, h('input', { type: 'radio', name: 'acc-state', checked: a.active === value, onchange: () => { a.active = value; touch(); } }), label);
 
     const question = (id) => {
-      if (isNew) return `Tạo tài khoản ${id} (${SD.perms.ROLE_NAMES[a.role]})? Tài khoản không xóa được, chỉ khóa được.`;
+      if (isNew) return `Tạo tài khoản ${id} (${SD.perms.roleName(a.role)})? Tài khoản không xóa được, chỉ khóa được.`;
       return [`Lưu tài khoản ${id}?`,
         account.active && !a.active ? 'Tài khoản bị khóa, máy đang đăng nhập sẽ bị đăng xuất.' : '',
         pass ? 'Mật khẩu cũ mất và không lấy lại được.' : ''].filter(Boolean).join(' ');
@@ -37,6 +46,7 @@
       const name = a.name.trim();
       if (!/^[a-z0-9._-]{3,20}$/.test(id)) return U.toast('ID gồm 3–20 ký tự: chữ không dấu, số, dấu . _ -');
       if (!name) return U.toast('Chưa nhập tên.');
+      if (!a.role) return U.toast('Chọn ít nhất một vai.');
       if (isNew && !pass) return U.toast('Chưa đặt mật khẩu.');
       if (pass && pass.length < 8) return U.toast('Mật khẩu cần ít nhất 8 ký tự.');
       if (pass !== again) return U.toast('Hai lần nhập mật khẩu không khớp.');
@@ -48,7 +58,7 @@
     modal.open(h('div', null,
       U.formRow('ID đăng nhập', text(a.id, { disabled: !isNew, autocapitalize: 'none' }, (v) => { a.id = v; }), isNew),
       U.formRow('Tên nhân viên', text(a.name, {}, (v) => { a.name = v; }), true),
-      U.formRow('Vai', V.select(['sales', 'marketing', 'manager'].map((r) => [r, SD.perms.ROLE_NAMES[r]]), a.role, (v) => { a.role = v; hint.textContent = HINT[v]; touch(); })),
+      h('div', { class: 'frow' }, h('span', null, 'Vai', h('b', { class: 'req' }, ' *')), picks), // không dùng U.formRow: chip không được lồng trong label
       U.formRow('', hint),
       isNew ? null : h('div', { class: 'fchecks' }, h('b', null, 'Trạng thái'), state(true, 'Đang dùng'), state(false, 'Đã khóa')),
       U.formRow(isNew ? 'Mật khẩu' : 'Mật khẩu mới (bỏ trống = giữ nguyên)', secret('Mật khẩu', (v) => { pass = v; }), isNew),

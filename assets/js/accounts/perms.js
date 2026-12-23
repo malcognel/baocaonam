@@ -37,6 +37,18 @@
   const home = (p) => (p.data ? 'total' : 'daily');
   const ROLE_NAMES = { manager: 'Quản lý', write: 'Quản lý', sales: 'Sales', marketing: 'Marketing', view: 'Chỉ xem' };
 
-  SD.perms = { of, canSee, menu, home, ROLE_NAMES };
+  /* một tài khoản có thể mang nhiều vai, lưu dạng "sales,marketing" */
+  const PICKS = ['manager', 'sales', 'marketing']; // thứ tự chuẩn, cũng là vai rộng quyền trước
+  const rolesOf = (role) => String(role || '').split(',').filter(Boolean);
+  const roleName = (role) => rolesOf(role).map((r) => ROLE_NAMES[r]).filter(Boolean).join(', ');
+  /* bật/tắt một vai. Quản lý đã gồm mọi quyền nên không đi cùng vai khác */
+  function toggleRole(role, picked) {
+    const has = rolesOf(role);
+    if (has.includes(picked)) return has.filter((r) => r !== picked).join(',');
+    if (picked === 'manager') return picked;
+    return PICKS.filter((r) => r !== 'manager' && (r === picked || has.includes(r))).join(',');
+  }
+
+  SD.perms = { of, canSee, menu, home, ROLE_NAMES, PICKS, rolesOf, roleName, toggleRole };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.perms;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -9,14 +9,43 @@ var STAFF_PAGES = ['daily', 'd-products', 'd-orders'];
 var PII = ['cust', 'tel', 'addr', 'note']; // người nhận, điện thoại, địa chỉ; ghi chú hay chép lại cả ba
 var MASK = '•••';
 
-/** role: 'manager' | 'sales' | 'marketing' | 'view' (link chỉ xem). Vai lạ trả null */
+/** vai ghép "sales,marketing" → ['sales', 'marketing'] theo thứ tự chuẩn, có Quản lý thì chỉ còn Quản lý. Có vai lạ hoặc trống: null */
+function rolesOf_(role) {
+  var known = Object.keys(ROLE_NAMES);
+  var list = String(role || '').split(',');
+  if (!list.every(function (r) { return known.indexOf(r) >= 0; })) return null;
+  if (list.indexOf('manager') >= 0) return ['manager'];
+  return known.filter(function (r) { return list.indexOf(r) >= 0; });
+}
+
+/** gộp quyền hai vai: vai nào cho thì được. pages null = mọi trang */
+function union_(a, b) {
+  if (a === null || b === null) return null;
+  if (typeof a === 'boolean') return a || b;
+  if (Array.isArray(a)) return a.concat(b.filter(function (x) { return a.indexOf(x) < 0; }));
+  var out = {};
+  Object.keys(a).forEach(function (k) { out[k] = union_(a[k], b[k]); });
+  return out;
+}
+
+/** role: vai, hoặc nhiều vai cách nhau dấu phẩy, hoặc 'view' (link chỉ xem). Vai lạ trả null */
 function permsOf_(role) {
+  var roles = role === 'view' ? ['view'] : rolesOf_(role);
+  if (!roles) return null;
+  var out = roles.map(oneRole_).reduce(function (a, b) {
+    return {
+      pages: union_(a.pages, b.pages), data: union_(a.data, b.data), manageData: union_(a.manageData, b.manageData),
+      accounts: union_(a.accounts, b.accounts), orders: union_(a.orders, b.orders), products: union_(a.products, b.products),
+    };
+  });
+  return Object.assign({ role: role }, out);
+}
+
+function oneRole_(role) {
   var boss = role === 'manager';
   var view = role === 'view';
   var sales = role === 'sales';
-  if (!boss && !view && !sales && role !== 'marketing') return null;
   return {
-    role: role,
     pages: boss || view ? null : STAFF_PAGES.concat(sales ? ['d-import'] : []), // null = mọi trang
     data: boss || view, // SUNDAY, moments, Tổng quan chung
     manageData: boss, // trang Dữ liệu & Import, ghi đè cả tệp
@@ -100,15 +129,17 @@ function planAccount_(old, input, meId, now) {
   if (!input.create && !old) return { error: 'Không có tài khoản này' };
   var name = String(input.name || '').trim().slice(0, 60);
   if (!name) return { error: 'Chưa nhập tên' };
-  if (!ROLE_NAMES.hasOwnProperty(input.role)) return { error: 'Vai không hợp lệ' };
+  var roles = rolesOf_(input.role);
+  if (!roles) return { error: 'Vai không hợp lệ' };
+  var role = roles.join(',');
   var proof = input.proof || null;
   if (proof && !/^[A-Za-z0-9_-]{43}$/.test(proof)) return { error: 'Mật khẩu gửi lên không hợp lệ' };
   if (!old && !proof) return { error: 'Chưa đặt mật khẩu' };
   var active = input.active !== false;
-  if (id === meId && (!active || input.role !== 'manager')) return { error: 'Không tự khóa hoặc hạ quyền tài khoản đang dùng' };
-  var changed = !!old && (!!proof || old.role !== input.role || old.active !== active);
+  if (id === meId && (!active || role !== 'manager')) return { error: 'Không tự khóa hoặc hạ quyền tài khoản đang dùng' };
+  var changed = !!old && (!!proof || old.role !== role || old.active !== active);
   return {
-    record: { id: id, name: name, role: input.role, active: active, ver: old ? old.ver + (changed ? 1 : 0) : 1, createdAt: old ? old.createdAt : now },
+    record: { id: id, name: name, role: role, active: active, ver: old ? old.ver + (changed ? 1 : 0) : 1, createdAt: old ? old.createdAt : now },
     proof: proof,
   };
 }
