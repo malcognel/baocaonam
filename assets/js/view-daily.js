@@ -97,7 +97,36 @@
     };
   }
 
-  SD.daily = { parse, flatten, replaceMonths, stamp, isCancel, isDraft };
+  /* tính trước kết quả khi ghi lần lượt các file, không đụng vào orders gốc.
+     items: [{ res, include }]; file bỏ qua vẫn được tính số để xem nhưng không cộng vào next. */
+  function plan(orders, items) {
+    let next = Object.assign({}, orders);
+    const done = new Set();
+    const out = items.map((item) => {
+      const incoming = item.res.orders;
+      const scope = (o) => o.src + ':' + o.t.slice(0, 7);
+      const scopes = [...new Set(Object.values(incoming).filter((o) => o.t).map(scope))];
+      const stat = (all) => {
+        const pick = Object.fromEntries(Object.entries(all).filter(([, o]) => o.t && scopes.includes(scope(o))));
+        const list = flatten(pick);
+        return {
+          n: Object.keys(pick).length, lines: list.length,
+          rev: list.reduce((a, l) => a + (isCancel(l.st) ? 0 : l.net), 0),
+          last: Object.values(pick).reduce((a, o) => (o.t.slice(0, 10) > a ? o.t.slice(0, 10) : a), ''),
+        };
+      };
+      const r = replaceMonths(next, incoming, done);
+      const why = [];
+      if (r.removed.length > r.old * 0.2) why.push(`sẽ bỏ ${r.removed.length}/${r.old} đơn đang có`);
+      if (r.lastNew < r.lastOld) why.push(`có đơn mới nhất là ngày ${r.lastNew.slice(8, 10)}/${r.lastNew.slice(5, 7)}/${r.lastNew.slice(2, 4)}, cũ hơn dữ liệu đang có`);
+      const info = { item, scopes, before: stat(next), after: stat(r.orders), added: Object.keys(incoming).filter((k) => !next[k]).length, removed: r.removed, why };
+      if (item.include) { next = r.orders; r.scopes.forEach((x) => done.add(x)); }
+      return info;
+    });
+    return { next, items: out };
+  }
+
+  SD.daily = { parse, flatten, replaceMonths, plan, stamp, isCancel, isDraft };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.daily;
   if (!root.document) return;
 
@@ -112,7 +141,11 @@
   const gap = { marginTop: '14px' };
   const flt = { preset: 'last', from: null, to: null, ch: 'all', st: 'live' };
   const STATUS = { live: ['Trừ đơn hủy', (l) => !isCancel(l.st)], sure: ['Trừ đơn hủy và đơn tạm', (l) => !isCancel(l.st) && !isDraft(l.st)], done: ['Chỉ đơn hoàn thành', (l) => /hoàn thành/i.test(l.st)], draft: ['Chỉ đơn tạm', (l) => isDraft(l.st)], all: ['Tất cả', () => true] };
-  let store = null, note = null;
+  let store = null;
+  /* đơn đã nhập: một bản trong bộ nhớ, dùng chung cho trang báo cáo và trang nhập */
+  SD.daily.cached = () => store;
+  SD.daily.load = () => (store ? Promise.resolve(store) : D.loadOrders().then((x) => (store = x)));
+  SD.daily.save = async (next) => { await D.saveOrders(next); store = next; };
 
   const sum = (list, k) => list.reduce((a, x) => a + x[k], 0);
   const orderCount = (list) => new Set(list.map((l) => l.key)).size;
@@ -144,59 +177,13 @@
     ],
   }).el);
 
-  async function importFiles(files, redraw) {
-    const messages = [];
-    const next = { orders: Object.assign({}, store.orders), files: store.files.slice(), updatedAt: new Date().toISOString() };
-    const done = new Set();
-    for (const file of files) {
-      try {
-        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-        const res = parse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false }));
-        const n = Object.keys(res.orders).length;
-        const added = Object.keys(res.orders).filter((k) => !next.orders[k]).length;
-        const r = replaceMonths(next.orders, res.orders, done);
-        /* chặn nhầm file: mất nhiều đơn hoặc file cũ hơn dữ liệu đang có */
-        const why = [];
-        if (r.removed.length > r.old * 0.2) why.push(`sẽ bỏ ${r.removed.length}/${r.old} đơn đang có`);
-        if (r.lastNew < r.lastOld) why.push(`đơn mới nhất trong file là ${U.dateVN(r.lastNew)}, cũ hơn dữ liệu đang có (${U.dateVN(r.lastOld)})`);
-        if (why.length && !confirm(`${file.name}: ${why.join('; ')}. File này có đúng là bản xuất đủ cả tháng mới nhất không? Bấm OK để thay dữ liệu.`)) {
-          messages.push(['warn', `${file.name}: đã bỏ qua, dữ liệu giữ nguyên.`]);
-          continue;
-        }
-        next.orders = r.orders;
-        r.scopes.forEach((x) => done.add(x));
-        next.files.push({ name: file.name, src: res.src, orders: n, lines: res.nLines, at: next.updatedAt });
-        const gone = r.removed.length ? ` Bỏ ${r.removed.length} đơn không còn trong file: ${r.removed.slice(0, 10).join(', ')}${r.removed.length > 10 ? '…' : ''}.` : '';
-        messages.push(['info', `${res.src}: đọc ${n} đơn, ${res.nLines} dòng hàng (${added} đơn mới, ${n - added} đơn đã có).${gone}`]);
-      } catch (e) { console.warn(e); messages.push(['warn', `${file.name}: ${e.message}`]); }
-    }
-    try { await D.saveOrders(next); store = next; } catch (e) { messages.push(['warn', 'Không lưu được trên máy này: ' + e.message]); }
-    note = messages;
-    redraw();
-  }
-
   SD.views = SD.views || {};
-  /* kind: overview | products | orders | import */
+  /* kind: overview | products | orders */
   const page = (kind) => () => {
     const rootEl = h('div');
     const draw = () => {
       U.destroyCharts();
       rootEl.replaceChildren();
-      if (kind === 'import') {
-        const input = h('input', { type: 'file', accept: '.xlsx,.xls,.csv', multiple: true, style: { display: 'none' }, onchange: (e) => importFiles([...e.target.files], draw) });
-        const drop = h('div', { class: 'drop', onclick: () => input.click(),
-          ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
-          ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); importFiles([...e.dataTransfer.files], draw); } },
-          h('b', null, 'Chọn hoặc kéo thả file Excel đơn hàng'), h('div', { class: 'mute' }, 'KiotViet (chi tiết đặt hàng) và mshopkeeper (hàng hóa theo đơn hàng). Chọn được nhiều file một lần.'));
-        const clear = Object.keys(store.orders).length ? h('button', { class: 'btn', onclick: async () => {
-          if (!confirm('Xóa toàn bộ đơn hàng đã nhập trên máy này? Muốn có lại phải nhập lại file.')) return;
-          store = { orders: {}, files: [], updatedAt: null }; note = null; await D.saveOrders(store); draw();
-        } }, U.ico('close'), ' Xóa dữ liệu đã nhập') : null;
-        rootEl.append(V.card('Nhập đơn hàng', 'Mỗi lần nhập file xuất đủ cả tháng: đơn cùng nguồn trong tháng đó được thay bằng file mới. Dữ liệu lưu trên máy này, chưa đồng bộ cho máy khác. Không lưu tên, số điện thoại, địa chỉ khách.', h('div', null, drop, input), clear));
-        (note || []).forEach(([kind, text]) => rootEl.append(h('div', { style: gap }, V.banner(kind, text))));
-        return;
-      }
-
       const all = flatten(store.orders);
       if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', h('a', { href: '#d-import' }, 'Nhập đơn hàng')))); return; }
       const days = [...new Set(all.map((l) => l.d))].sort();
@@ -285,12 +272,11 @@
     if (store) draw();
     else {
       rootEl.append(V.banner('info', 'Đang mở dữ liệu đã nhập…'));
-      D.loadOrders().then((s) => { store = s; if (rootEl.isConnected) draw(); });
+      SD.daily.load().then(() => { if (rootEl.isConnected) draw(); });
     }
     return rootEl;
   };
   SD.views.daily = page('overview');
   SD.views['d-products'] = page('products');
   SD.views['d-orders'] = page('orders');
-  SD.views['d-import'] = page('import');
 })(typeof window !== 'undefined' ? window : globalThis);

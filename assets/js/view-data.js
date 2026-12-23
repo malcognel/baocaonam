@@ -70,49 +70,40 @@
   }
 
   /* ---------- thành phần giao diện ---------- */
-  const issuesEl = (list) => (list && list.length ? h('ul', { class: 'iss' }, list.map((i) => h('li', { class: i.level }, i.text))) : null);
   const delta = (n, fmt) => h('span', { class: n > 0 ? 'up-t' : n < 0 ? 'down-t' : 'mute' }, (n > 0 ? '+' : '') + (fmt || U.vnd)(n));
 
   function salesCard(it, redraw) {
     const i = it.info, p = it.parsed;
     const dim = p.daysInMonth;
     const full = it.to >= D.monthEnd(p.month);
-    return h('div', { class: 'card', style: { marginBottom: '12px' } },
-      h('div', { class: 'head' },
-        h('div', null, h('h3', null, `Doanh thu ${U.monthVN(p.month)}`, h('span', { class: 'pill', style: { marginLeft: '8px' } }, i.isNew ? 'tháng mới' : 'cập nhật tháng đã có')), h('div', { class: 'hint' }, p.fileName)),
-        h('span', { class: 'sp' }),
-        V.toggle(it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua', it.include, () => { it.include = !it.include; redraw(); })),
+    return V.fileCard({ title: `Doanh thu ${U.monthVN(p.month)}`, pill: i.isNew ? 'tháng mới' : 'cập nhật tháng đã có', file: p.fileName, include: it.include, onToggle: () => { it.include = !it.include; redraw(); } },
       h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } },
         V.lbl('Dữ liệu đến ngày'),
         V.dateInput(it.to, (v) => { it.to = v; redraw(); }, { min: p.cover.from, max: p.period.to }),
         h('span', { class: 'mute' }, `(đọc từ ${p.toSource}) · ${full ? 'đủ tháng' : `mới ${Number(it.to.slice(8))}/${dim} ngày — tháng sẽ đánh dấu "chưa đủ"`}`)),
-      h('div', { class: 'diff' },
-        h('div', { class: 'h' }), h('div', { class: 'h' }, 'Đang có'), h('div', { class: 'h' }, 'File mới'), h('div', { class: 'h' }, 'Thay đổi'),
-        h('div', null, 'Dữ liệu đến'), h('div', null, i.oldCover ? U.dateVN(i.oldCover.to) : '—'), h('div', { class: 'r' }, U.dateVN(it.to)), h('div', null, ''),
-        h('div', null, 'Doanh thu'), h('div', null, i.isNew ? '—' : U.vnd(i.oldRev)), h('div', { class: 'r' }, U.vnd(i.newRev)), h('div', null, i.isNew ? '' : delta(i.dRev)),
-        h('div', null, 'Số lượng'), h('div', null, i.isNew ? '—' : U.int(i.oldQty)), h('div', { class: 'r' }, U.int(i.newQty)), h('div', null, i.isNew ? '' : delta(i.dQty, U.int)),
-        h('div', null, 'Số dòng hàng'), h('div', null, i.isNew ? '—' : U.int(i.oldRows)), h('div', { class: 'r' }, U.int(i.newRows)), h('div', null, i.isNew ? '' : delta(i.newRows - i.oldRows, U.int))),
+      V.diffTable('File mới', [
+        ['Dữ liệu đến', i.oldCover ? U.dateVN(i.oldCover.to) : '—', U.dateVN(it.to), ''],
+        ['Doanh thu', i.isNew ? '—' : U.vnd(i.oldRev), U.vnd(i.newRev), i.isNew ? '' : delta(i.dRev)],
+        ['Số lượng', i.isNew ? '—' : U.int(i.oldQty), U.int(i.newQty), i.isNew ? '' : delta(i.dQty, U.int)],
+        ['Số dòng hàng', i.isNew ? '—' : U.int(i.oldRows), U.int(i.newRows), i.isNew ? '' : delta(i.newRows - i.oldRows, U.int)],
+      ]),
       h('div', { class: 'mute' }, `${U.int(i.newSkus)} mã hàng mới chưa từng xuất hiện` + (i.missingCount ? ` · ${U.int(i.missingCount)} dòng có trong bản cũ nhưng không còn trong file mới (${U.vnd(i.missingRev)} đ)` : '')),
-      issuesEl(i.issues));
+      V.issues(i.issues));
   }
 
   function invCard(it, redraw) {
     const i = it.info;
-    return h('div', { class: 'card', style: { marginBottom: '12px' } },
-      h('div', { class: 'head' },
-        h('div', null, h('h3', null, 'Tồn kho', h('span', { class: 'pill', style: { marginLeft: '8px' } }, 'thay toàn bộ ảnh chụp tồn')), h('div', { class: 'hint' }, it.parsed.fileName)),
-        h('span', { class: 'sp' }),
-        V.toggle(it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua', it.include, () => { it.include = !it.include; redraw(); })),
+    return V.fileCard({ title: 'Tồn kho', pill: 'thay toàn bộ ảnh chụp tồn', file: it.parsed.fileName, include: it.include, onToggle: () => { it.include = !it.include; redraw(); } },
       h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '8px' } },
         V.lbl('Tồn tại ngày'), V.dateInput(it.asOf, (v) => { it.asOf = v; redraw(); }),
         h('span', { class: 'mute' }, `(đọc từ ${it.parsed.asOfSource})`)),
-      h('div', { class: 'diff' },
-        h('div', { class: 'h' }), h('div', { class: 'h' }, 'Đang có'), h('div', { class: 'h' }, 'File mới'), h('div', { class: 'h' }, 'Thay đổi'),
-        h('div', null, 'Tồn đến ngày'), h('div', null, i.old ? U.dateVN(i.old.asOf) : '—'), h('div', { class: 'r' }, U.dateVN(it.asOf)), h('div'),
-        h('div', null, 'Tổng tồn (cái)'), h('div', null, i.old ? U.int(i.old.tot.q) : '—'), h('div', { class: 'r' }, U.int(i.tot.q)), h('div', null, i.old ? delta(i.tot.q - i.old.tot.q, U.int) : ''),
-        h('div', null, 'Giá trị tồn'), h('div', null, i.old ? U.vnd(i.old.tot.v) : '—'), h('div', { class: 'r' }, U.vnd(i.tot.v)), h('div', null, i.old ? delta(i.tot.v - i.old.tot.v) : ''),
-        h('div', null, 'Số dòng'), h('div'), h('div', { class: 'r' }, U.int(i.rows)), h('div')),
-      issuesEl(i.issues));
+      V.diffTable('File mới', [
+        ['Tồn đến ngày', i.old ? U.dateVN(i.old.asOf) : '—', U.dateVN(it.asOf), null],
+        ['Tổng tồn (cái)', i.old ? U.int(i.old.tot.q) : '—', U.int(i.tot.q), i.old ? delta(i.tot.q - i.old.tot.q, U.int) : ''],
+        ['Giá trị tồn', i.old ? U.vnd(i.old.tot.v) : '—', U.vnd(i.tot.v), i.old ? delta(i.tot.v - i.old.tot.v) : ''],
+        ['Số dòng', null, U.int(i.rows), null],
+      ]),
+      V.issues(i.issues));
   }
 
   /* ---------- áp dụng ---------- */
@@ -151,33 +142,25 @@
     const draw = () => {
       root.replaceChildren();
       if (empty) root.append(h('div', { class: 'banner info' }, 'Chưa có dữ liệu. Kéo các file "Doanh thu theo mặt hàng" và "Tổng hợp nhập xuất tồn kho" vào ô bên dưới để bắt đầu.'));
-      if (lastResult) root.append(h('div', { class: 'banner ok' }, h('div', null, h('b', null, 'Đã cập nhật: '), lastResult.map((x) => h('div', null, '• ' + x)))));
+      if (lastResult) root.append(V.doneBanner(lastResult));
 
       /* hướng dẫn nhanh */
       root.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
-        h('div', { class: 'card' }, h('h3', null, 'Cập nhật hằng ngày — cách web xử lý'),
-          h('div', { class: 'ins', style: { marginTop: '10px' } },
-            ...[
-              ['1', 'Xuất file Doanh thu theo mặt hàng của tháng hiện tại, từ ngày 01 đến hôm qua (ví dụ 01/12 → 15/12).'],
-              ['2', 'Kéo file vào ô bên dưới. Web đọc tháng và ngày dữ liệu, rồi so với bản đang có (ví dụ 01/12 → 14/12).'],
-              ['3', 'Bấm "Ghi vào hệ thống": web thay cả tháng đó bằng file mới (vì file luôn tính từ ngày 01 nên bản mới là bản đầy đủ nhất). Các tháng khác giữ nguyên.'],
-              ['4', 'Tồn kho cũng vậy: mỗi file mới thay ảnh chụp tồn cũ, lịch sử tổng tồn được giữ để vẽ biểu đồ.'],
-            ].map(([n, t]) => h('div', { class: 'it info' }, h('div', { class: 'ic' }, n), h('div', null, t))))),
-        h('div', { class: 'card' }, h('h3', null, 'Tình trạng dữ liệu'),
-          h('div', { class: 'hint' }, 'Nguồn đang dùng: ' + (S.from.sales === 'local' ? 'bản import trên máy/Drive (mới hơn bản đóng gói)' : 'bản đóng gói cùng web')),
-          h('div', { class: 'diff', style: { gridTemplateColumns: 'auto 1fr' } },
-            h('div', null, 'Doanh thu'), h('div', { class: 'r' }, S.M && S.M.months.length ? `${S.M.months.length} tháng (${U.monthVN(S.M.firstMonth)} → ${U.monthVN(S.M.lastMonth)}), đến ${U.dateVN(S.M.asOfSales)}` : 'trống'),
-            h('div', null, 'Tồn kho'), h('div', { class: 'r' }, S.inv.asOf ? `đến ${U.dateVN(S.inv.asOf)} · ${U.int(S.inv.rows.length)} dòng` : 'trống'),
-            h('div', null, 'Cập nhật lần cuối'), h('div', { class: 'r' }, S.sales.updatedAt ? U.dtVN(S.sales.updatedAt) : '—')))));
+        V.stepsCard('Cập nhật hằng ngày — cách web xử lý', [
+          'Xuất file Doanh thu theo mặt hàng của tháng hiện tại, từ ngày 01 đến hôm qua (ví dụ 01/12 → 15/12).',
+          'Kéo file vào ô bên dưới. Web đọc tháng và ngày dữ liệu, rồi so với bản đang có (ví dụ 01/12 → 14/12).',
+          'Bấm "Ghi vào hệ thống": web thay cả tháng đó bằng file mới (vì file luôn tính từ ngày 01 nên bản mới là bản đầy đủ nhất). Các tháng khác giữ nguyên.',
+          'Tồn kho cũng vậy: mỗi file mới thay ảnh chụp tồn cũ, lịch sử tổng tồn được giữ để vẽ biểu đồ.',
+        ]),
+        V.statusCard('Nguồn đang dùng: ' + (S.from.sales === 'local' ? 'bản import trên máy/Drive (mới hơn bản đóng gói)' : 'bản đóng gói cùng web'), [
+          ['Doanh thu', S.M && S.M.months.length ? `${S.M.months.length} tháng (${U.monthVN(S.M.firstMonth)} → ${U.monthVN(S.M.lastMonth)}), đến ${U.dateVN(S.M.asOfSales)}` : 'trống'],
+          ['Tồn kho', S.inv.asOf ? `đến ${U.dateVN(S.inv.asOf)} · ${U.int(S.inv.rows.length)} dòng` : 'trống'],
+          ['Cập nhật lần cuối', S.sales.updatedAt ? U.dtVN(S.sales.updatedAt) : '—'],
+        ])));
 
       /* dropzone */
-      const fileInput = h('input', { type: 'file', multiple: true, accept: '.xlsx,.xls,.csv', style: { display: 'none' }, onchange: async (e) => { pending = pending.concat(await readFiles([...e.target.files], S)); draw(); } });
-      const drop = h('div', { class: 'drop', onclick: () => fileInput.click(),
-        ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
-        ondrop: async (e) => { e.preventDefault(); drop.classList.remove('over'); pending = pending.concat(await readFiles([...e.dataTransfer.files], S)); draw(); } },
-        h('div', { style: { fontSize: '30px' } }, U.ico('up')), h('b', null, 'Kéo thả file vào đây hoặc bấm để chọn'),
-        h('div', null, 'Nhận: Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc'), fileInput);
-      root.append(drop);
+      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc',
+        async (files) => { pending = pending.concat(await readFiles(files, S)); draw(); }));
 
       /* xem trước */
       if (pending.length) {
@@ -186,16 +169,13 @@
           if (it.kind === 'err') list.append(h('div', { class: 'banner err' }, h('div', null, h('b', null, it.name + ': '), it.error)));
           else if (it.kind === 'sales') list.append(salesCard(it, draw));
           else if (it.kind === 'inv') list.append(invCard(it, draw));
-          else list.append(h('div', { class: 'card', style: { marginBottom: '12px' } },
-            h('div', { class: 'head' }, h('div', null, h('h3', null, 'CSV gộp ' + it.parsed.items.length + ' tháng'), h('div', { class: 'hint' }, it.parsed.fileName)), h('span', { class: 'sp' }), V.toggle(it.include ? [U.ico('check'), ' Sẽ ghi'] : 'Bỏ qua', it.include, () => { it.include = !it.include; draw(); })),
+          else list.append(V.fileCard({ title: 'CSV gộp ' + it.parsed.items.length + ' tháng', file: it.parsed.fileName, include: it.include, onToggle: () => { it.include = !it.include; draw(); } },
             h('div', { class: 'mute' }, 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
             h('div', { class: 'mgrid', style: { marginTop: '10px' } }, it.parsed.items.map((x, k) => h('div', { class: 'mcell' }, h('b', null, U.monthVN(x.month)), U.short(x.totals.r), it.infos[k].isNew ? ' · mới' : ''))),
-            issuesEl(it.infos.flatMap((x) => x.issues))));
+            V.issues(it.infos.flatMap((x) => x.issues))));
         }
         const nInc = pending.filter((x) => x.include).length;
-        list.append(h('div', { style: { display: 'flex', gap: '10px' } },
-          h('button', { class: 'btn pri', disabled: !nInc, onclick: () => apply(S) }, `Ghi vào hệ thống (${nInc} file)`),
-          h('button', { class: 'btn', onclick: () => { pending = []; draw(); } }, 'Hủy')));
+        list.append(V.applyBar(nInc, () => apply(S), () => { pending = []; draw(); }));
         root.append(list);
       }
       if (empty) { root.append(h('div', { style: { marginTop: '16px' } }, cloudCard(S))); return; }
@@ -203,14 +183,10 @@
       /* lưới tháng */
       const M = S.M;
       const years = [...new Set(M.months.map((m) => m.slice(0, 4)))];
-      root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Tháng nào đã có dữ liệu'), h('div', { class: 'hint' }, 'Ô vàng = chưa đủ tháng (sẽ được thay khi bạn nạp file mới của tháng đó)'),
-        years.map((y) => h('div', { style: { margin: '10px 0' } }, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, y),
-          h('div', { class: 'mgrid' }, Array.from({ length: 12 }, (_, k) => {
-            const m = y + '-' + String(k + 1).padStart(2, '0');
-            const i = M.info[m];
-            if (!i) return h('div', { class: 'mcell none' }, h('b', null, 'T' + String(k + 1).padStart(2, '0')), '—');
-            return h('div', { class: 'mcell ' + (i.partial ? 'part' : ''), title: `${i.src || ''}\n${i.rows} dòng` }, h('b', null, 'T' + String(k + 1).padStart(2, '0')), U.short(i.rev), h('div', { class: 'mute' }, i.partial ? `đến ${U.dateS(i.cover.to)}` : 'đủ tháng'));
-          })))))));
+      root.append(h('div', { style: { marginTop: '16px' } }, V.monthGrid('Tháng nào đã có dữ liệu', 'Ô vàng = chưa đủ tháng (sẽ được thay khi bạn nạp file mới của tháng đó)', years, (m) => {
+        const i = M.info[m];
+        return i ? { cls: i.partial ? 'part' : '', title: `${i.src || ''}\n${i.rows} dòng`, value: U.short(i.rev), note: i.partial ? `đến ${U.dateS(i.cover.to)}` : 'đủ tháng' } : null;
+      })));
 
       /* nhật ký */
       const log = S.sales.log || [];

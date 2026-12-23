@@ -40,6 +40,22 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `V.kpiGrid` | Hàng thẻ KPI | `V.kpiGrid(style, ...thẻ)` | số cột theo số thẻ; dưới 1250 px 3–4 cột, dưới 900 px 2 cột | `.grid.kpis`, `--cols`, `--cols-s` | mọi trang có KPI, cửa sổ sản phẩm |
 | `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert })` | `hero` thẻ màu | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
 
+## Khối trang nhập file
+
+Định nghĩa trong `assets/js/ui-import.js`. Trang nhập xếp theo thứ tự: hướng dẫn và tình trạng, ô thả file, xem trước, lưới tháng, nhật ký, dữ liệu trên máy. Chọn file xong chưa ghi, phải bấm "Ghi vào hệ thống".
+
+| Component | Dùng khi | Cách gọi | Class | Trang đang dùng |
+|---|---|---|---|---|
+| `V.stepsCard` | Thẻ hướng dẫn đánh số | `V.stepsCard(tiêu đề, [câu])` | `.ins` | Dữ liệu & Import, Nhập đơn hàng |
+| `V.statusCard` | Thẻ tình trạng dữ liệu | `V.statusCard(chú thích, [[nhãn, giá trị]])` | `.diff` | như trên |
+| `V.dropzone` | Ô kéo thả hoặc bấm chọn file | `V.dropzone(tiêu đề, chú thích, onFiles)` | `.drop`, `.drop.over` | như trên |
+| `V.fileCard` | Xem trước một file, chọn ghi hay bỏ qua | `V.fileCard({ title, pill, file, include, onToggle }, ...con)` | `.card`, `.pill`, `.chip` | như trên |
+| `V.diffTable` | So "đang có" với bản mới | `V.diffTable(nhãn cột mới, [[nhãn, cũ, mới, thay đổi]])` | `.diff` | như trên |
+| `V.issues` | Danh sách cảnh báo của file | `V.issues([{ level, text }])` | `.iss` | như trên |
+| `V.applyBar` | Nút ghi và hủy | `V.applyBar(số file, onApply, onCancel)` | `.btn.pri` | như trên |
+| `V.doneBanner` | Báo đã ghi xong | `V.doneBanner([câu], thêm?)` | `.banner.ok` | như trên |
+| `V.monthGrid` | Lưới tháng đã có dữ liệu | `V.monthGrid(tiêu đề, chú thích, năm, cell)` | `.mgrid`, `.mcell` | như trên |
+
 ## Hàm và hằng số dùng chung
 
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
