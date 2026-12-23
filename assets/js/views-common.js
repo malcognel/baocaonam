@@ -59,12 +59,17 @@
   V.periodSelect = (keys, value, onPick, labels = {}) => V.select(V.PERIODS.filter(([k]) => keys.includes(k)).map(([k, t]) => [k, labels[k] || t]), value, onPick);
 
   /** ô ngày hiện dd/mm/yy; bấm vào mở lịch của máy. attrs: min, max */
-  V.dateInput = (value, onPick, attrs) => h('span', { class: 'datebox' },
-    h('span', { class: 'sel' }, U.dateVN(value)),
-    h('input', Object.assign({ type: 'date', value }, attrs, {
-      onclick: (e) => { try { e.target.showPicker(); } catch (x) { /* trình duyệt không hỗ trợ thì lịch mở theo cách mặc định */ } },
-      onchange: (e) => { if (e.target.value) onPick(e.target.value); },
-    })));
+  /* ô ngày luôn hiện dd/mm/yy. attrs.clearable: cho phép xóa ngày (gọi onPick('')) */
+  V.dateInput = (value, onPick, attrs) => {
+    const { clearable, ...rest } = attrs || {};
+    const text = (v) => (v ? U.dateVN(v) : 'dd/mm/yy');
+    const shown = h('span', { class: 'sel' }, text(value));
+    return h('span', { class: 'datebox' }, shown,
+      h('input', Object.assign({ type: 'date', value }, rest, {
+        onclick: (e) => { try { e.target.showPicker(); } catch (x) { /* trình duyệt không hỗ trợ thì lịch mở theo cách mặc định */ } },
+        onchange: (e) => { if (!e.target.value && !clearable) return; shown.textContent = text(e.target.value); onPick(e.target.value); },
+      })));
+  };
 
   /** thẻ bộ lọc, lưới ô lọc trong thẻ, dòng tóm tắt cuối thẻ, ô lọc có nhãn */
   /* trên điện thoại thẻ lọc thu vào nút "Bộ lọc"; mở rồi thì giữ mở khi trang vẽ lại, đổi trang thì thu lại */

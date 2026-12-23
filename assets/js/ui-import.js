@@ -47,6 +47,9 @@
 
   V.doneBanner = (lines, extra) => h('div', { class: 'banner ok' }, h('div', null, h('b', null, 'Đã cập nhật: '), lines.map((x) => h('div', null, '• ' + x)), extra || null));
 
+  /** báo việc vừa làm kèm nút Hoàn tác (bỏ onUndo nếu không hoàn tác được) */
+  V.undoBanner = (lines, onUndo) => V.doneBanner(lines, onUndo ? h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: onUndo }, 'Hoàn tác') : null);
+
   /** lưới 12 tháng theo năm; cell('YYYY-MM') trả null hoặc { cls, title, value, note } */
   V.monthGrid = (title, hint, years, cell) => h('div', { class: 'card' }, h('h3', null, title), h('div', { class: 'hint' }, hint),
     years.map((y) => h('div', { style: { margin: '10px 0' } }, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, y),

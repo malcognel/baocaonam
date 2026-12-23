@@ -162,7 +162,7 @@ table.t tr.exp>td{padding:0;background:var(--glass3);white-space:normal;max-widt
 table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filter:blur(14px);font-weight:700;border-top:1px solid var(--line)}
 .tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .tb .sp{flex:1}
-.pg{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--ink2);font-size:12.5px}
+.pg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--ink2);font-size:12.5px}
 .tg{display:inline-block;border-radius:var(--pill);padding:2px 10px;font-size:11.5px;font-weight:700}
 .st-out{background:var(--tag-red-bg);color:var(--tag-red)}.st-crit{background:var(--tag-or-bg);color:var(--tag-or)}.st-warn{background:var(--tag-ye-bg);color:var(--tag-ye)}
 .st-ok{background:var(--tag-gr-bg);color:var(--tag-gr)}.st-over{background:var(--tag-vi-bg);color:var(--tag-vi)}.st-slow{background:var(--tag-gy-bg);color:var(--tag-gy)}.st-low{background:var(--tag-gy-bg);color:var(--ink3)}
@@ -404,8 +404,3 @@ table.t tr.flt .inp,table.t tr.flt .sel{border-color:var(--line);width:100%;min-
 .tagx{border:0;background:transparent;cursor:pointer;color:inherit;padding:0 0 0 6px;font-size:14px}
 table.vt td{vertical-align:middle}
 table.vt .inp{width:100%;min-width:100px}
-/* thanh công cụ theo ngữ cảnh (trang Hàng hóa); điện thoại chỉ giữ icon */
-.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.actions .btn{min-width:38px;justify-content:center}
-@media (max-width:700px){.actions .btn:not(.pri) span:not(.ico){display:none}}
-

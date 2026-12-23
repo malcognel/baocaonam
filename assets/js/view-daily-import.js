@@ -78,7 +78,7 @@
       const lines = Y.flatten(store.orders, store.edits);
 
       if (result) {
-        root.append(V.doneBanner(result, undo ? h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: () => { const back = undo; undo = null; result = null; write(back, draw); } }, 'Hoàn tác') : null));
+        root.append(V.undoBanner(result, undo ? () => { const back = undo; undo = null; result = null; write(back, draw); } : null));
       }
 
       const src = (name) => {

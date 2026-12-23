@@ -2,6 +2,10 @@
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
+  /* trạng thái kinh doanh: nhãn dùng cho cả danh sách lẫn popup */
+  const STATES = [['on', 'Đang kinh doanh'], ['off', 'Ngừng kinh doanh'], ['new', 'Chưa có trong danh sách']];
+  const stateOf = (r) => (r.unlisted ? 'new' : r.active ? 'on' : 'off');
+  const stateName = (v) => STATES.find((x) => x[0] === v)[1];
   const TYPES = ['Hàng hóa', 'Combo', 'Dịch vụ'];
 
   const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -115,6 +119,6 @@
     return { stats, unlisted: [...rest].map(([code, r]) => ({ key: 'sold:' + code, draft: draftOf(code, r.lines), sale: r.sale })) };
   }
 
-  SD.products = { TYPES, blank, newId, attrOf, variantName, genVariants, duplicate, validate, salesRows };
+  SD.products = { TYPES, STATES, stateOf, stateName, blank, newId, attrOf, variantName, genVariants, duplicate, validate, salesRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.products;
 })(typeof window !== 'undefined' ? window : globalThis);

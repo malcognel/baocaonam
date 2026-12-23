@@ -1,6 +1,7 @@
 /* U.dataTable: sắp xếp, tìm, phân trang, xuất CSV, dòng tổng; tùy chọn lọc theo cột và ô chọn dòng.
    opt: rows, cols, sort, pageSize, search, csv, onRow, expand, footer, state,
-        selected (Set id) + rowId (hiện ô chọn) + onSelect() + canSelect(dòng), cols[].filter: 'text' | 'max' | [[giá trị, nhãn]] */
+        selected (Set id) + rowId (hiện ô chọn) + onSelect() + canSelect(dòng), cols[].filter: 'text' | 'num' | 'date' | [[giá trị, nhãn]],
+        toolbar (ô chọn đặt trên bảng), sheet (bảng quản lý: kẻ ô, phân trang đủ nút, không có nút CSV riêng vì thanh công cụ gọi exportCsv) */
 (function (root) {
   'use strict';
   const U = root.SD.u;
@@ -13,7 +14,7 @@
     let sortDir = st.dir || (opt.sort ? opt.sort.dir : 'desc');
     let q = (st.text || '').trim().toLowerCase();
     let page = st.page || 0;
-    const pageSize = opt.pageSize || 25;
+    let pageSize = st.size || opt.pageSize || 25;
     const cols = opt.cols;
     const sel = opt.selected || null;
     const extra = (opt.expand ? 1 : 0) + (sel ? 1 : 0);
@@ -28,18 +29,11 @@
     const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
     const body = h('div');
     const pager = h('div', { class: 'pg' });
-    wrap.append(tbar, body, pager);
+    wrap.append(...[opt.sheet ? null : tbar, body, pager].filter(Boolean));
 
     const val = (c, r) => (c.val ? c.val(r) : c.get ? c.get(r) : r[c.k]);
     function match(r) {
-      return cols.every((c) => {
-        const f = colF[c.k];
-        if (!c.filter || f === undefined || f === '') return true;
-        const v = val(c, r);
-        if (c.filter === 'max') return Number(v) <= Number(f);
-        if (Array.isArray(c.filter)) return String(v) === f;
-        return String(v === null || v === undefined ? '' : v).toLowerCase().includes(f.trim().toLowerCase());
-      });
+      return cols.every((c) => !c.filter || U.sheet.match(c.filter, val(c, r), colF[c.k]));
     }
     function filtered() {
       let rs = hasFilter ? rows.filter(match) : rows;
@@ -79,15 +73,7 @@
     }
 
     const sortBy = (c) => { if (c.nosort) return; if (sortK === c.k) sortDir = sortDir === 'asc' ? 'desc' : 'asc'; else { sortK = c.k; sortDir = c.num ? 'desc' : 'asc'; } draw(); };
-    const setF = (c, v) => { colF[c.k] = v; page = 0; draw(true); };
-    function filterCell(c) {
-      if (!c.filter) return h('th');
-      if (Array.isArray(c.filter)) {
-        return h('th', null, h('select', { class: 'sel', 'aria-label': 'Lọc ' + c.label, onchange: (e) => setF(c, e.target.value) },
-          [['', 'Tất cả'], ...c.filter].map(([v, l]) => h('option', { value: v, selected: (colF[c.k] || '') === v }, l))));
-      }
-      return h('th', null, h('input', { class: 'inp', 'aria-label': 'Lọc ' + c.label, placeholder: c.filter === 'max' ? '≤' : '', inputmode: c.filter === 'max' ? 'numeric' : null, value: colF[c.k] || '', oninput: (e) => setF(c, e.target.value) }));
-    }
+    const refilter = () => { page = 0; draw(true); };
     const rowId = (r) => (opt.rowId ? opt.rowId(r) : r);
     const can = (r) => !opt.canSelect || opt.canSelect(r);
     let allBox = null; // ô "chọn tất cả dòng đang lọc"
@@ -95,7 +81,7 @@
       allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().filter(can).forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
       const top = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null, sel ? h('th', { class: 'pick' }, allBox) : null,
         cols.map((c) => h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null)));
-      return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, cols.map(filterCell)) : null);
+      return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, cols.map((c) => U.sheet.filterCell(c, colF, refilter))) : null);
     }
 
     function rowNodes(r) {
@@ -144,15 +130,19 @@
         old.querySelectorAll(':scope > tbody, :scope > tfoot').forEach((el) => el.remove());
         old.append(...[tb, tfoot].filter(Boolean));
       } else {
-        body.replaceChildren(h('div', { class: 'tw', style: opt.maxH ? { maxHeight: opt.maxH } : null }, h('table', { class: 't' }, head(), tb, tfoot)));
+        body.replaceChildren(h('div', { class: 'tw', style: opt.maxH ? { maxHeight: opt.maxH } : null }, h('table', { class: opt.sheet ? 't sheet' : 't' }, head(), tb, tfoot)));
       }
       syncAll(rs);
+      if (opt.sheet) {
+        pager.replaceChildren(...U.sheet.pager({ page, pages, size: pageSize, total: rs.length, go: (n) => { page = n; draw(); }, resize: (n) => { pageSize = st.size = n; page = 0; draw(); } }));
+        return;
+      }
       pager.replaceChildren(...(pages > 1 ? [
         h('button', { class: 'btn', disabled: page === 0, onclick: () => { page--; draw(); } }, '‹'),
         h('span', null, `Trang ${page + 1}/${pages}`),
         h('button', { class: 'btn', disabled: page >= pages - 1, onclick: () => { page++; draw(); } }, '›')] : []));
     }
     draw();
-    return { el: wrap, setRows(r) { rows = r; page = 0; draw(); }, redraw: draw };
+    return { el: wrap, setRows(r) { rows = r; page = 0; draw(); }, redraw: draw, exportCsv };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

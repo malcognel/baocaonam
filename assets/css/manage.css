@@ -1,0 +1,53 @@
+/* Bảng quản lý (Sản phẩm, Đơn hàng): thanh công cụ, bảng kẻ ô, popup nhập liệu, phiếu hóa đơn.
+   Nạp sau app.css. Điểm gãy 900px và 700px trùng app.css. */
+:root{--bar:#2f3577;--bar-ink:#fff;--bar-hover:rgba(255,255,255,.16);--radius-xs:10px}
+[data-theme=dark]{--bar:#343b80}
+/* bảng quản lý (Sản phẩm, Đơn hàng) */
+.toolbar{display:flex;gap:2px;flex-wrap:wrap;align-items:center;background:var(--bar);color:var(--bar-ink);border-radius:var(--radius-xs);padding:4px;margin-bottom:12px}
+.tbtn{display:inline-flex;gap:7px;align-items:center;background:transparent;border:0;border-radius:var(--radius-xs);color:var(--bar-ink);font:inherit;font-weight:550;padding:6px 12px;min-height:34px;cursor:pointer}
+.tbtn:hover{background:var(--bar-hover)}
+.tbtn[hidden]{display:none}
+.toolbar .tinfo{margin-left:auto;padding:0 10px;font-size:12.5px;opacity:.85}
+table.t.sheet th,table.t.sheet td{border-right:1px solid var(--line)}
+table.t.sheet td{border-bottom-color:var(--line)}
+table.t.sheet td .link,.link{color:var(--brand);font-weight:550}
+.fc{display:flex;gap:3px;align-items:center}
+.fc .fop{width:34px;flex:none;min-height:30px;border:1px solid var(--line);border-radius:var(--radius-xs);background:var(--glass2);padding:0 2px;appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer;font-weight:400}
+.pg .sp{flex:1}
+.frow .dtime{display:flex;gap:8px}
+.frow .dtime .datebox{flex:1}
+.frow .dtime .inp{width:130px;flex:none}
+.fc .datebox{flex:1}
+.pg .pno{width:68px;text-align:center}
+/* popup nhập liệu: nhãn bên trái, ô bên phải */
+.fsec{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink2);margin:20px 0 10px}
+.fsec:first-child{margin-top:0}
+.fcols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 32px;align-items:start}
+.frow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:9px}
+.frow .inp,.frow .sel,.frow .datebox{width:100%;min-width:0;border-color:var(--line)}
+.frow .req{color:var(--down)}
+.frow textarea.inp{border-radius:var(--radius-s);min-height:64px;resize:vertical}
+.fchecks{display:grid;gap:8px;align-content:start}
+.fchecks label{display:flex;gap:8px;align-items:center}
+.mfoot{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--glass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);margin:18px -24px -26px;padding:12px 24px;border-radius:0 0 32px 32px;z-index:3}
+.tagrows{max-width:640px}
+.tagrow{border:1px solid var(--line);border-radius:var(--radius-xs);padding:6px 10px}
+.tags .pill{background:var(--bar);color:var(--bar-ink);border-radius:var(--radius-xs)}
+/* phiếu hóa đơn */
+.bill h3.bt{text-align:center;margin:0;font-size:19px}
+.bill .bsub{text-align:center;font-weight:650;margin-bottom:16px}
+.binfo{display:grid;grid-template-columns:1fr 1fr;gap:4px 32px;margin-bottom:14px}
+.bsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px;margin-top:14px}
+.bsum dl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0;align-content:start}
+.bsum dt{color:var(--ink2)}
+.bsum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.bsum .big{font-weight:750;color:var(--ink)}
+/* khớp lề popup: .mb thu còn 12px từ 900px trở xuống */
+@media (max-width:900px){
+  .mfoot{margin:18px -12px -22px;padding:10px 12px;border-radius:0}
+}
+@media (max-width:700px){
+  .toolbar .tbtn:not(.add) span:not(.ico){display:none}
+  .fcols,.binfo,.bsum{grid-template-columns:1fr}
+  .frow{grid-template-columns:1fr;gap:3px}
+}
