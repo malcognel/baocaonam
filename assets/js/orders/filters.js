@@ -22,6 +22,7 @@
       multi('ch', 'Kênh bán hàng'),
       multi('st', 'Trạng thái đơn'),
       multi('type', 'Loại đơn'),
+      multi('tags', 'Tag', (r) => (r.tags || []).map((t) => t.name)),
       multi('src', 'Nguồn'),
       multi('seller', 'NV bán hàng'),
       multi('by', 'Thu ngân'),

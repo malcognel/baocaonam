@@ -87,6 +87,9 @@
       });
     }
 
+    const canTag = may.add || may.edit;
+    const tagRow = (row) => NS.tags.popup({ row, edits: () => store().edits, write });
+
     const picked = () => shown.filter((r) => selected.has(r.key));
     const one = () => (picked().length === 1 ? picked()[0] : null);
     const bar = U.toolbar({
@@ -113,6 +116,7 @@
           Object.assign(pickOf('st', 'Trạng thái'), { fmt: (v) => h('span', { class: 'link' }, v) }),
           pickOf('type', 'Loại đơn'),
           { k: 'id', label: 'Hóa đơn', filter: 'text', get: (r) => r.id, fmt: (v, r) => [h('span', { class: 'link' }, v), r.edited ? [' ', h('span', { class: 'pill' }, 'đã sửa')] : null] },
+          { k: 'tags', label: 'Tag', filter: 'text', get: (r) => r.tags.map((t) => t.name).join(', '), fmt: (v, r) => NS.tags.cell(r.tags, canTag ? () => tagRow(r) : null) },
           word('cust', 'Người nhận'),
           word('tel', 'SĐT người nhận'),
           Object.assign(word('addr', 'Địa chỉ'), { tip: (r) => r.addr || '' }),
@@ -142,7 +146,9 @@
       box.replaceChildren(shown.length ? list() : h('div', { class: 'mute' }, rows.length ? 'Không có đơn nào khớp bộ lọc.' : 'Không có đơn nào trong kỳ và bộ lọc đang chọn.'));
     }
     function draw() {
-      rows = Y.orderRows(SD.dailyEdits.apply(store().orders, store().edits)).filter((r) => keys.has(r.key));
+      const allTags = NS.tags.list(store().edits);
+      rows = Y.orderRows(SD.dailyEdits.apply(store().orders, store().edits)).filter((r) => keys.has(r.key))
+        .map((r) => Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags) }));
       notice.replaceChildren(...(undo ? [V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); })] : []));
       drawList();
     }

@@ -33,6 +33,16 @@ table.t.sheet td .link,.link{color:var(--brand);font-weight:550}
 .tagrows{max-width:640px}
 .tagrow{border:1px solid var(--line);border-radius:var(--radius-xs);padding:6px 10px}
 .tags .pill{background:var(--bar);color:var(--bar-ink);border-radius:var(--radius-xs)}
+/* tag đơn hàng: ô trong bảng, danh sách và bảng màu trong popup */
+.otags{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center;background:transparent;border:0;padding:0;font:inherit;color:inherit;min-height:26px}
+button.otags{cursor:pointer}
+.otag{display:inline-block;padding:2px 9px;border-radius:var(--radius-xs);font-size:12px;font-weight:650;line-height:18px;white-space:nowrap}
+.otag.add{border:1px dashed var(--line);color:var(--ink3);font-weight:550}
+.taglist{display:grid;gap:8px;justify-items:start}
+.taglist>div{display:flex;gap:8px;align-items:center}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatch{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);cursor:pointer}
+.swatch.on{box-shadow:0 0 0 2px var(--ink)}
 /* phiếu hóa đơn */
 .bill h3.bt{text-align:center;margin:0;font-size:19px}
 .bill .bsub{text-align:center;font-weight:650;margin-bottom:16px}

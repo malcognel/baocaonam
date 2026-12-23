@@ -112,6 +112,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.products.openXlsx` | Mở file Excel mã hóa bằng khóa mặc định (mshopkeeper xuất kiểu này); file đặt mật khẩu riêng trả `null` | `openXlsx(XLSX, bytes)` | popup Nhập khẩu |
 | `SD.products.importer` | Nhận cột, gộp mã biến thể, trộn với danh sách (có test) | `guess`, `readRows`, `group`, `plan` | Sản phẩm |
 | `SD.orders.section` | Danh sách đơn hàng | `section({ may, redraw })` rồi `setKeys(Set khóa đơn)`; `may`: `{ add, edit, remove, export, import, pii }` | Doanh số Online · Đơn hàng |
+| `SD.orders.tags` (`orders/tags-model.js`, `orders/tags.js`) | Tag theo dõi đơn: ô trong bảng, popup gắn, tạo, sửa chữ và màu, xóa (có test) | `cell(tags, mở)`, `popup({ row, edits, write })`, `chip(tag)`; dữ liệu ở `store.edits` khóa `tag:` và `tags:`; class `.otag`, `.otags`, `.swatch` | Đơn hàng |
 | `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { canExport, onEdit, onCopy, onRemove, onRevert })`, nút chỉ hiện khi truyền hàm | Đơn hàng, popup danh sách đơn |
 | `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, warn, onSave })`, `warn` thêm vào câu xác nhận | Đơn hàng |
 | `SD.orders.listPopup` (`orders/list-popup.js`) | Bấm một dòng báo cáo, xem các đơn trong dòng đó (chỉ xem) | `listPopup({ title, rows, may })` | Doanh số Online · Theo ngày, Theo kênh |
