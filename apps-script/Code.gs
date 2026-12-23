@@ -1,7 +1,7 @@
 /**
  * SUNDAY · Báo cáo điều hành — kho dữ liệu trên Google Drive.
  *
- * Web app này chỉ làm 3 việc: báo ngày cập nhật (meta), trả dữ liệu (get), ghi dữ liệu (put).
+ * Web app này làm: báo ngày cập nhật (meta, rev), trả dữ liệu (get), ghi cả tệp (put), ghi từng bản ghi (patch).
  * Dữ liệu nằm trong thư mục Drive "SUNDAY-BaoCao-Data" (hoặc thư mục có ID đặt ở FOLDER_ID).
  *
  * CÀI ĐẶT (làm một lần, bằng tài khoản Google sở hữu Drive):
@@ -111,6 +111,36 @@ function role_(k) {
   return null;
 }
 
+/** ghi mốc đổi của một tệp: vào thuộc tính (bền) và cache (để "rev" trả lời nhanh, đỡ tốn hạn mức) */
+function stamp_(what, at) {
+  PropertiesService.getScriptProperties().setProperty('UPDATED_' + what, at);
+  CacheService.getScriptCache().put('rev_' + what, at, 60);
+}
+/** web hỏi vài giây một lần: các tệp đổi lúc nào. Quyền được nhớ 10 phút trong cache. */
+function rev_(key) {
+  const cache = CacheService.getScriptCache();
+  const ck = 'role_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(key)));
+  if (!cache.get(ck)) {
+    const role = role_(key);
+    if (!role) return { ok: false, error: 'Sai mã bí mật' };
+    cache.put(ck, role, 600);
+  }
+  const names = Object.keys(FILES);
+  const got = cache.getAll(names.map(function (n) { return 'rev_' + n; }));
+  let props = null;
+  const rev = {};
+  names.forEach(function (n) {
+    let v = got['rev_' + n];
+    if (v === undefined || v === null) {
+      props = props || PropertiesService.getScriptProperties().getProperties();
+      v = props['UPDATED_' + n] || '';
+      cache.put('rev_' + n, v, 60);
+    }
+    rev[n] = v || null;
+  });
+  return { ok: true, rev: rev };
+}
+
 function doGet() {
   return ContentService.createTextOutput('SUNDAY báo cáo — API đang chạy. Dùng POST kèm mã bí mật.');
 }
@@ -123,6 +153,7 @@ function doPost(e) {
     return out_({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' });
   }
   if (req.action === 'login') return out_(login_(req.payload && req.payload.code));
+  if (req.action === 'rev') return out_(rev_(req.key)); // chỉ đọc mốc, không cần khóa chung
   // API_KEY = mã ghi (đọc + ghi). VIEW_KEY = mã xem (chỉ đọc), tùy chọn.
   const role = role_(req.key);
   if (!role) return out_({ ok: false, error: 'Sai mã bí mật' });
@@ -158,7 +189,7 @@ function doPost(e) {
         pf.setContent(old);
       }
       f.setContent(JSON.stringify(p.data));
-      PropertiesService.getScriptProperties().setProperty('UPDATED_' + p.what, p.data.updatedAt || new Date().toISOString());
+      stamp_(p.what, p.data.updatedAt || new Date().toISOString());
       return out_({ ok: true });
     }
     if (req.action === 'patch') {
@@ -168,6 +199,7 @@ function doPost(e) {
       const doc = applyPatch_(old ? JSON.parse(old) : {}, p.changes, new Date().toISOString());
       if (old && old !== '{}') file_(FILES[p.what].replace('.json', '.prev.json'), true).setContent(old);
       f.setContent(JSON.stringify(doc));
+      stamp_(p.what, doc.updatedAt);
       return out_({ ok: true, data: doc });
     }
     return out_({ ok: false, error: 'Hành động không hỗ trợ' });

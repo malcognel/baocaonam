@@ -72,6 +72,8 @@
     const draw = () => {
       const store = Y.cached();
       root.replaceChildren();
+      const note = Y.syncNote();
+      if (note) root.append(note);
       const orders = Object.values(store.orders);
       const lines = Y.flatten(store.orders, store.edits);
 
@@ -92,7 +94,7 @@
           'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
           'Web chỉ giữ các cột cần cho báo cáo, không lưu tên, số điện thoại, địa chỉ khách.',
         ]),
-        V.statusCard('Dữ liệu lưu trên máy này, chưa đồng bộ cho máy khác', [
+        V.statusCard('Đồng bộ qua Google Drive giữa các máy đã đăng nhập', [
           ['KiotViet', src('KiotViet')], ['mshopkeeper', src('mshopkeeper')],
           ['Cập nhật lần cuối', store.updatedAt && orders.length ? U.dtVN(store.updatedAt) : '—'],
         ])));
@@ -134,10 +136,10 @@
           { k: 'name', label: 'File', get: (r) => r.name, cls: 'wrap' },
         ] }).el)));
 
-      root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Dữ liệu trên máy này'),
+      root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Dữ liệu đơn hàng'),
         h('div', { class: 'hint' }, 'Xóa hết đơn đã nhập. Bấm "Hoàn tác" ngay sau đó để lấy lại; tải lại trang thì không lấy lại được.'),
         h('button', { class: 'btn danger', onclick: () => {
-          if (!confirm('Xóa toàn bộ đơn hàng đã nhập và mọi chỉnh sửa trên máy này?')) return;
+          if (!confirm('Xóa toàn bộ đơn hàng đã nhập và mọi chỉnh sửa? Đơn cũng bị xóa trên Drive và trên mọi máy khác.')) return;
           undo = store; waiting = []; result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
           write({ orders: {}, files: [], updatedAt: null }, draw);
         } }, 'Xóa dữ liệu đã nhập'))));
@@ -148,6 +150,7 @@
       root.append(V.banner('info', 'Đang mở dữ liệu đã nhập…'));
       Y.load().then(() => { if (root.isConnected) draw(); });
     }
+    Y.watch(root, (remote) => { if (remote) undo = null; if (root.isConnected) draw(); }); // máy khác vừa đổi thì bỏ Hoàn tác cũ
     return root;
   };
 })();

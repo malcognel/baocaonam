@@ -84,7 +84,7 @@
     };
 
     const body = h('div', null,
-      h('div', { class: 'hint' }, `${row.src} · ${U.dateVN(row.d)} ${row.time}. Kênh bán và trạng thái áp cho cả đơn. Chỉnh sửa được giữ khi nhập file mới và chỉ lưu trên máy này.`),
+      h('div', { class: 'hint' }, `${row.src} · ${U.dateVN(row.d)} ${row.time}. Kênh bán và trạng thái áp cho cả đơn. Chỉnh sửa được giữ khi nhập file mới và đồng bộ qua Drive.`),
       V.fields(
         V.field('Kênh bán', pick('ch', channels)),
         V.field('Trạng thái', pick('st', statuses)),

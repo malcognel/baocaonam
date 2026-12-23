@@ -41,6 +41,10 @@
     refresh: 'M20 11a8 8 0 10-2.3 6M20 4v7h-7',
     close: 'M6 6l12 12M18 6L6 18',
     check: 'M5 12.5l4.5 4.5L19 7',
+    plus: 'M12 5v14M5 12h14',
+    edit: 'M4 20h4L19 9l-4-4L4 16v4zM13.500 6.500l4 4',
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
     star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5z',
   };
   function ico(k) {

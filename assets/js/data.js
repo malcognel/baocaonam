@@ -181,7 +181,7 @@
   }
   const saveSales = (s) => idbSet('sales', s);
   const saveInv = (i) => idbSet('inv', i);
-  async function resetLocal() { await idbDel('sales'); await idbDel('inv'); await idbDel('cloud_products'); }
+  async function resetLocal() { await idbDel('sales'); await idbDel('inv'); for (const k of ['cloud_products', 'cloud_orders', 'orders_base']) await idbDel(k); }
   /* đơn hàng hằng ngày (trang Bán hàng hằng ngày) */
   const loadOrders = () => idbGet('orders').then((o) => o || { orders: {}, files: [], updatedAt: null }).catch(() => ({ orders: {}, files: [], updatedAt: null }));
   const saveOrders = (o) => idbSet('orders', o);

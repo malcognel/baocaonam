@@ -144,6 +144,7 @@
   let store = null;
   /* đơn đã nhập: một bản trong bộ nhớ, dùng chung cho trang báo cáo và trang nhập */
   SD.daily.cached = () => store;
+  SD.daily.set = (next) => { store = next; };
   SD.daily.load = () => (store ? Promise.resolve(store) : D.loadOrders().then((x) => (store = x)));
   SD.daily.save = async (next) => { await D.saveOrders(next); store = next; };
 
@@ -186,6 +187,8 @@
     const draw = () => {
       U.destroyCharts();
       rootEl.replaceChildren();
+      const note = SD.daily.syncNote();
+      if (note) rootEl.append(note);
       const all = flatten(store.orders, store.edits);
       if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', h('a', { href: '#d-import' }, 'Nhập đơn hàng')))); return; }
       const days = [...new Set(all.map((l) => l.d))].sort();
@@ -286,6 +289,7 @@
       rootEl.append(V.banner('info', 'Đang mở dữ liệu đã nhập…'));
       SD.daily.load().then(() => { if (rootEl.isConnected) draw(); });
     }
+    SD.daily.watch(rootEl, (remote) => { if (remote) saved = null; if (rootEl.isConnected) draw(); }); // máy khác vừa đổi thì bỏ Hoàn tác cũ
     return rootEl;
   };
   SD.views.daily = page('overview');

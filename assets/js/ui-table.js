@@ -1,6 +1,6 @@
 /* U.dataTable: sắp xếp, tìm, phân trang, xuất CSV, dòng tổng; tùy chọn lọc theo cột và ô chọn dòng.
    opt: rows, cols, sort, pageSize, search, csv, onRow, expand, footer, state,
-        selected (Set id) + rowId (hiện ô chọn), cols[].filter: 'text' | 'max' | [[giá trị, nhãn]] */
+        selected (Set id) + rowId (hiện ô chọn) + onSelect(), cols[].filter: 'text' | 'max' | [[giá trị, nhãn]] */
 (function (root) {
   'use strict';
   const U = root.SD.u;
@@ -91,7 +91,7 @@
     const rowId = (r) => (opt.rowId ? opt.rowId(r) : r);
     let allBox = null; // ô "chọn tất cả dòng đang lọc"
     function head() {
-      allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); } }) : null;
+      allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
       const top = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null, sel ? h('th', { class: 'pick' }, allBox) : null,
         cols.map((c) => h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null)));
       return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, cols.map(filterCell)) : null);
@@ -106,7 +106,7 @@
       }
       if (sel) {
         tr.append(h('td', { class: 'pick', onclick: (e) => { e.stopPropagation(); if (e.target.tagName !== 'INPUT') e.currentTarget.firstChild.click(); } },
-          h('input', { type: 'checkbox', 'aria-label': 'Chọn dòng', checked: sel.has(id), onchange: (e) => { e.target.checked ? sel.add(id) : sel.delete(id); tr.classList.toggle('sel', e.target.checked); syncAll(filtered()); } })));
+          h('input', { type: 'checkbox', 'aria-label': 'Chọn dòng', checked: sel.has(id), onchange: (e) => { e.target.checked ? sel.add(id) : sel.delete(id); tr.classList.toggle('sel', e.target.checked); syncAll(filtered()); if (opt.onSelect) opt.onSelect(); } })));
       }
       for (const c of cols) {
         const raw = c.get ? c.get(r) : r[c.k];

@@ -11,6 +11,8 @@
 
   const explain = (e) => new Error(/Thiếu "what"|không hỗ trợ/.test(e.message) ? 'Apps Script trên Drive chưa được cập nhật bản mới' : e.message);
 
+  const seen = {}; // mốc đổi của bản đã đọc, để live.js biết Drive có gì mới
+
   function store(what) {
     const key = 'cloud_' + what;
     async function call(action, payload) {
@@ -19,6 +21,7 @@
       try {
         const r = await SD.data.cloudCall(s.cloudUrl, s.cloudKey, action, Object.assign({ what }, payload));
         const doc = r.data && r.data.items ? r.data : empty();
+        seen[what] = doc.updatedAt;
         await SD.data.kvSet(key, doc).catch(() => {});
         return doc;
       } catch (e) { throw explain(e); }
@@ -30,6 +33,6 @@
     };
   }
 
-  SD.cloudStore = { store, empty, inverse };
+  SD.cloudStore = { store, empty, inverse, seen };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.cloudStore;
 })(typeof window !== 'undefined' ? window : globalThis);

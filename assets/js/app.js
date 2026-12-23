@@ -28,11 +28,6 @@
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
     { id: 'goods', label: 'Hàng hóa', ic: 'box', filters: false, plain: true, sub: 'Danh sách dùng chung mọi cửa hàng, lưu trên Google Drive' },
     { line: true },
-    { id: 'daily', label: 'Doanh số Online', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
-    { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Gộp đơn sàn và đơn chat theo mã SKU' },
-    { id: 'd-orders', parent: 'daily', label: 'Chi tiết đơn hàng', title: 'Doanh số Online · Chi tiết đơn hàng', ic: 'data', filters: false, sub: 'Từng dòng sản phẩm của từng đơn' },
-    { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
-    { line: true },
     { id: 'moments', label: 'moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
     { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'm-groups', parent: 'moments', label: 'Nhóm hàng', title: 'moments · Nhóm hàng', ic: 'group', filters: false, sub: 'Cơ cấu và thay đổi theo nhóm món' },
@@ -47,6 +42,11 @@
     { id: 'movers', parent: 'overview', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
     { id: 'stockrep', parent: 'overview', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
     { id: 'inventory', parent: 'overview', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },
+    { line: true },
+    { id: 'daily', label: 'Doanh số Online', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
+    { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Gộp đơn sàn và đơn chat theo mã SKU' },
+    { id: 'd-orders', parent: 'daily', label: 'Chi tiết đơn hàng', title: 'Doanh số Online · Chi tiết đơn hàng', ic: 'data', filters: false, sub: 'Từng dòng sản phẩm của từng đơn' },
+    { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
     { sep: 'Hệ thống' },
     { id: 'data', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },
   ];
@@ -272,6 +272,7 @@
     render();
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
     await refresh(true);
+    SD.live.start(S);
     setInterval(() => refresh(false), 5 * 60 * 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(false); checkVersion(); } });
     setInterval(checkVersion, 5 * 60 * 1000);

@@ -1,0 +1,104 @@
+/* Đồng bộ đơn hàng Doanh số Online với Drive. Trên máy vẫn giữ một bản (khóa 'orders') để mở khi mất mạng.
+   base = bản trên Drive ở lần đồng bộ trước; thay đổi của máy này = chỗ bản trên máy khác base.
+   Nhờ vậy sửa lúc mất mạng được gửi lên sau, và không đè thay đổi của máy khác. */
+(function (root) {
+  'use strict';
+  const SD = root.SD || (root.SD = {});
+
+  /* mỗi đơn, mỗi chỉnh sửa, mỗi dòng nhật ký là một bản ghi trên Drive */
+  function toItems(store) {
+    const out = Object.assign({}, store.orders);
+    for (const [k, v] of Object.entries(store.edits || {})) out['edit:' + k] = v;
+    for (const f of store.files || []) out[`log:${f.at}|${f.name}`] = f;
+    return out;
+  }
+  function fromItems(items, updatedAt) {
+    const orders = {}, edits = {}, files = [];
+    for (const [k, v] of Object.entries(items)) {
+      if (k.startsWith('edit:')) edits[k.slice(5)] = v;
+      else if (k.startsWith('log:')) files.push(v);
+      else orders[k] = v;
+    }
+    files.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    return { orders, files, edits, updatedAt: updatedAt || null };
+  }
+  const diff = (base, cur) => {
+    const out = {};
+    for (const [k, v] of Object.entries(cur)) if (JSON.stringify(v) !== JSON.stringify(base[k])) out[k] = v;
+    for (const k of Object.keys(base)) if (!(k in cur)) out[k] = null;
+    return out;
+  };
+  const patch = (items, changes) => {
+    const out = Object.assign({}, items);
+    for (const [k, v] of Object.entries(changes)) { if (v === null) delete out[k]; else out[k] = v; }
+    return out;
+  };
+  /* lần đầu của một máy: chỉ đưa lên những tháng mà Drive chưa có, để không làm sống lại đơn đã bỏ */
+  function firstChanges(local, server) {
+    const month = (o) => o.src + '|' + o.t.slice(0, 7);
+    const isOrder = (k) => !k.startsWith('edit:') && !k.startsWith('log:');
+    const have = new Set(Object.entries(server).filter(([k]) => isOrder(k)).map(([, o]) => month(o)));
+    return Object.fromEntries(Object.entries(local).filter(([k, v]) => !(k in server) && !(isOrder(k) && have.has(month(v)))));
+  }
+
+  const logic = { toItems, fromItems, diff, patch, firstChanges };
+  if (typeof module !== 'undefined' && module.exports) module.exports = logic;
+  if (!root.document) return;
+
+  const Y = SD.daily;
+  const D = SD.data;
+  const BASE = 'orders_base';
+  const localLoad = Y.load;
+  const localSave = Y.save;
+  let running = null, again = false, watcher = null;
+
+  async function once() {
+    if (!SD.cloud.cfg() || document.querySelector('.mask')) return false; // đang mở popup sửa thì chờ
+    const cloud = SD.cloudStore.store('orders');
+    const local = toItems(await D.loadOrders());
+    const base = await D.kvGet(BASE);
+    let doc = await cloud.pull();
+    const canWrite = SD.state.role !== 'view';
+    const pending = !canWrite ? {} : base ? diff(base, local) : firstChanges(local, doc.items);
+    if (Object.keys(pending).length) doc = await cloud.save(pending);
+    const now = toItems(await D.loadOrders());
+    const late = canWrite ? diff(local, now) : {}; // thay đổi xảy ra trong lúc đang đồng bộ
+    const next = fromItems(patch(doc.items, late), doc.updatedAt);
+    await D.saveOrders(next);
+    await D.kvSet(BASE, doc.items);
+    if (Object.keys(late).length) again = true;
+    Y.set(next);
+    return Object.keys(diff(now, toItems(next))).length > 0;
+  }
+
+  Y.sync = () => {
+    if (running) { again = true; return running; }
+    Y.syncing = true;
+    running = (async () => {
+      const errorBefore = Y.syncError;
+      const wasEmpty = !Object.keys((Y.cached() || { orders: {} }).orders).length;
+      let changed = false;
+      try {
+        do { again = false; changed = (await once()) || changed; } while (again);
+        Y.syncError = null;
+      } catch (e) { console.warn('đồng bộ đơn', e); Y.syncError = e.message; }
+      Y.syncing = false;
+      running = null;
+      if (watcher && !document.querySelector('.mask') && (changed || wasEmpty || errorBefore !== Y.syncError)) watcher(changed);
+    })();
+    return running;
+  };
+  /* trang đang mở đăng ký hàm vẽ lại rồi đồng bộ; redraw(true) = dữ liệu vừa đổi từ Drive */
+  Y.watch = (el, redraw) => {
+    watcher = redraw;
+    localLoad().then(() => Y.sync());
+    SD.live.watch('orders', el, () => Y.sync(), () => !!Y.syncError);
+  };
+  Y.save = async (next) => { await localSave(next); Y.sync(); };
+
+  /* dòng báo tình trạng đồng bộ, đặt đầu trang */
+  Y.syncNote = () => {
+    if (Y.syncError) return SD.vc.banner('err', `Chưa đồng bộ Drive: ${Y.syncError}. Đơn trên máy này vẫn được giữ.`);
+    return Y.syncing && !Object.keys((Y.cached() || { orders: {} }).orders).length ? SD.vc.banner('info', 'Đang lấy đơn từ Drive…') : null;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

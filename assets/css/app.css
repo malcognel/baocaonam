@@ -404,4 +404,8 @@ table.t tr.flt .inp,table.t tr.flt .sel{border-color:var(--line);width:100%;min-
 .tagx{border:0;background:transparent;cursor:pointer;color:inherit;padding:0 0 0 6px;font-size:14px}
 table.vt td{vertical-align:middle}
 table.vt .inp{width:100%;min-width:100px}
+/* thanh công cụ theo ngữ cảnh (trang Hàng hóa); điện thoại chỉ giữ icon */
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.actions .btn{min-width:38px;justify-content:center}
+@media (max-width:700px){.actions .btn:not(.pri) span:not(.ico){display:none}}
 

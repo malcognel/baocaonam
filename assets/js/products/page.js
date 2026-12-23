@@ -6,6 +6,7 @@
   const selected = new Set();
   const table = {}; // giữ từ khóa, bộ lọc cột, thứ tự, trang khi vẽ lại
   let undo = null; // { message, changes }
+  let doneBy = null; // mốc Drive ngay sau thay đổi của máy này
 
   SD.views.goods = (S) => {
     const U = SD.u;
@@ -32,6 +33,7 @@
       try {
         doc = await store().save(changes);
         undo = message ? { message, changes: back } : null;
+        doneBy = doc.updatedAt;
         problem = null;
         busy = false; draw();
         return true;
@@ -58,10 +60,25 @@
     }
 
     const picked = () => [...selected].map((id) => doc.items[id]).filter(Boolean);
-    const one = () => { const list = picked(); if (list.length === 1) return list[0]; U.toast('Hãy chọn đúng một hàng hóa.'); return null; };
+
+    /* thanh công cụ theo ngữ cảnh: Sửa, Nhân bản khi chọn đúng một; Xóa khi có chọn */
+    const actions = h('div', { class: 'actions' });
+    const act = (icon, label, onclick, cls, title) => h('button', { class: 'btn ' + (cls || ''), title: title || label, 'aria-label': title || label, onclick }, U.ico(icon), label ? h('span', null, label) : null);
+    function drawActions() {
+      const list = picked();
+      const one = list.length === 1 ? list[0] : null;
+      actions.replaceChildren(...[
+        list.length ? h('span', { class: 'mute' }, `Đã chọn ${list.length}`) : null,
+        one ? act(readOnly ? 'search' : 'edit', readOnly ? 'Xem' : 'Sửa', () => openForm(one, readOnly ? 'Hàng hóa' : 'Sửa hàng hóa')) : null,
+        one && !readOnly ? act('copy', 'Nhân bản', () => openForm(M.duplicate(one, doc.items), 'Nhân bản hàng hóa')) : null,
+        list.length && !readOnly ? act('trash', 'Xóa', remove, 'danger') : null,
+        readOnly ? null : act('plus', 'Thêm mới', () => openForm(M.blank(), 'Thêm hàng hóa'), 'pri'),
+        act('refresh', null, reload, '', 'Tải lại từ Drive')].filter(Boolean));
+    }
+
     async function remove() {
       const list = picked();
-      if (!list.length) return U.toast('Hãy chọn hàng hóa cần xóa.');
+      if (!list.length) return undefined;
       if (!confirm(`Xóa ${list.length} hàng hóa đã chọn? Ngay sau đó có thể Hoàn tác.`)) return undefined;
       const ok = await commit(Object.fromEntries(list.map((p) => [p.id, null])), `Đã xóa ${list.length} hàng hóa`);
       if (ok) { selected.clear(); draw(); }
@@ -76,7 +93,7 @@
     function list(rows) {
       const bool = (yes, no) => ({ filter: [['1', yes], ['0', no]] });
       return U.dataTable({
-        rows, state: table, pageSize: 50, csv: 'hang-hoa', footer: false, selected, rowId: (r) => r.id,
+        rows, state: table, pageSize: 50, csv: 'hang-hoa', footer: false, selected, rowId: (r) => r.id, onSelect: drawActions, toolbar: actions,
         sort: { k: 'name', dir: 'asc' },
         search: (r) => [r.sku, r.name, r.barcode, ...r.variants.map((v) => v.sku)].join(' '), searchPh: 'Tìm mã hoặc tên…',
         onRow: (r) => openForm(r, readOnly ? 'Hàng hóa' : 'Sửa hàng hóa'),
@@ -100,20 +117,22 @@
     function draw() {
       const rows = Object.values(doc.items);
       [...selected].forEach((id) => { if (!doc.items[id]) selected.delete(id); });
-      const btn = (label, onclick, cls) => h('button', { class: 'btn ' + (cls || ''), onclick }, label);
-      const bar = V.chipRow(null,
-        readOnly ? null : btn('+ Thêm mới', () => openForm(M.blank(), 'Thêm hàng hóa'), 'pri'),
-        readOnly ? null : btn('Nhân bản', () => { const p = one(); if (p) openForm(M.duplicate(p, doc.items), 'Nhân bản hàng hóa'); }),
-        readOnly ? null : btn('Sửa', () => { const p = one(); if (p) openForm(p, 'Sửa hàng hóa'); }),
-        readOnly ? null : btn('Xóa', remove, 'danger'),
-        btn('Nạp', reload));
+      drawActions();
       rootEl.replaceChildren(...[
         problem ? V.banner('err', 'Không đọc được dữ liệu trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
         undo ? V.doneBanner([undo.message], h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: async () => { const u = undo; if (await commit(u.changes)) U.toast('Đã hoàn tác.'); } }, 'Hoàn tác')) : null,
-        h('div', { class: 'card' }, bar,
-          h('div', { style: { marginTop: '12px' } },
-            rows.length ? list(rows) : h('div', { class: 'mute' }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "+ Thêm mới" để tạo.')))].filter(Boolean));
+        h('div', { class: 'card' },
+          rows.length ? list(rows) : [actions, h('div', { class: 'mute', style: { marginTop: '12px' } }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo.')])].filter(Boolean));
     }
+
+    /* máy khác vừa đổi: lấy bản mới, không hiện màn chờ */
+    async function follow() {
+      if (busy) return;
+      doc = await store().pull();
+      if (doc.updatedAt !== doneBy) undo = null; // hoàn tác cũ sẽ đè lên thay đổi của máy khác
+      problem = null; draw();
+    }
+    SD.live.watch('products', rootEl, follow);
 
     store().cached().then((c) => { doc = c; draw(); reload(); });
     draw();
