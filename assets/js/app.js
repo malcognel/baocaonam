@@ -44,7 +44,7 @@
     { line: true },
     { id: 'daily', label: 'Doanh số Online', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
     { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Danh sách hàng hóa dùng chung mọi cửa hàng, kèm số bán trong kỳ' },
-    { id: 'd-orders', parent: 'daily', label: 'Chi tiết đơn hàng', title: 'Doanh số Online · Chi tiết đơn hàng', ic: 'data', filters: false, sub: 'Từng dòng sản phẩm của từng đơn' },
+    { id: 'd-orders', parent: 'daily', label: 'Đơn hàng', title: 'Doanh số Online · Đơn hàng', ic: 'data', filters: false, sub: 'Mỗi dòng một đơn, bấm vào để xem phiếu hóa đơn' },
     { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
     { sep: 'Hệ thống' },
     { id: 'data', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },

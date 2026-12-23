@@ -92,7 +92,7 @@
           'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
           'Kéo file vào ô bên dưới. Web đọc đơn và so với bản đang có, chưa ghi gì.',
           'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
-          'Web chỉ giữ các cột cần cho báo cáo, không lưu tên, số điện thoại, địa chỉ khách.',
+          'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
         ]),
         V.statusCard('Đồng bộ qua Google Drive giữa các máy đã đăng nhập', [
           ['KiotViet', src('KiotViet')], ['mshopkeeper', src('mshopkeeper')],
@@ -137,9 +137,9 @@
         ] }).el)));
 
       root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Dữ liệu đơn hàng'),
-        h('div', { class: 'hint' }, 'Xóa hết đơn đã nhập. Bấm "Hoàn tác" ngay sau đó để lấy lại; tải lại trang thì không lấy lại được.'),
+        h('div', { class: 'hint' }, 'Xóa hết đơn đã nhập và đơn nhập tay. Bấm "Hoàn tác" ngay sau đó để lấy lại; tải lại trang thì không lấy lại được.'),
         h('button', { class: 'btn danger', onclick: () => {
-          if (!confirm('Xóa toàn bộ đơn hàng đã nhập và mọi chỉnh sửa? Đơn cũng bị xóa trên Drive và trên mọi máy khác.')) return;
+          if (!confirm('Xóa toàn bộ đơn hàng (kể cả đơn nhập tay) và mọi chỉnh sửa? Đơn cũng bị xóa trên Drive và trên mọi máy khác.')) return;
           undo = store; waiting = []; result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
           write({ orders: {}, files: [], updatedAt: null }, draw);
         } }, 'Xóa dữ liệu đã nhập'))));

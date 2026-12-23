@@ -47,9 +47,7 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang | `U.dataTable({ rows, cols, …, onRow, state })` | mọi trang |
 | biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'max' \| [[giá trị, nhãn]]` | Sản phẩm |
 | biến thể: chọn dòng | Ô chọn từng dòng và chọn tất cả dòng đang lọc | `selected: Set`, `rowId`, `onSelect` | Sản phẩm |
-| Thanh công cụ theo ngữ cảnh (`.actions`) | Nút có icon; Sửa, Nhân bản khi chọn một; Xóa khi có chọn; điện thoại chỉ icon | truyền vào `opt.toolbar` | Sản phẩm |
-| `SD.dailyEdits.open` | Popup sửa một dòng đơn, có xác nhận | `open({ row, edits, channels, statuses, onSave })` | Chi tiết đơn hàng |
-| `SD.dailyEdits.apply`, `.update` | Áp và ghi chỉnh sửa lên đơn (`daily-edits.js`) | `apply(orders, edits)` | mọi báo cáo Doanh số Online |
+| `SD.dailyEdits.apply`, `.diff`, `.lineOf` | Áp chỉnh sửa lên đơn, tính phần khác so với file (`daily-edits.js`) | `apply(orders, edits)`, `diff(đơnFile, đơnMuốnCó)` | mọi trang Doanh số Online |
 
 ## Hàng hóa và kho trên Drive
 
@@ -97,3 +95,31 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 ## Chưa ghi
 
 `V.card`, `V.banner`, `U.dataTable`, `U.chart`, `U.modal`, `U.toast`, `U.multiPicker` đã dùng chung từ trước, sẽ ghi khi làm đến họ tương ứng.
+
+## Bảng quản lý kiểu mshopkeeper (Sản phẩm, Đơn hàng)
+
+| Component | Dùng khi | Cách gọi | Trang dùng |
+|---|---|---|---|
+| `U.toolbar` (`ui-sheet.js`) | Thanh công cụ trên bảng; nút theo ngữ cảnh (chưa chọn: Thêm mới, Nạp, Xuất khẩu; chọn 1: thêm Nhân bản, Sửa, Xóa; chọn nhiều: Xóa) | `U.toolbar({ readOnly, add, copy, edit, remove, reload, export })` rồi `set(số dòng chọn)` | Sản phẩm, Đơn hàng |
+| `U.dataTable` với `sheet: true` | Bảng kẻ ô, lọc từng cột (`filter: 'text' \| 'num' \| 'date' \| [[giá trị, nhãn]]`), phân trang đủ nút | `exportCsv()` cho nút Xuất khẩu | Sản phẩm, Đơn hàng |
+| `U.formRow` | Dòng nhập "nhãn bên trái" trong popup | `U.formRow(nhãn, ô, bắt buộc)` | popup sản phẩm, popup đơn hàng |
+| `SD.products.variantEditor` | Ô Màu sắc, Size và bảng biến thể | `variantEditor({ p, readOnly, touch })` | popup sản phẩm |
+| `SD.orders.section` | Danh sách đơn hàng | `section({ readOnly, redraw })` rồi `setKeys(Set khóa đơn)` | Doanh số Online · Đơn hàng |
+| `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { readOnly, onEdit, onCopy, onRemove, onRevert })` | Đơn hàng |
+| `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, onSave })` | Đơn hàng |
+| `SD.daily.orderRows` | Gộp đơn đã áp chỉnh sửa thành mỗi đơn một dòng | `orderRows(đơn)` | Đơn hàng |
+| `V.dateInput` (`views-common.js`) | Mọi ô ngày, luôn hiện dd/mm/yy; `attrs.clearable` cho xóa ngày | `V.dateInput(giá trị, onPick, attrs)` | bộ lọc chung, lọc cột bảng, popup đơn hàng, Dữ liệu, moments |
+| `U.btn` | Nút `.btn` có icon trong popup | `U.btn(icon, nhãn, onclick, 'pri' \| 'danger')` | popup hàng hóa, popup đơn, hóa đơn |
+| `U.editModal` | Popup nhập liệu, hỏi trước khi bỏ nội dung đang sửa | `const m = U.editModal(tiêu đề)`; `m.touch()`, `m.open(body)`, `m.close()`, `m.leave` | popup hàng hóa, popup đơn |
+| `U.saveFoot` | Chân popup: Lưu, Lưu và nhân bản, Lưu và thêm mới, Hủy bỏ | `U.saveFoot({ readOnly, save(kiểu), leave })` | popup hàng hóa, popup đơn |
+| `U.sheet.table` | Bảng kẻ ô tĩnh hoặc có ô nhập (biến thể `vt`) | `U.sheet.table([[nhãn, là số]], hàng, hàng tổng, class)` | hóa đơn, popup đơn, biến thể |
+| `U.numOr` | Đọc ô số, bỏ trống là chưa hợp lệ | `U.numOr(chuỗi)` | popup hàng hóa, popup đơn |
+| `V.undoBanner` | Báo việc vừa làm kèm Hoàn tác | `V.undoBanner([câu], onUndo)` | Sản phẩm, Đơn hàng, Nhập đơn hàng |
+| `SD.orders.actions` | Dữ liệu đổi thế nào ở từng hành động đơn (có test) | `saveChanges`, `removeChanges`, `commit` | Đơn hàng |
+
+Token mới (`assets/css/manage.css`): `--bar`, `--bar-ink`, `--bar-hover`, `--radius-xs`.
+
+Test: `node --test tests/*.test.mjs` (dữ liệu giả).
+
+Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thêm dòng, gõ ô trong bản nháp thì không hỏi; "Hủy bỏ" lấy lại bản đã lưu.
+

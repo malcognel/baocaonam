@@ -51,9 +51,12 @@
   const localLoad = Y.load;
   const localSave = Y.save;
   let running = null, again = false, watcher = null;
+  let waiting = false; // bỏ lượt vì đang mở popup: lần dò sau phải đồng bộ lại
 
   async function once() {
-    if (!SD.cloud.cfg() || document.querySelector('.mask')) return false; // đang mở popup sửa thì chờ
+    if (!SD.cloud.cfg()) return false;
+    waiting = !!document.querySelector('.mask'); // đang mở popup sửa thì chờ
+    if (waiting) return false;
     const cloud = SD.cloudStore.store('orders');
     const local = toItems(await D.loadOrders());
     const base = await D.kvGet(BASE);
@@ -92,7 +95,7 @@
   Y.watch = (el, redraw) => {
     watcher = redraw;
     localLoad().then(() => Y.sync());
-    SD.live.watch('orders', el, () => Y.sync(), () => !!Y.syncError);
+    SD.live.watch('orders', el, () => Y.sync(), () => !!Y.syncError || waiting);
   };
   Y.save = async (next) => { await localSave(next); Y.sync(); };
 
