@@ -100,10 +100,12 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 
 | Component | Dùng khi | Cách gọi | Trang dùng |
 |---|---|---|---|
-| `U.toolbar` (`ui-sheet.js`) | Thanh công cụ trên bảng; nút theo ngữ cảnh (chưa chọn: Thêm mới, Nạp, Xuất khẩu; chọn 1: thêm Nhân bản, Sửa, Xóa; chọn nhiều: Xóa) | `U.toolbar({ readOnly, add, copy, edit, remove, reload, export })` rồi `set(số dòng chọn)` | Sản phẩm, Đơn hàng |
+| `U.toolbar` (`ui-sheet.js`) | Thanh công cụ trên bảng; nút theo ngữ cảnh (chưa chọn: Thêm mới, Nạp, Nhập khẩu, Xuất khẩu; chọn 1: thêm Nhân bản, Sửa, Xóa; chọn nhiều: Xóa). "Nhập khẩu" chỉ hiện khi truyền `import` | `U.toolbar({ readOnly, add, copy, edit, remove, reload, import, export })` rồi `set(số dòng chọn)` | Sản phẩm, Đơn hàng |
 | `U.dataTable` với `sheet: true` | Bảng kẻ ô, lọc từng cột (`filter: 'text' \| 'num' \| 'date' \| [[giá trị, nhãn]]`), phân trang đủ nút | `exportCsv()` cho nút Xuất khẩu | Sản phẩm, Đơn hàng |
 | `U.formRow` | Dòng nhập "nhãn bên trái" trong popup | `U.formRow(nhãn, ô, bắt buộc)` | popup sản phẩm, popup đơn hàng |
 | `SD.products.variantEditor` | Ô Màu sắc, Size và bảng biến thể | `variantEditor({ p, readOnly, touch })` | popup sản phẩm |
+| `SD.products.importDialog` | Nhập khẩu hàng hóa từ Excel (nút trên thanh công cụ, ẩn với vai chỉ xem) | `importDialog({ items(), commit(changes, câu báo) })` | Sản phẩm |
+| `SD.products.importer` | Nhận cột, gộp mã biến thể, trộn với danh sách (có test) | `guess`, `readRows`, `group`, `plan` | Sản phẩm |
 | `SD.orders.section` | Danh sách đơn hàng | `section({ readOnly, redraw })` rồi `setKeys(Set khóa đơn)` | Doanh số Online · Đơn hàng |
 | `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { readOnly, onEdit, onCopy, onRemove, onRevert })` | Đơn hàng |
 | `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, onSave })` | Đơn hàng |

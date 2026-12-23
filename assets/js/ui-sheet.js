@@ -6,8 +6,8 @@
   const { h, ico } = U;
 
   /* ---------- thanh công cụ ---------- */
-  /* opt: readOnly, add, copy, edit, remove, reload, export. Trả { el, set(số dòng đang chọn) }
-     Nút theo ngữ cảnh: chưa chọn dòng nào thì chỉ có Thêm mới, Nạp, Xuất khẩu */
+  /* opt: readOnly, add, copy, edit, remove, reload, import (bỏ trống thì không có nút), export. Trả { el, set(số dòng đang chọn) }
+     Nút theo ngữ cảnh: chưa chọn dòng nào thì chỉ có Thêm mới, Nạp, Nhập khẩu, Xuất khẩu */
   U.toolbar = (opt) => {
     const make = (icon, label, fn, cls) => h('button', { class: 'tbtn ' + (cls || ''), title: label, 'aria-label': label, onclick: fn }, ico(icon), h('span', null, label));
     const ro = opt.readOnly;
@@ -16,7 +16,7 @@
     const edit = make(ro ? 'search' : 'edit', ro ? 'Xem' : 'Sửa', opt.edit);
     const remove = ro ? null : make('trash', 'Xóa', opt.remove);
     const info = h('span', { class: 'tinfo' });
-    const el = h('div', { class: 'toolbar' }, add, copy, edit, remove, make('refresh', 'Nạp', opt.reload), make('down', 'Xuất khẩu', opt.export), info);
+    const el = h('div', { class: 'toolbar' }, add, copy, edit, remove, make('refresh', 'Nạp', opt.reload), !ro && opt.import ? make('up', 'Nhập khẩu', opt.import) : null, make('down', 'Xuất khẩu', opt.export), info);
     const set = (n) => {
       if (copy) copy.hidden = n !== 1;
       edit.hidden = n !== 1;

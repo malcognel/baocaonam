@@ -119,6 +119,6 @@
     return { stats, unlisted: [...rest].map(([code, r]) => ({ key: 'sold:' + code, draft: draftOf(code, r.lines), sale: r.sale })) };
   }
 
-  SD.products = { TYPES, STATES, stateOf, stateName, blank, newId, attrOf, variantName, genVariants, duplicate, validate, salesRows };
+  SD.products = { TYPES, STATES, stateOf, stateName, splitName, blank, newId, attrOf, variantName, genVariants, duplicate, validate, salesRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.products;
 })(typeof window !== 'undefined' ? window : globalThis);

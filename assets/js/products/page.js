@@ -76,6 +76,7 @@
       edit: () => one() && openForm(one(), editTitle),
       remove,
       reload,
+      import: () => M.importDialog({ items: () => doc.items, commit }),
       export: () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')),
     });
     const onSelect = () => bar.set(picked().length);
@@ -138,7 +139,7 @@
         problem ? V.banner('err', 'Không đọc được danh sách trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
         undo ? V.undoBanner([undo.message], async () => { const u = undo; if (await commit(u.changes)) U.toast('Đã hoàn tác.'); }) : null,
         h('div', { class: 'card' }, bar.el,
-          rows.length ? list(rows) : h('div', { class: 'mute' }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo.'),
+          rows.length ? list(rows) : h('div', { class: 'mute' }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo, hoặc "Nhập khẩu" từ file Excel.'),
           h('div', { class: 'mute', style: { marginTop: '8px' } }, 'Số bán tính theo kỳ và bộ lọc ở trên. Dòng "Chưa có trong danh sách" là mã đã bán nhưng chưa khai báo, bấm vào để thêm.'))].filter(Boolean));
     }
 
