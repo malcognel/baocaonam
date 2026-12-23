@@ -1,4 +1,4 @@
-/* Tổng hợp doanh thu SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý hoặc năm.
+/* Tổng hợp doanh thu SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý hoặc năm.
    Mặc định tháng gần nhất. Chưa VAT là số chính, gồm VAT ghi kèm. Cột Tổng đứng đầu. */
 (function () {
   'use strict';
@@ -15,9 +15,9 @@
 
   /* c = vị trí doanh thu trong F.c của model (off, ký gửi, online) */
   const CHAN = [
-    { k: 'onl', name: 'Online', c: 5, color: '#ec5fb4' },
-    { k: 'off', name: '184 Trần Phú', c: 1, color: '#6f7cff' },
-    { k: 'kg', name: 'Ký gửi', c: 3, color: '#ffb26b' },
+    { k: 'off', name: SD.vc.CH_NAME[0], c: 1, color: SD.vc.CH_COL[0] },
+    { k: 'kg', name: SD.vc.CH_NAME[1], c: 3, color: SD.vc.CH_COL[1] },
+    { k: 'onl', name: SD.vc.CH_NAME[2], c: 5, color: SD.vc.CH_COL[2] },
   ];
   const MOM = { k: 'mo', name: 'moments', color: '#3fc1c9' };
   const OTH = { k: 'oth', name: 'Khác', color: '#a78bfa' };

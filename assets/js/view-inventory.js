@@ -14,7 +14,6 @@
   const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
   const NEED = ['out', 'crit', 'warn', 'part'];
   const NEED_KID = ['out', 'crit', 'warn'];
-  const CH_TABS = [[7, 'Tất cả kênh'], [1, 'Offline Hội An'], [2, 'Ký gửi'], [4, 'Online']];
   const stTag = (s) => h('span', { class: 'tg ' + C.STATUS[s].cls }, C.STATUS[s].label);
   // nhãn mã cha: 'out' = phần lớn nhu cầu đã hết hàng
   const pTag = (p) => h('span', { class: 'tg ' + C.STATUS[p.status].cls }, p.status === 'out' ? (p.stock <= 0 ? 'Hết hàng' : 'Hết phần lớn') : C.STATUS[p.status].label);
@@ -139,16 +138,8 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
       const agg = { out: 0, crit: 0, warn: 0, part: 0, sug: 0, val: 0 };
       need.forEach((p) => { if (agg[p.status] !== undefined) agg[p.status]++; agg.sug += p.sug; agg.val += p.sugValue; });
 
-      root.append(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
-        `Tốc độ bán lấy từ ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}, doanh thu đến ${U.dateVN(M.asOfSales)}). `,
-        `Hàng về mất ${st.leadDays} ngày: mã nào còn bán được dưới ${st.leadDays} ngày là sẽ hết trước khi kịp về (nhập gấp), dưới ${st.leadDays + st.coverDays} ngày là sắp cần nhập.`));
-
-      /* 1. kênh bán */
+      /* 1. bộ lọc, kênh bán, tìm kiếm */
       const chCount = (cm) => baseOf(S.getR(cm), qSet).length;
-      root.append(V.chTabs(CH_TABS, fCh, (cm) => { fCh = cm; fGroup = 'all'; fSt = 'need'; draw(); }, { count: chCount }));
-      if (fCh !== 7) root.append(h('div', { class: 'hint', style: { margin: '-4px 0 12px 4px' } }, `Tốc độ bán chỉ tính từ kênh ${V.CH_NAME[Math.log2(fCh)]}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.CH_NAME[Math.log2(fCh)]} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, xem thêm tab "Tất cả kênh".`));
-
-      /* 1b. bộ lọc và tìm kiếm */
       const selF = (label, get, set, opts) => V.field(label, V.select(opts, get(), (v) => { set(v); draw(); }));
       let qTimer = null;
       const hadQ = document.activeElement && document.activeElement.id === 'inv-q';
@@ -159,10 +150,16 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           selF('Hạng ABC', () => fAbc, (v) => { fAbc = v; }, [['all', 'Tất cả'], ['A', 'A · bán chạy'], ['B', 'B · trung bình'], ['C', 'C · đuôi dài']]),
           selF('Đủ bán', () => fCov, (v) => { fCov = v; }, [['all', 'Tất cả']].concat(BUCKETS)),
           V.field('Đề xuất nhập ≥ (triệu đ)', h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: fMinVal, onchange: (e) => { fMinVal = e.target.value.trim(); draw(); } }))),
+        V.channelRow(fCh, (cm) => { fCh = cm; fGroup = 'all'; fSt = 'need'; draw(); }, { count: chCount,
+          extra: [isFilt() ? V.clearBtn(() => { fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; draw(); }) : null] }),
         V.filterSum(
           h('span', null, h('b', null, U.int(need.length)), fq ? ' mã cha khớp "' + fq + '" (tìm trong cả mã đủ hàng và tồn dư)' : ' mã cha cần nhập' + (isFilt() ? ' sau khi lọc' : '')),
           fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, U.ico('chart'), ' Xem chung ' + U.int(need.length) + ' mã') : null,
-          isFilt() ? V.clearBtn(() => { fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; draw(); }) : null)));
+          fCh !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán chỉ tính từ kênh ${V.CH_NAME[Math.log2(fCh)]}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.CH_NAME[Math.log2(fCh)]} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, xem thêm chip kênh "Tất cả".`) : null)));
+      root.append(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
+        `Tốc độ bán lấy từ ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}, doanh thu đến ${U.dateVN(M.asOfSales)}). `,
+        `Hàng về mất ${st.leadDays} ngày: mã nào còn bán được dưới ${st.leadDays} ngày là sẽ hết trước khi kịp về (nhập gấp), dưới ${st.leadDays + st.coverDays} ngày là sắp cần nhập.`));
+
       if (hadQ) requestAnimationFrame(() => { const el = document.getElementById('inv-q'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } } });
 
       /* 2. tổng quan một dòng */

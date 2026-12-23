@@ -62,10 +62,14 @@
     h('span', { class: 'sp' }),
     h('span', { class: 'mute' }, note));
 
-  /** tab kênh bán. tabs: [[cm, nhãn]]; o: count(cm) hiện số, style */
-  V.chTabs = (tabs, current, onPick, o = {}) => h('div', { class: 'tabs', style: o.style }, tabs.map(([cm, label]) =>
-    h('button', { class: 'tab' + (current === cm ? ' on' : ''), onclick: () => onPick(cm) },
-      cm === 7 ? null : h('i', { style: { background: V.CH_COL[Math.log2(cm)] } }), label, o.count ? h('span', { class: 'cnt' }, U.int(o.count(cm))) : null)));
+  /** hàng chip dưới lưới ô lọc (kênh, nguồn, nút nhóm, nút bỏ lọc) */
+  V.chipRow = (label, ...kids) => h('div', { class: 'sfrow' }, label ? V.lbl(label) : null, ...kids);
+
+  /* kênh bán SUNDAY: một thứ tự, một tên, một màu cho mọi trang. cm là mặt nạ bit, 7 = tất cả */
+  V.CH_PICKS = [[7, 'Tất cả'], ...CH_NAME.map((n, i) => [1 << i, n])];
+  /** chọn kênh bằng chip. o: count(cm) hiện số mã; extra: nút đặt cuối hàng */
+  V.channelRow = (current, onPick, o = {}) => V.chipRow('Kênh', V.CH_PICKS.map(([cm, name]) =>
+    V.chip(o.count ? [name, h('span', { class: 'cnt' }, U.int(o.count(cm)))] : name, { on: current === cm, dot: cm === 7 ? null : CH_COL[Math.log2(cm)], onClick: () => onPick(cm) })), ...(o.extra || []));
 
   /** nút chọn nhiều nhóm; chọn hết hoặc bỏ hết thì trả null (= tất cả) */
   V.groupBtn = (all, selected, onPick, text) => {

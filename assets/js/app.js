@@ -25,7 +25,7 @@
   const icon = (k) => h('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>` });
 
   const ROUTES = [
-    { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
+    { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
     { line: true },
     { id: 'daily', label: 'Doanh số Online', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
     { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Gộp đơn sàn và đơn chat theo mã SKU' },
@@ -91,12 +91,6 @@
   }
   S.rebuild = rebuild;
 
-  /* bấm một lần là xem riêng kênh đó; 7 = tất cả */
-  function chips() {
-    const chip = (cm, name, color) => SD.vc.chip(name, { on: S.flt.cm === cm, dot: color, onClick: () => { S.flt.cm = cm; render(); } });
-    return [chip(7, 'Tất cả'), ...SD.parse.CHANNELS.map((ch, i) => chip(1 << i, ch.name, ['var(--off)', 'var(--kg)', 'var(--onl)'][i]))];
-  }
-
   function filterBar(route) {
     const M = S.M, f = S.flt, V = SD.vc;
     const months = M.months.map((m) => [m, U.monthVN(m)]);
@@ -113,9 +107,9 @@
         V.select(V.CMP, f.cmp, (v) => { f.cmp = v; render(); }));
     }
     if (route.filters) {
-      bar.append(V.lbl('Kênh', { marginLeft: '8px' }), ...chips());
-      bar.append(V.groupBtn(M.groups, f.groups, (s) => { f.groups = s; render(); }));
-      if (f.groups || f.cm !== 7) bar.append(V.clearBtn(() => { f.groups = null; f.cm = 7; render(); }));
+      bar.append(V.channelRow(f.cm, (cm) => { f.cm = cm; render(); }, { extra: [
+        V.groupBtn(M.groups, f.groups, (s) => { f.groups = s; render(); }),
+        f.groups || f.cm !== 7 ? V.clearBtn(() => { f.groups = null; f.cm = 7; render(); }) : null] }));
     }
     return bar;
   }

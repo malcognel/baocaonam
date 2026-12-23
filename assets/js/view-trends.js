@@ -107,7 +107,7 @@
           { k: 'mom', label: 'MoM/ngày', num: true, get: (r) => r.mom, fmt: (v) => (v === null ? '' : U.delta(v)) },
           { k: 'yoy', label: 'YoY/ngày', num: true, get: (r) => r.yoy, fmt: (v) => (v === null ? '' : U.delta(v)) },
           { k: 'yoyT', label: 'YoY tổng', num: true, get: (r) => r.yoyTot, fmt: (v) => (v === null ? '' : U.delta(v)) },
-          { k: 'c0', label: 'Offline', num: true, get: (r) => r.s.ch[1], fmt: U.vnd },
+          { k: 'c0', label: V.CH_NAME[0], num: true, get: (r) => r.s.ch[1], fmt: U.vnd },
           { k: 'c1', label: 'Ký gửi', num: true, get: (r) => r.s.ch[3], fmt: U.vnd },
           { k: 'c2', label: 'Online', num: true, get: (r) => r.s.ch[5], fmt: U.vnd },
           { k: 'po', label: '% Online', num: true, get: (r) => (r.s.r ? r.s.ch[5] / r.s.r : 0), fmt: (v) => U.pct0(v) },
@@ -149,7 +149,7 @@
       cols: [
         { k: 'key', label: 'Nhóm hàng', get: (r) => r.key },
         { k: 'r', label: 'Tổng DT', num: true, get: (r) => r.r, fmt: U.vnd },
-        { k: 'c0', label: 'Offline', num: true, get: (r) => r.ch[1], fmt: U.vnd },
+        { k: 'c0', label: V.CH_NAME[0], num: true, get: (r) => r.ch[1], fmt: U.vnd },
         { k: 'c1', label: 'Ký gửi', num: true, get: (r) => r.ch[3], fmt: U.vnd },
         { k: 'c2', label: 'Online', num: true, get: (r) => r.ch[5], fmt: U.vnd },
         { k: 'mix', label: 'Cơ cấu', nosort: true, get: (r) => r.ch, fmt: (v) => V.chBar(v), noCsv: true },

@@ -10,7 +10,6 @@
   const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
   const NEED = ['out', 'crit', 'warn', 'part'];
   const IDLE = ['over', 'slow'];
-  const CH_TABS = [[7, 'Tất cả kênh'], [1, 'Offline'], [2, 'Ký gửi'], [4, 'Online']];
   const BUCKETS = [
     ['out', 'Hết hàng', '#f0527a'], ['d15', '< 15 ngày', '#f97316'], ['d30', '15–30 ngày', '#e6b800'], ['d60', '30–60 ngày', '#84cc16'],
     ['d90', '60–90 ngày', '#22c55e'], ['d180', '90–180 ngày', '#6366f1'], ['dmax', '> 180 ngày', '#8b5cf6'], ['nosale', 'Không bán', '#a3a8c7'],
@@ -68,7 +67,6 @@
       const q = h('input', { class: 'inp', id: 'sr-q', placeholder: 'Từ khóa: áo thun, mã, nhóm…', value: F.q, oninput: (e) => { F.q = e.target.value.trim(); clearTimeout(qTimer); qTimer = setTimeout(draw, 300); } });
       const mv = h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: F.minVal, style: { width: '96px' }, onchange: (e) => setF({ minVal: e.target.value.trim() }) });
       root.append(V.filterCard(
-        V.chTabs(CH_TABS, F.ch, (cm) => setF({ ch: cm }), { style: { marginBottom: '10px' } }),
         V.fields(
           V.field('Nhóm hàng', gbtn),
           sel('Tình trạng', 'st', [['all', 'Tất cả'], ['need', 'Cần nhập (4 mức)'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần nhập'], ['part', 'Thiếu vài màu/size'], ['ok', 'Đủ hàng'], ['idle', 'Tồn dư + không bán'], ['over', 'Tồn dư'], ['slow', 'Không bán'], ['low', 'Bán ít']]),
@@ -76,11 +74,11 @@
           sel('Đủ bán', 'cov', [['all', 'Tất cả']].concat(BUCKETS.map(([k, t]) => [k, t]))),
           V.field('Giá trị tồn ≥ (triệu đ)', mv),
           V.field('Tìm kiếm', q, { cls: 'sfq' })),
+        V.channelRow(F.ch, (cm) => setF({ ch: cm }), { extra: [isFiltered() ? V.clearBtn(() => { F = F0(); draw(); }) : null] }),
         V.filterSum(
           h('span', null, h('b', null, U.int(L.length)), ` / ${U.int(all.length)} mã cha`, isFiltered() ? ` · ${U.short(sum(L, (p) => p.value))} / ${U.short(K.value)} giá trị tồn` : ''),
           F.ch !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán tính riêng kênh ${V.CH_NAME[Math.log2(F.ch)]}; tồn kho là tồn chung.`) : null,
-          F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, F.q, L) }, U.ico('chart'), ' Xem chung ' + U.int(L.length) + ' mã') : null,
-          isFiltered() ? h('button', { class: 'btn', onclick: () => { F = F0(); draw(); } }, U.ico('close'), ' Bỏ lọc') : null)));
+          F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, F.q, L) }, U.ico('chart'), ' Xem chung ' + U.int(L.length) + ' mã') : null)));
 
       if (!L.length) {
         root.append(V.banner('warn', 'Không có mã cha nào khớp bộ lọc. Hãy nới bớt điều kiện hoặc bấm "Bỏ lọc".'));
