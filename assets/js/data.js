@@ -181,7 +181,16 @@
   }
   const saveSales = (s) => idbSet('sales', s);
   const saveInv = (i) => idbSet('inv', i);
-  async function resetLocal() { await idbDel('sales'); await idbDel('inv'); for (const k of ['cloud_products', 'cloud_orders', 'orders_base']) await idbDel(k); }
+  /* xóa bản import trên máy, giữ lại một bản để Hoàn tác; bản lưu từ Drive thì tải lại được */
+  async function resetLocal() {
+    await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv') });
+    for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'orders_base']) await idbDel(k);
+  }
+  async function undoReset() {
+    const back = (await idbGet('reset_backup')) || {};
+    for (const k of ['sales', 'inv']) if (back[k]) await idbSet(k, back[k]);
+    await idbDel('reset_backup');
+  }
   /* đơn hàng hằng ngày (trang Bán hàng hằng ngày) */
   const loadOrders = () => idbGet('orders').then((o) => o || { orders: {}, files: [], updatedAt: null }).catch(() => ({ orders: {}, files: [], updatedAt: null }));
   const saveOrders = (o) => idbSet('orders', o);
@@ -219,7 +228,7 @@
 
   SD.data = {
     emptySales, emptyInv, previewSales, applySales, previewInventory, applyInventory, inventoryTotals,
-    load, saveSales, saveInv, loadOrders, saveOrders, resetLocal, kvGet: idbGet, kvSet: idbSet, getSettings, setSettings, DEFAULT_SETTINGS, cloudCall,
+    load, saveSales, saveInv, loadOrders, saveOrders, resetLocal, undoReset, kvGet: idbGet, kvSet: idbSet, getSettings, setSettings, DEFAULT_SETTINGS, cloudCall,
     monthEnd, coverDays, isPartial, sumRev, sumQty, fmtN, fmtD,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.data;

@@ -181,7 +181,7 @@
     keyFromHash();
     rebuild();
     /* mở web hoặc tải lại đều vào trang đầu (quản lý: Tổng quan chung), bỏ mục còn sót trên thanh địa chỉ */
-    S.route = SD.perms.home(S.perms);
+    S.route = sessionStorage.getItem('justReset') && SD.perms.canSee(S.perms, 'data') ? 'data' : SD.perms.home(S.perms); // vừa xóa dữ liệu trên máy: về lại trang đó để Hoàn tác
     if (location.hash && location.hash !== '#' + S.route) history.replaceState(null, '', location.pathname + location.search + '#' + S.route);
     render();
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab

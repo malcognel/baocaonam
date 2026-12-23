@@ -104,7 +104,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 
 | Component | Dùng khi | Cách gọi | Trang dùng |
 |---|---|---|---|
-| `U.toolbar` (`ui-sheet.js`) | Thanh công cụ trên bảng; nút theo ngữ cảnh (chưa chọn: Thêm mới, Nạp, Nhập khẩu, Xuất khẩu; chọn 1: thêm Nhân bản, Sửa, Xóa; chọn nhiều: Xóa). "Nhập khẩu" chỉ hiện khi truyền `import` | `U.toolbar({ readOnly, add, copy, edit, remove, reload, import, export })` rồi `set(số dòng chọn)` | Sản phẩm, Đơn hàng |
+| `U.toolbar` (`ui-sheet.js`) | Thanh công cụ trên bảng; nút theo ngữ cảnh (chưa chọn: Thêm mới, Xóa, Nạp, Nhập khẩu, Xuất khẩu; chọn 1: thêm Nhân bản, Sửa). Xóa luôn hiện, chưa tích dòng thì nhắc. "Nhập khẩu" chỉ hiện khi truyền `import` | `U.toolbar({ readOnly, add, copy, edit, remove, reload, import, export })` rồi `set(số dòng chọn)` | Sản phẩm, Đơn hàng |
 | `U.dataTable` với `sheet: true` | Bảng kẻ ô, lọc từng cột (`filter: 'text' \| 'num' \| 'date' \| [[giá trị, nhãn]]`), phân trang đủ nút | `exportCsv()` cho nút Xuất khẩu | Sản phẩm, Đơn hàng |
 | `U.formRow` | Dòng nhập "nhãn bên trái" trong popup | `U.formRow(nhãn, ô, bắt buộc)` | popup sản phẩm, popup đơn hàng |
 | `SD.products.variantEditor` | Ô Màu sắc, Size và bảng biến thể | `variantEditor({ p, readOnly, touch })` | popup sản phẩm |
@@ -125,6 +125,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `U.saveFoot` | Chân popup: Lưu, Lưu và nhân bản, Lưu và thêm mới, Hủy bỏ | `U.saveFoot({ readOnly, single, save(kiểu), leave })`; `single`: chỉ Lưu và Hủy bỏ | popup hàng hóa, popup đơn, popup tài khoản |
 | `U.sheet.table` | Bảng kẻ ô tĩnh hoặc có ô nhập (biến thể `vt`) | `U.sheet.table([[nhãn, là số]], hàng, hàng tổng, class)` | hóa đơn, popup đơn, biến thể |
 | `U.numOr` | Đọc ô số, bỏ trống là chưa hợp lệ | `U.numOr(chuỗi)` | popup hàng hóa, popup đơn |
+| `U.undoStack` (`ui-sheet.js`) | Hoàn tác thứ vừa bỏ trong popup chưa lưu (dòng hàng, màu, size, biến thể) | `U.undoStack()` → `{ el, push(câu, lấyLại), clear() }` | Popup đơn hàng, hàng hóa |
 | `V.undoBanner` | Báo việc vừa làm kèm Hoàn tác | `V.undoBanner([câu], onUndo)` | Sản phẩm, Đơn hàng, Nhập đơn hàng |
 | `SD.orders.actions` | Dữ liệu đổi thế nào ở từng hành động đơn (có test) | `saveChanges`, `removeChanges`, `commit` | Đơn hàng |
 

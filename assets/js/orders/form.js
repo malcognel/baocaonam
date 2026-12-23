@@ -35,6 +35,14 @@
     const voucher = NS.voucherDiscount(o, { sum: goodsSum, touch, onChange: () => showTotal() });
 
     const rows = h('tbody');
+    const undo = U.undoStack();
+    function dropLine(l, i) {
+      const what = l.sku || l.name || `số ${i + 1}`;
+      if (!confirm(`Bỏ dòng ${what} khỏi đơn? Ngay sau đó có thể Hoàn tác.`)) return;
+      const redraw = () => { touch(); drawLines(); showTotal(); };
+      o.lines.splice(i, 1); redraw();
+      undo.push(`Đã bỏ dòng ${what}`, () => { o.lines.splice(i, 0, l); redraw(); });
+    }
     function drawLines(focus) {
       rows.replaceChildren(...o.lines.map((l, i) => {
         const sum = h('td', { class: 'num' });
@@ -57,7 +65,7 @@
         return h('tr', null,
           h('td', null, i + 1), h('td', null, sku), h('td', null, name), h('td', null, unit),
           h('td', null, n('q')), h('td', null, n('price')), h('td', null, off.select), h('td', null, off.box), sum,
-          h('td', null, h('button', { class: 'btn danger', title: 'Bỏ dòng này', 'aria-label': 'Bỏ dòng này', onclick: () => { if ((l.sku || l.name) && !confirm(`Bỏ dòng ${l.sku || l.name} khỏi đơn? Bấm "Hủy bỏ" ở popup để lấy lại bản đã lưu.`)) return; o.lines.splice(i, 1); touch(); drawLines(); showTotal(); } }, U.ico('trash'))));
+          h('td', null, h('button', { class: 'btn danger', title: 'Bỏ dòng này', 'aria-label': 'Bỏ dòng này', onclick: () => dropLine(l, i) }, U.ico('trash'))));
       }));
     }
 
@@ -97,6 +105,7 @@
           U.formRow('Khách đã trả', money('paid')),
           U.formRow('Thu hộ', h('input', { type: 'checkbox', checked: !!o.cod, onchange: (e) => { o.cod = e.target.checked; touch(); } })))),
       h('div', { class: 'fsec' }, 'Hàng hóa'),
+      undo.el,
       U.sheet.table(['STT', 'Mã SKU', 'Tên hàng hóa', 'ĐVT', 'Số lượng', 'Đơn giá', 'Loại KM', 'Tiền KM', 'Thành tiền', ''].map((x) => [x]), rows, null, 'vt ol'),
       h('div', { style: { marginTop: '8px' } }, U.btn('plus', 'Thêm dòng', () => { o.lines.push(newLine()); touch(); drawLines(o.lines.length - 1); })),
       h('div', { class: 'binfo', style: { marginTop: '14px' } }, h('div', { class: 'frow' }, h('span', null, 'Giảm giá trên phiếu'), h('div', { class: 'dpair' }, voucher.select, voucher.box)), U.formRow('Tổng thanh toán', total), U.formRow('Giảm phí giao hàng', money('shipOff'))),

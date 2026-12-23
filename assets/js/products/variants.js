@@ -9,17 +9,33 @@
     const U = SD.u;
     const h = U.h;
     const num = U.numOr;
-    const ask = (what) => confirm(`Bỏ ${what}? Mã và giá đã sửa của biến thể bị bỏ sẽ mất; bấm "Hủy bỏ" ở popup để lấy lại bản đã lưu.`);
+    const ask = (what) => confirm(`Bỏ ${what}? Biến thể bị bỏ mất theo cả mã và giá đã sửa. Ngay sau đó có thể Hoàn tác.`);
+    const undo = U.undoStack();
     const tags = h('div', { class: 'tagrows' });
     const table = h('div');
 
     const setAttr = (key, list) => { p[key] = list; p.variants = M.genVariants(p, p.colors, p.sizes); touch(); drawTags(); drawTable(); };
+    const redraw = () => { touch(); drawTags(); drawTable(); };
+    function drop(key, label, x) {
+      const what = `${label.toLowerCase()} "${x}"`;
+      if (!ask(what)) return;
+      const before = { list: p[key], variants: p.variants };
+      setAttr(key, p[key].filter((y) => y !== x));
+      undo.push('Đã bỏ ' + what, () => { p[key] = before.list; p.variants = before.variants; redraw(); });
+    }
+    function dropVariant(v) {
+      if (!ask(`biến thể ${v.sku}`)) return;
+      const before = p.variants;
+      p.variants = before.filter((x) => x !== v); touch(); drawTable();
+      undo.push('Đã bỏ biến thể ' + v.sku, () => { p.variants = before; redraw(); });
+    }
     function drawTags(focus) {
       tags.replaceChildren(...[['colors', 'Màu sắc'], ['sizes', 'Size']].map(([key, label]) => {
         const add = (raw) => {
           const val = String(raw).replace(/,/g, '').trim();
           if (!val || p[key].some((x) => x.toLowerCase() === val.toLowerCase())) return;
           if (!p.sku.trim()) { U.toast('Nhập mã SKU trước để sinh mã biến thể.'); return; }
+          undo.clear(); // bảng biến thể đã sinh lại, bản chụp cũ không còn đúng
           setAttr(key, p[key].concat(val));
           drawTags(key);
         };
@@ -27,7 +43,7 @@
         const box = readOnly ? null : U.combo({ cls: 'taginp', label, placeholder: 'Chọn hoặc gõ rồi Enter', options: () => known(key).filter((x) => !p[key].includes(x)), onPick: (o) => add(o.value), onEnter: add, onChange: add, onType: (v) => { if (v.endsWith(',')) add(v); } });
         if (box && focus === key) setTimeout(() => box.input.focus(), 0);
         return h('div', { class: 'tagrow' }, h('span', null, label), h('div', { class: 'tags' },
-          p[key].map((x) => h('span', { class: 'pill' }, x, readOnly ? null : h('button', { class: 'tagx', title: 'Bỏ ' + x, onclick: () => { if (ask(`${label.toLowerCase()} "${x}"`)) setAttr(key, p[key].filter((y) => y !== x)); } }, '×'))),
+          p[key].map((x) => h('span', { class: 'pill' }, x, readOnly ? null : h('button', { class: 'tagx', title: 'Bỏ ' + x, onclick: () => drop(key, label, x) }, '×'))),
           box));
       }));
     }
@@ -48,12 +64,12 @@
             hideCost ? null : h('td', null, cell(v, 'cost', 'number')),
             before,
             h('td', null, cell(v, 'price', 'number', show)),
-            h('td', null, readOnly ? null : h('button', { class: 'btn danger', title: 'Bỏ biến thể này', 'aria-label': 'Bỏ biến thể này', onclick: () => { if (!ask(`biến thể ${v.sku}`)) return; p.variants = p.variants.filter((x) => x !== v); touch(); drawTable(); } }, U.ico('trash'))));
+            h('td', null, readOnly ? null : h('button', { class: 'btn danger', title: 'Bỏ biến thể này', 'aria-label': 'Bỏ biến thể này', onclick: () => dropVariant(v) }, U.ico('trash'))));
       }), null, 'vt'));
     }
 
     drawTags();
     drawTable();
-    return { tags, table, draw: drawTable };
+    return { tags, table, undo: undo.el, draw: drawTable };
   };
 })();

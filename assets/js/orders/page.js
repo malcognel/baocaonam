@@ -73,7 +73,9 @@
       const changes = NS.actions.removeChanges(store(), list);
       selected.clear();
       if (beforeWrite) beforeWrite(); // đóng phiếu trước, để đồng bộ chạy ngay
-      return write(changes, `Đã xóa ${what}`);
+      const ok = await write(changes, `Đã xóa ${what}`);
+      if (ok) notice.scrollIntoView({ block: 'center' }); // cho thấy nút Hoàn tác
+      return ok;
     }
 
     function view(row) {

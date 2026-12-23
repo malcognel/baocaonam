@@ -141,6 +141,15 @@
       root.replaceChildren();
       if (empty) root.append(h('div', { class: 'banner info' }, 'Chưa có dữ liệu. Kéo các file "Doanh thu theo mặt hàng" và "Tổng hợp nhập xuất tồn kho" vào ô bên dưới để bắt đầu.'));
       if (lastResult) root.append(V.doneBanner(lastResult));
+      if (sessionStorage.getItem('justReset')) {
+        root.append(V.undoBanner(['Đã xóa dữ liệu import trên máy này'], async () => {
+          sessionStorage.removeItem('justReset');
+          await D.undoReset();
+          const d = await D.load();
+          S.sales = d.sales; S.inv = d.inv; S.from = d.from; S.sales.log = S.sales.log || [];
+          S.rebuild(); S.render(); U.toast('Đã hoàn tác.');
+        }));
+      }
 
       /* hướng dẫn nhanh */
       root.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
@@ -215,7 +224,7 @@
             h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, U.ico('down'), ' Sao lưu (.json)'),
             h('button', { class: 'btn', onclick: () => jsonIn.click() }, U.ico('up'), ' Khôi phục từ sao lưu'), jsonIn,
             h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js trong thư mục web rồi đẩy lên GitHub', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, U.ico('down'), ' Xuất data cho web (sales.js + inventory.js)')),
-          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web?')) { await D.resetLocal(); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
+          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web? Ngay sau đó có thể Hoàn tác.')) { await D.resetLocal(); sessionStorage.setItem('justReset', '1'); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
         cloudCard(S)));
     };
     draw();

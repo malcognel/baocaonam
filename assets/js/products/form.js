@@ -4,10 +4,10 @@
   const M = SD.products;
 
   /**
-   * open({ title, product, items, readOnly, hideCost (vai không được xem giá mua), onSave(bản ghi, nút) })
+   * open({ title, product, items, readOnly, hideCost (vai không được xem giá mua), onSave(bản ghi, nút), onRemove(đóng popup) })
    * nút: 'save' | 'copy' (lưu rồi nhân bản) | 'new' (lưu rồi thêm mới)
    */
-  SD.products.form = ({ title, product, items, readOnly, hideCost, onSave }) => {
+  SD.products.form = ({ title, product, items, readOnly, hideCost, onSave, onRemove }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -62,8 +62,9 @@
         h('div', { class: 'fchecks' }, h('b', null, 'Trạng thái kinh doanh'), state(true), state(false))),
       h('div', { class: 'fsec' }, 'Thông tin thuộc tính'),
       attrs.tags,
+      attrs.undo,
       attrs.table,
-      U.saveFoot({ readOnly, save, leave: modal.leave }));
+      U.saveFoot({ readOnly, save, leave: modal.leave, remove: onRemove ? () => onRemove(modal.close) : null }));
     modal.open(body);
   };
 })();

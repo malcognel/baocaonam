@@ -55,6 +55,7 @@
     function openForm(product, title) {
       M.form({
         title, product, items: doc.items, readOnly, hideCost: !may.cost,
+        onRemove: !readOnly && doc.items[product.id] ? (close) => removeItems([doc.items[product.id]], close) : null,
         onSave: async (p, mode) => {
           const existed = !!doc.items[p.id];
           const record = Object.assign({}, p, { updatedAt: new Date().toISOString() });
@@ -85,14 +86,16 @@
     });
     const onSelect = () => bar.set(picked().length);
 
-    async function remove() {
-      const list = picked();
+    async function removeItems(list, beforeWrite) {
       if (!list.length) return undefined;
-      if (!confirm(`Xóa ${list.length} hàng hóa đã chọn? Ngay sau đó có thể Hoàn tác.`)) return undefined;
-      const ok = await commit(Object.fromEntries(list.map((p) => [p.id, null])), `Đã xóa ${list.length} hàng hóa`);
-      if (ok) { selected.clear(); draw(); }
+      const what = list.length === 1 ? `hàng hóa ${list[0].sku}` : `${list.length} hàng hóa`;
+      if (!confirm(`Xóa ${what}? Ngay sau đó có thể Hoàn tác.`)) return undefined;
+      if (beforeWrite) beforeWrite();
+      const ok = await commit(Object.fromEntries(list.map((p) => [p.id, null])), `Đã xóa ${what}`);
+      if (ok) { list.forEach((p) => selected.delete(p.id)); draw(); notice.scrollIntoView({ block: 'center' }); } // cho thấy nút Hoàn tác
       return undefined;
     }
+    function remove() { return removeItems(picked()); }
 
     const price = (p, key) => {
       const list = p.variants.length ? p.variants.map((v) => v[key]) : [p[key]];
