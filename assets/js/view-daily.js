@@ -52,20 +52,21 @@
       if (flt.preset === 'all') { flt.from = days[0]; flt.to = last; }
       const channels = group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
       if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
-      const inRange = all.filter((l) => l.d >= flt.from && l.d <= flt.to && (flt.ch === 'all' || l.ch === flt.ch));
+      const ch = goods ? 'all' : flt.ch; // hàng hóa dùng chung mọi kênh: trang Sản phẩm không lọc kênh
+      const inRange = all.filter((l) => l.d >= flt.from && l.d <= flt.to && (ch === 'all' || l.ch === ch));
       const list = inRange.filter(STATUS[flt.st][1]);
 
       const dateInput = (key) => V.dateInput(flt[key], (v) => { flt.preset = 'custom'; flt[key] = v; if (flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = v; draw(); });
       const chip = (v, name) => V.chip(name, { on: flt.ch === v, dot: v === 'all' ? null : color(v), onClick: () => { flt.ch = v; draw(); } });
-      const dirty = flt.preset !== 'last' || flt.ch !== 'all' || flt.st !== 'live';
+      const dirty = flt.preset !== 'last' || ch !== 'all' || flt.st !== 'live';
+      const clear = dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.st = 'live'; if (!goods) flt.ch = 'all'; draw(); }) : null;
       rootEl.append(V.filterCard(
         V.fields(
           V.field('Kỳ', V.periodSelect(['day', 'd7', 'd14', 'last', 'all', 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
           V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
           V.field('Đến ngày', dateInput('to'), { tag: 'div' }),
           V.field('Trạng thái', V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))),
-        V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)),
-          dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.ch = 'all'; flt.st = 'live'; draw(); }) : null)));
+        goods ? clear && V.chipRow(null, clear) : V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)), clear)));
 
       const empty = () => rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
       const money = [

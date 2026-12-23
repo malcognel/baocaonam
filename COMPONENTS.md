@@ -56,7 +56,7 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null })`, `cached()` | Sản phẩm |
 | `SD.live.watch` (`live.js`) | Trang cần thấy thay đổi của máy khác: 4 giây hỏi Drive một lần, hoãn khi đang gõ hoặc mở popup | `watch(tệp, khung trang, khi đổi)` | Hàng hóa, Doanh số Online |
 | `SD.daily.watch`, `.syncNote` (`daily-sync.js`) | Đồng bộ đơn với Drive: sau mỗi lần lưu, khi mở trang, khi Drive đổi | `watch(khung trang, vẽ lại)` | Doanh số Online |
-| `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán | `section({ host, readOnly })` rồi `setSales(dòng đơn)` | Doanh số Online · Sản phẩm |
+| `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán gộp mọi kênh (không có lọc Kênh) | `section({ host, readOnly })` rồi `setSales(dòng đơn)` | Doanh số Online · Sản phẩm |
 | `SD.products` (`products/model.js`) | Sinh biến thể màu/size, nhân bản, kiểm tra trùng mã | `genVariants`, `duplicate`, `validate` | Sản phẩm |
 | `SD.products.form` (`products/form.js`) | Popup thêm, sửa, nhân bản | `form({ title, product, items, readOnly, onSave })` | Sản phẩm |
 | `U.modal` (`guard`) | Hỏi trước khi đóng popup đang sửa dở (X, Esc, bấm ra ngoài) | `U.modal(title, body, { guard })` | Popup sản phẩm |
