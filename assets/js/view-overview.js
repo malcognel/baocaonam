@@ -80,7 +80,7 @@
 
     /* --- biểu đồ tháng --- */
     const showN = Math.min(ser.length, Math.max(24, inPeriod.length));
-    const view = ser.slice(-showN);
+    const view = ser.filter((s) => s.m <= f.to).slice(-showN); // dừng ở kỳ đang chọn
     const idx = new Map(ser.map((s, i) => [s.m, i]));
     const yoy = view.map((s) => { const i = idx.get(C.addMonths(s.m, -12)); return i === undefined ? null : ser[i].r; });
     const sh = (hex, p) => (p ? hex + '80' : hex);

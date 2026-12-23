@@ -135,7 +135,7 @@
       return V.kpi({ title: V.CH_NAME[i], value: U.short(r), sub: `${U.pct0(r / tot)} doanh thu · ${U.int(q)} cái · ${U.vnd(q ? r / q : 0)} đ/cái`, delta: T0 ? C.pct(r, T0.ch[i * 2 + 1]) : undefined, cmpText: T0 ? 'vs ' + S.cmpLabel() : '' });
     })));
     const ser = C.series(M, { cm: 7, groups: S.flt.groups });
-    const view = ser.slice(-Math.max(24, C.monthsBetween(f.from, f.to).length));
+    const view = ser.filter((s) => s.m <= f.to).slice(-Math.max(24, C.monthsBetween(f.from, f.to).length)); // dừng ở kỳ đang chọn
     root.append(h('div', { class: 'grid g2', style: { marginBottom: '14px' } },
       V.card('Doanh thu từng kênh theo tháng', 'Đường — cho thấy kênh nào đang tăng, kênh nào đang giảm', U.chart({
         type: 'line', data: { labels: view.map((s) => U.monthS(s.m)), datasets: [0, 1, 2].map((i) => ({ label: V.CH_NAME[i], data: view.map((s) => s.ch[i * 2 + 1]), borderColor: V.CH_COL[i], backgroundColor: V.CH_COL[i], tension: .25, pointRadius: 1.5 })) },

@@ -281,8 +281,8 @@
     S.sales.log = S.sales.log || [];
     keyFromHash();
     rebuild();
-    const id = location.hash.slice(1);
-    if (ROUTES.some((r) => r.id === id)) S.route = id;
+    /* mở web hoặc tải lại đều vào Tổng quan chung, bỏ mục còn sót trên thanh địa chỉ */
+    if (location.hash && location.hash !== '#total') history.replaceState(null, '', location.pathname + location.search + '#total');
     render();
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
     await refresh(true);
