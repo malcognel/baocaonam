@@ -4,8 +4,10 @@
  * Web app này làm: báo ngày cập nhật (meta, rev), trả dữ liệu (get), ghi cả tệp (put), ghi từng bản ghi (patch).
  * Dữ liệu nằm trong thư mục Drive "SUNDAY-BaoCao-Data" (hoặc thư mục có ID đặt ở FOLDER_ID).
  *
+ * Quyền theo vai nằm ở Rules.gs, tài khoản nhân viên ở Accounts.gs.
+ *
  * CÀI ĐẶT (làm một lần, bằng tài khoản Google sở hữu Drive):
- *  1. script.google.com → Dự án mới → dán toàn bộ file này vào Code.gs.
+ *  1. script.google.com → Dự án mới → dán file này vào Code.gs, thêm Rules.gs, Accounts.gs, CukCuk.gs cùng nội dung.
  *  2. Cài đặt dự án (bánh răng) → Thuộc tính tập lệnh → thêm:
  *       API_KEY   = một chuỗi bí mật dài, tự đặt (ví dụ 32 ký tự ngẫu nhiên): mã GHI, chỉ chủ dùng
  *       VIEW_KEY  = (tùy chọn) mã XEM, chỉ đọc, đưa cho người xem qua link .../#k=MÃ_XEM
@@ -121,9 +123,9 @@ function rev_(key) {
   const cache = CacheService.getScriptCache();
   const ck = 'role_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(key)));
   if (!cache.get(ck)) {
-    const role = role_(key);
-    if (!role) return { ok: false, error: 'Sai mã bí mật' };
-    cache.put(ck, role, 600);
+    const who = who_(key);
+    if (!who) return { ok: false, error: 'Sai mã bí mật' };
+    cache.put(ck, who.role, 600);
   }
   const names = Object.keys(FILES);
   const got = cache.getAll(names.map(function (n) { return 'rev_' + n; }));
@@ -152,31 +154,40 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' });
   }
-  if (req.action === 'login') return out_(login_(req.payload && req.payload.code));
+  if (req.action === 'login') {
+    const q = req.payload || {};
+    return out_(q.id !== undefined ? accountLogin_(q.id, q.proof) : login_(q.code)); // ID + mật khẩu, hoặc mã Authenticator
+  }
   if (req.action === 'rev') return out_(rev_(req.key)); // chỉ đọc mốc, không cần khóa chung
-  // API_KEY = mã ghi (đọc + ghi). VIEW_KEY = mã xem (chỉ đọc), tùy chọn.
-  const role = role_(req.key);
-  if (!role) return out_({ ok: false, error: 'Sai mã bí mật' });
-  if ((req.action === 'put' || req.action === 'patch') && role !== 'write') return out_({ ok: false, error: 'Mã xem không có quyền ghi' });
-  if (req.action === 'sync') return out_(syncNow_()); // nút "Cập nhật ngay" (moments): chạy ngoài khóa chung vì momPut_ tự khóa
+  // API_KEY và Authenticator = quản lý. VIEW_KEY = chỉ xem. Còn lại là thẻ của tài khoản nhân viên.
+  const who = who_(req.key);
+  if (!who) return out_({ ok: false, error: 'Sai mã bí mật' });
+  const perms = permsOf_(who.role);
+  const denied = { ok: false, error: 'Tài khoản này không có quyền làm việc đó' };
+  if (req.action === 'put' && !perms.manageData) return out_(denied);
+  // nút "Cập nhật ngay" (moments): chạy ngoài khóa chung vì momPut_ tự khóa
+  if (req.action === 'sync') return out_(perms.data ? syncNow_() : denied);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const p = req.payload || {};
     if (req.action === 'meta') {
-      return out_({
-        ok: true,
-        role: role,
-        sales: { updatedAt: prop_('UPDATED_sales') || null },
-        inv: { updatedAt: prop_('UPDATED_inv') || null },
-      });
+      const meta = { ok: true, role: who.role === 'manager' ? 'write' : who.role, perms: perms, user: who.id ? { id: who.id, name: who.name } : null };
+      if (perms.data) {
+        meta.sales = { updatedAt: prop_('UPDATED_sales') || null };
+        meta.inv = { updatedAt: prop_('UPDATED_inv') || null };
+      }
+      return out_(meta);
     }
+    if (req.action === 'accounts') return out_(perms.accounts ? { ok: true, accounts: accountList_() } : denied);
+    if (req.action === 'accountSave') return out_(perms.accounts ? accountSave_(p, who.id) : denied);
     if (!FILES[p.what] && req.action !== 'meta') return out_({ ok: false, error: 'Thiếu "what"' });
     if (req.action === 'get') {
+      if (!canRead_(perms, p.what)) return out_(denied);
       const f = file_(FILES[p.what], false);
       if (!f) return out_({ ok: true, data: null });
-      return out_({ ok: true, data: JSON.parse(f.getBlob().getDataAsString('UTF-8')) });
+      return out_({ ok: true, data: redact_(perms, p.what, JSON.parse(f.getBlob().getDataAsString('UTF-8'))) });
     }
     if (req.action === 'put') {
       if (!p.data || typeof p.data !== 'object') return out_({ ok: false, error: 'Thiếu dữ liệu' });
@@ -196,11 +207,14 @@ function doPost(e) {
       if (RECORDS.indexOf(p.what) < 0 || !p.changes || typeof p.changes !== 'object') return out_({ ok: false, error: 'Thiếu dữ liệu' });
       const f = file_(FILES[p.what], true);
       const old = f.getBlob().getDataAsString('UTF-8');
-      const doc = applyPatch_(old ? JSON.parse(old) : {}, p.changes, new Date().toISOString());
+      const before = old ? JSON.parse(old) : {};
+      const ok = allowed_(perms, p.what, p.changes, before.items || {}); // chặn theo vai
+      if (!ok) return out_(denied);
+      const doc = applyPatch_(before, ok.changes, new Date().toISOString());
       if (old && old !== '{}') file_(FILES[p.what].replace('.json', '.prev.json'), true).setContent(old);
       f.setContent(JSON.stringify(doc));
       stamp_(p.what, doc.updatedAt);
-      return out_({ ok: true, data: doc });
+      return out_({ ok: true, data: redact_(perms, p.what, doc), skipped: ok.skipped });
     }
     return out_({ ok: false, error: 'Hành động không hỗ trợ' });
   } catch (err) {
