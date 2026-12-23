@@ -53,15 +53,17 @@
     return Object.assign({}, p, { id: newId(), sku, barcode: '', variants, colors: [...p.colors], sizes: [...p.sizes] });
   }
 
-  /* trả câu báo lỗi, hoặc null nếu lưu được */
-  function validate(p, items) {
+  /* trả câu báo lỗi, hoặc null nếu lưu được. taken(MÃ) thay cho items khi kiểm hàng loạt (đỡ quét lại cả danh sách) */
+  function validate(p, items, taken) {
     if (!p.name.trim()) return 'Chưa nhập tên hàng hóa.';
     if (!p.sku.trim()) return 'Chưa nhập mã SKU.';
-    const used = allSkus(items, p.id);
+    const others = taken ? null : allSkus(items, p.id);
+    const used = new Set();
+    const isUsed = (k) => used.has(k) || (taken ? taken(k) : others.has(k));
     for (const sku of [p.sku, ...p.variants.map((v) => v.sku)]) {
       const k = sku.trim().toUpperCase();
       if (!k) return 'Có biến thể chưa có mã SKU.';
-      if (used.has(k)) return `Mã SKU ${sku} bị trùng.`;
+      if (isUsed(k)) return `Mã SKU ${sku} bị trùng.`;
       used.add(k);
     }
     const nums = [p.cost, p.price, p.vat, ...p.variants.flatMap((v) => [v.cost, v.price])];

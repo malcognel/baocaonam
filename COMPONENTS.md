@@ -105,6 +105,7 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `U.formRow` | Dòng nhập "nhãn bên trái" trong popup | `U.formRow(nhãn, ô, bắt buộc)` | popup sản phẩm, popup đơn hàng |
 | `SD.products.variantEditor` | Ô Màu sắc, Size và bảng biến thể | `variantEditor({ p, readOnly, touch })` | popup sản phẩm |
 | `SD.products.importDialog` | Nhập khẩu hàng hóa từ Excel (nút trên thanh công cụ, ẩn với vai chỉ xem) | `importDialog({ items(), commit(changes, câu báo) })` | Sản phẩm |
+| `SD.products.openXlsx` | Mở file Excel mã hóa bằng khóa mặc định (mshopkeeper xuất kiểu này); file đặt mật khẩu riêng trả `null` | `openXlsx(XLSX, bytes)` | popup Nhập khẩu |
 | `SD.products.importer` | Nhận cột, gộp mã biến thể, trộn với danh sách (có test) | `guess`, `readRows`, `group`, `plan` | Sản phẩm |
 | `SD.orders.section` | Danh sách đơn hàng | `section({ readOnly, redraw })` rồi `setKeys(Set khóa đơn)` | Doanh số Online · Đơn hàng |
 | `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { readOnly, onEdit, onCopy, onRemove, onRevert })` | Đơn hàng |

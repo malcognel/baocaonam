@@ -5,7 +5,8 @@
   const M = SD.products;
   const store = () => SD.cloudStore.store('products');
   const selected = new Set();
-  const table = {}; // giữ từ khóa, bộ lọc cột, thứ tự, trang khi vẽ lại
+  /* giữ từ khóa, bộ lọc cột, thứ tự, trang khi vẽ lại. Mặc định ẩn hàng ngừng kinh doanh như mshopkeeper */
+  const table = { f: { state: 'on|new' } };
   let undo = null; // { message, changes }
   let doneBy = null; // mốc Drive ngay sau thay đổi của máy này
 
@@ -115,7 +116,7 @@
           money('price', 'Giá bán TB'),
           { k: 'show', label: 'Hiển thị trên MH bán hàng', filter: [['Có', 'Có'], ['Không', 'Không']], get: yes },
           { k: 'type', label: 'Loại hàng hóa', filter: M.TYPES.map((t) => [t, t]), get: (r) => (r.unlisted ? '' : r.type) },
-          { k: 'state', label: 'Trạng thái', filter: M.STATES, get: M.stateOf, fmt: (v) => (v === 'new' ? h('span', { class: 'pill' }, M.stateName(v)) : M.stateName(v)), csv: (r) => M.stateName(M.stateOf(r)) },
+          { k: 'state', label: 'Trạng thái', filter: [['on|new', 'Chưa ngừng bán'], ...M.STATES], get: M.stateOf, fmt: (v) => (v === 'new' ? h('span', { class: 'pill' }, M.stateName(v)) : M.stateName(v)), csv: (r) => M.stateName(M.stateOf(r)) },
           sold('q', 'SL bán', U.int),
           sold('net', 'Doanh thu', U.vnd),
           sold('orders', 'Số đơn', U.int),

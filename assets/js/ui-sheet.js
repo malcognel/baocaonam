@@ -39,7 +39,7 @@
 
   /* kind: 'text' | 'num' | 'date' | [[giá trị, nhãn]]. f: chuỗi (danh sách) hoặc { op, v } */
   function match(kind, value, f) {
-    if (Array.isArray(kind)) return !f || String(value) === f;
+    if (Array.isArray(kind)) return !f || f.split('|').includes(String(value)); // lựa chọn gộp: 'a|b'
     if (!f || f.v === undefined || f.v === '') return true;
     const op = f.op || OPS[kind][0][0];
     if (kind === 'text') return TEXT[op](low(value), low(f.v));

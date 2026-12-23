@@ -7,7 +7,11 @@
 
   async function readFile(file) {
     let wb;
-    try { wb = XLSX.read(await file.arrayBuffer(), { type: 'array' }); } catch (e) { throw new Error(/password|encrypt/i.test(e.message) ? LOCKED : 'Không đọc được file: ' + e.message); }
+    try {
+      const bytes = await M.openXlsx(XLSX, new Uint8Array(await file.arrayBuffer()));
+      if (!bytes) throw new Error('password');
+      wb = XLSX.read(bytes, { type: 'array' });
+    } catch (e) { throw new Error(/password|encrypt/i.test(e.message) ? LOCKED : 'Không đọc được file: ' + e.message); }
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false });
     if (rows.length < 2) throw new Error('File không có dòng hàng hóa nào.');
     return rows;
@@ -46,7 +50,7 @@
     }
 
     function columns() {
-      const names = file.rows[file.header].map((v, i) => [String(i), v ? String(v) : `Cột ${i + 1}`]);
+      const names = Array.from(I.headers(file.rows, file.header), (v, i) => [String(i), v ? String(v).replace(/\s+/g, ' ') : `Cột ${i + 1}`]);
       return h('div', { class: 'binfo' }, I.FIELDS.map(([k, label]) => U.formRow(label,
         V.select([['', '— Không dùng —'], ...names], file.map[k] === undefined ? '' : String(file.map[k]), (v) => { if (v === '') delete file.map[k]; else file.map[k] = Number(v); draw(); }),
         k === 'sku' || k === 'name')));

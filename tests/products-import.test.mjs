@@ -75,3 +75,22 @@ test('có cột mã hàng cha thì gom theo cột đó', () => {
   const p = Object.values(plan.changes)[0];
   assert.deepEqual([p.sku, p.name, p.variants.length, p.sizes], ['AAA', 'Áo lụa', 2, ['S', 'M']]);
 });
+
+test('file mshopkeeper: tiêu đề hai tầng, tên mẫu mã, cột Ngừng kinh doanh', () => {
+  const data = [['MS_030'],
+    ['SKUCode', 'ModelCode', 'ModelName', 'InventoryItemName', 'ShowInMenu', 'Inactive'],
+    ['THÔNG TIN HÀNG HÓA', null, null, null, 'Hiển thị trên màn hình bán hàng', 'Ngừng kinh doanh'],
+    ['Mã SKU', 'Mã SKU mẫu mã', 'Tên mẫu mã', 'Tên hàng hóa (*)', null, null],
+    ['BK1-RE-S', 'BK1', 'Bikini A', 'Bikini A (Red/Small)', null, 'Có'],
+    ['BK1-RE-M', 'BK1', 'Bikini A', 'Bikini A (Red/Medium)', null, null],
+    ['BK1-XX', null, null, 'Bikini A lẻ', 'Không', null]];
+  const { g, plan } = run({}, data);
+  assert.deepEqual([g.header, g.map.parentName, g.map.show, g.map.active], [3, 2, 4, 5]);
+  assert.equal(plan.added, 2); // dòng không có mã cha đứng riêng
+  const p = bySku(plan.changes, 'BK1');
+  assert.deepEqual([p.name, p.variants.length, p.sizes], ['Bikini A', 2, ['Small', 'Medium']]);
+  assert.equal(p.active, true);
+  assert.equal(bySku(plan.changes, 'BK1-XX').show, false);
+  const stopped = run({}, data.slice(0, 5)).plan;
+  assert.equal(bySku(stopped.changes, 'BK1').active, false);
+});
