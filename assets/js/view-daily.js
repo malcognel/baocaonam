@@ -110,7 +110,7 @@
   const COLORS = { Shopee: '#ffb26b', Facebook: '#7a6cff', Website: '#3fc1c9', Zalo: '#ec5fb4', Instagram: '#a78bfa', TikTok: '#34c27a' };
   const color = (c) => COLORS[c] || '#a3a8c7';
   const gap = { marginTop: '14px' };
-  const flt = { preset: 'month', from: null, to: null, ch: 'all', st: 'live' };
+  const flt = { preset: 'last', from: null, to: null, ch: 'all', st: 'live' };
   const STATUS = { live: ['Trừ đơn hủy', (l) => !isCancel(l.st)], sure: ['Trừ đơn hủy và đơn tạm', (l) => !isCancel(l.st) && !isDraft(l.st)], done: ['Chỉ đơn hoàn thành', (l) => /hoàn thành/i.test(l.st)], draft: ['Chỉ đơn tạm', (l) => isDraft(l.st)], all: ['Tất cả', () => true] };
   let store = null, note = null;
 
@@ -202,24 +202,25 @@
       const days = [...new Set(all.map((l) => l.d))].sort();
       const last = days[days.length - 1];
       if (flt.preset === 'day') { flt.from = flt.to = last; }
-      if (flt.preset === 'week') { flt.to = last; flt.from = new Date(Date.parse(last + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10); }
-      if (flt.preset === 'month') { flt.from = last.slice(0, 8) + '01'; flt.to = last; }
+      if (flt.preset === 'd7' || flt.preset === 'd14') { flt.to = last; flt.from = new Date(Date.parse(last + 'T12:00:00Z') - (Number(flt.preset.slice(1)) - 1) * 86400000).toISOString().slice(0, 10); }
+      if (flt.preset === 'last') { flt.from = last.slice(0, 8) + '01'; flt.to = last; }
       if (flt.preset === 'all') { flt.from = days[0]; flt.to = last; }
       const channels = group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
       if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
       const inRange = all.filter((l) => l.d >= flt.from && l.d <= flt.to && (flt.ch === 'all' || l.ch === flt.ch));
       const list = inRange.filter(STATUS[flt.st][1]);
 
-      const dateInput = (key) => h('input', { type: 'date', class: 'inp', value: flt[key], onchange: (e) => { if (!e.target.value) return; flt.preset = 'custom'; flt[key] = e.target.value; if (flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = e.target.value; draw(); } });
+      const dateInput = (key) => V.dateInput(flt[key], (v) => { flt.preset = 'custom'; flt[key] = v; if (flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = v; draw(); });
       const chip = (v, name) => V.chip(name, { on: flt.ch === v, dot: v === 'all' ? null : color(v), onClick: () => { flt.ch = v; draw(); } });
+      const dirty = flt.preset !== 'last' || flt.ch !== 'all' || flt.st !== 'live';
       rootEl.append(V.filterCard(
-        V.filterRow({ marginTop: 0 },
-          V.lbl('Kỳ'),
-          V.select([['day', 'Ngày mới nhất'], ['week', '7 ngày gần nhất'], ['month', 'Tháng mới nhất'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']], flt.preset, (v) => { flt.preset = v; draw(); }),
-          V.range(dateInput('from'), dateInput('to')),
-          V.lbl('Trạng thái', { marginLeft: '8px' }),
-          V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); })),
-        V.filterRow(null, V.lbl('Kênh'), chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
+        V.fields(
+          V.field('Kỳ', V.periodSelect(['day', 'd7', 'd14', 'last', 'all', 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
+          V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
+          V.field('Đến ngày', dateInput('to'), { tag: 'div' }),
+          V.field('Trạng thái', V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))),
+        V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)),
+          dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.ch = 'all'; flt.st = 'live'; draw(); }) : null)));
 
       const empty = () => rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
       const money = [
@@ -247,7 +248,7 @@
 
       const net = sum(list, 'net'), n = orderCount(list), draft = inRange.filter((l) => isDraft(l.st));
       const disc = sum(list, 'disc') + sum(list, 'voucher'), gross = sum(list, 'gross');
-      rootEl.append(h('div', { class: 'grid kpis', style: gap },
+      rootEl.append(V.kpiGrid(gap,
         V.kpi({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }),
         V.kpi({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }),
         V.kpi({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }),

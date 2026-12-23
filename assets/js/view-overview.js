@@ -23,7 +23,7 @@
     const root = h('div');
     V.periodNotes(S).forEach((n) => root.append(n));
 
-    root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+    root.append(V.kpiGrid({ marginBottom: '14px' },
       V.kpi({ hero: true, title: 'Doanh thu', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText, spark: U.spark(inPeriod.map((s) => s.r), { color: '#ffffff' }) }),
       V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText, spark: U.spark(inPeriod.map((s) => s.perDay), { color: '#3fc1c9' }) }),
       V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText }),

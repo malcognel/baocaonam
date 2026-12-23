@@ -204,7 +204,7 @@
     const stop = all.filter((x) => x.a <= 0 && x.b > 0).sort((a, b) => b.b - a.b);
     const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
 
-    root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+    root.append(V.kpiGrid({ marginBottom: '14px' },
       V.kpi({ title: 'Thay đổi doanh thu', value: U.short(T.r - T0.r), delta: C.pct(T.r, T0.r), cmpText: 'vs ' + S.cmpLabel() }),
       V.kpi({ title: 'Mã cha tăng', value: U.int(up.length), sub: '+' + U.short(sum(up, 'd')) }),
       V.kpi({ title: 'Mã cha giảm', value: U.int(down.length), sub: U.short(sum(down, 'd')) }),

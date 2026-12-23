@@ -24,6 +24,15 @@
       h('div', { class: 'd' }, o.delta !== undefined ? [U.delta(o.delta, { invert: o.invert }), o.cmpText ? h('span', { class: 'mute' }, o.cmpText) : null] : null, o.sub ? h('span', { class: 'mute' }, o.sub) : null),
       o.spark ? h('div', { class: 'spark' }, o.spark) : null);
 
+  /* hàng thẻ KPI: chia cột theo số thẻ để không rớt một thẻ lẻ */
+  V.kpiGrid = (style, ...cards) => {
+    const list = cards.flat().filter(Boolean), n = list.length;
+    const el = h('div', { class: 'grid kpis', style }, list);
+    el.style.setProperty('--cols', n <= 5 ? n : Math.ceil(n / 2));
+    el.style.setProperty('--cols-s', n <= 3 ? n : [5, 6, 9].includes(n) ? 3 : 4);
+    return el;
+  };
+
   V.banner = (kind, ...kids) => h('div', { class: 'banner ' + kind }, h('div', null, ...kids));
 
   /* ---------- bộ lọc: nhãn, chip, ô chọn, thanh lọc (cách dùng: COMPONENTS.md) ---------- */
@@ -43,17 +52,32 @@
   /* các kiểu so sánh kỳ, dùng chung mọi thanh lọc */
   V.CMP = [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']];
 
-  /** ô "từ → đến" */
-  V.range = (from, to) => [from, h('span', { class: 'mute' }, '→'), to];
+  /* danh sách "Kỳ" chung: một thứ tự, một tên. Trang chỉ chọn những mục dữ liệu của mình tính được */
+  V.PERIODS = [['day', 'Ngày mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'], ['last', 'Tháng mới nhất'], ['lastfull', 'Tháng đủ gần nhất'],
+    ['qtd', 'Quý này'], ['ytd', 'Từ đầu năm'], ['l12', '12 tháng gần nhất'], ['lyear', 'Năm trước'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']];
+  /** ô chọn kỳ. labels: đổi tên mục theo đơn vị đang xem (quý, năm) */
+  V.periodSelect = (keys, value, onPick, labels = {}) => V.select(V.PERIODS.filter(([k]) => keys.includes(k)).map(([k, t]) => [k, labels[k] || t]), value, onPick);
+
+  /** ô ngày hiện dd/mm/yy; bấm vào mở lịch của máy. attrs: min, max */
+  V.dateInput = (value, onPick, attrs) => h('span', { class: 'datebox' },
+    h('span', { class: 'sel' }, U.dateVN(value)),
+    h('input', Object.assign({ type: 'date', value }, attrs, {
+      onclick: (e) => { try { e.target.showPicker(); } catch (x) { /* trình duyệt không hỗ trợ thì lịch mở theo cách mặc định */ } },
+      onchange: (e) => { if (e.target.value) onPick(e.target.value); },
+    })));
 
   /** thẻ bộ lọc, lưới ô lọc trong thẻ, dòng tóm tắt cuối thẻ, ô lọc có nhãn */
-  V.filterCard = (...kids) => h('div', { class: 'card sfbar' }, ...kids);
+  /* trên điện thoại thẻ lọc thu vào nút "Bộ lọc"; mở rồi thì giữ mở khi trang vẽ lại, đổi trang thì thu lại */
+  V.filterOpen = false;
+  V.filterCard = (...kids) => {
+    const card = h('div', { class: 'card sfbar' + (V.filterOpen ? ' fopen' : '') },
+      h('button', { class: 'btn ftoggle', type: 'button', onclick: () => { V.filterOpen = card.classList.toggle('fopen'); } }, U.ico('sliders'), ' Bộ lọc'),
+      h('div', { class: 'sfbody' }, ...kids));
+    return card;
+  };
   V.fields = (...kids) => h('div', { class: 'sfgrid' }, ...kids);
   V.filterSum = (...kids) => h('div', { class: 'sfsum' }, ...kids);
   V.field = (label, control, o = {}) => h(o.tag || 'label', { class: 'sf' + (o.cls ? ' ' + o.cls : '') }, V.lbl(label), control);
-
-  /** dòng lọc nằm trong nội dung trang (đặt display tại chỗ vì .filters bị ẩn trên điện thoại) */
-  V.filterRow = (style, ...kids) => h('div', { class: 'filters', style: Object.assign({ display: 'flex' }, style) }, ...kids);
 
   /** thanh chọn chỉ số của các trang xu hướng. metrics: { khóa: [nhãn, …] } */
   V.metricBar = (metrics, current, onPick, note) => h('div', { class: 'tb' },
@@ -179,7 +203,7 @@
       rp && rp._class ? V.chip('Hạng ' + rp._class, { on: true }) : null,
       rp ? h('span', { class: 'mute' }, `${U.int(rp.kids.length)} biến thể · ${U.int(kStock)} còn tồn · ${U.int(kSell)} đang bán${rp.v > 0 ? ' · bán ~' + (rp.v * 7 >= 10 ? U.int(rp.v * 7) : (Math.round(rp.v * 70) / 10).toString().replace('.', ',')) + ' cái/tuần' : ''}${rp.transit ? ' · đang chuyển ' + U.int(rp.transit) : ''}${rp.lastSale ? ' · bán gần nhất ' + U.monthVN(rp.lastSale) : ''}`) : null));
     body.append(
-      h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+      V.kpiGrid({ marginBottom: '14px' },
         V.kpi({ title: 'Doanh thu kỳ lọc', value: U.short(per.r), delta: cmpT ? C.pct(per.r, cmpT.r) : undefined, cmpText: 'vs ' + S.cmpLabel() }),
         V.kpi({ title: 'Số lượng bán', value: U.int(per.q), delta: cmpT ? C.pct(per.q, cmpT.q) : undefined }),
         V.kpi({ title: 'Giá bán bình quân', value: U.vnd(per.q ? per.r / per.q : 0), unit: 'đ' }),

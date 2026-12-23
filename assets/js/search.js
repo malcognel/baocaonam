@@ -121,7 +121,7 @@
     body.append(h('div', { class: 'pstate' },
       V.chip('Từ khóa: ' + q + (only ? ' · ' + only.size + ' sản phẩm đã chọn' : ''), { on: true }),
       h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
-    body.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+    body.append(V.kpiGrid({ marginBottom: '14px' },
       V.kpi({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true }),
       V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: tot.map(U.int).join(' · '), unit: tr ? tr.t : '', sub: (tr && tr.tip ? tr.tip + '. ' : '') + 'Số cái bán tháng mới nhất / 3 / 6 tháng gần nhất.' }),
       ips.length ? V.kpi({ title: 'Tồn hiện tại', value: U.int(stock), unit: 'cái', sub: `${U.short(value)} giá vốn · ${coverV ? 'đủ ~' + U.int(coverV) + ' ngày bán' : 'không có tốc độ bán'}` }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),

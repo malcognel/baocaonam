@@ -151,7 +151,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           selF('Đủ bán', () => fCov, (v) => { fCov = v; }, [['all', 'Tất cả']].concat(BUCKETS)),
           V.field('Đề xuất nhập ≥ (triệu đ)', h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: fMinVal, onchange: (e) => { fMinVal = e.target.value.trim(); draw(); } }))),
         V.channelRow(fCh, (cm) => { fCh = cm; fGroup = 'all'; fSt = 'need'; draw(); }, { count: chCount,
-          extra: [isFilt() ? V.clearBtn(() => { fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; draw(); }) : null] }),
+          extra: [isFilt() || fCh !== 7 ? V.clearBtn(() => { fCh = 7; fq = ''; fAbc = 'all'; fCov = 'all'; fMinVal = ''; fGroup = 'top'; fSt = 'need'; draw(); }) : null] }),
         V.filterSum(
           h('span', null, h('b', null, U.int(need.length)), fq ? ' mã cha khớp "' + fq + '" (tìm trong cả mã đủ hàng và tồn dư)' : ' mã cha cần nhập' + (isFilt() ? ' sau khi lọc' : '')),
           fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, U.ico('chart'), ' Xem chung ' + U.int(need.length) + ' mã') : null,

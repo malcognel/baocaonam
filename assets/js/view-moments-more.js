@@ -235,12 +235,14 @@
   function filterBar(j, f, p, draw) {
     const monthSel = (val, onPick) => V.select(p.months.slice().reverse().map((m) => [m, U.monthVN(m)]), val, (v) => { f.preset = 'custom'; onPick(v); draw(); });
     const byMonth = f.preset !== 'd7' && f.preset !== 'd14';
-    return V.filterRow({ marginTop: 0, marginBottom: '14px' },
-      V.lbl('Kỳ'),
-      V.select([['last', 'Tháng mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']], f.preset, (v) => { f.preset = v; draw(); }),
-      byMonth ? V.range(monthSel(f.from, (v) => { f.from = v; if (f.to < v) f.to = v; }), monthSel(f.to, (v) => { f.to = v; if (f.from > v) f.from = v; })) : null,
-      V.lbl('So với', { marginLeft: '8px' }),
-      V.select(V.CMP, f.cmp, (v) => { f.cmp = v; draw(); }));
+    const home = f === moverFlt ? 'd14' : 'last'; // kỳ mặc định của trang
+    return V.filterCard(
+      V.fields(
+        V.field('Kỳ', V.periodSelect(['d7', 'd14', 'last', 'all', 'custom'], f.preset, (v) => { f.preset = v; draw(); })),
+        byMonth ? V.field('Từ tháng', monthSel(f.from, (v) => { f.from = v; if (f.to < v) f.to = v; })) : null,
+        byMonth ? V.field('Đến tháng', monthSel(f.to, (v) => { f.to = v; if (f.from > v) f.from = v; })) : null,
+        V.field('So với', V.select(V.CMP, f.cmp, (v) => { f.cmp = v; draw(); }))),
+      f.preset !== home || f.cmp !== 'prev' ? V.chipRow(null, V.clearBtn(() => { f.preset = home; f.cmp = 'prev'; draw(); })) : null);
   }
 
   function notes(j, f, p) {
@@ -398,7 +400,7 @@
     const nw = all.filter((x) => x.b <= 0 && x.a > 0).sort((a, b) => b.a - a.a);
     const stop = all.filter((x) => x.a <= 0 && x.b > 0).sort((a, b) => b.b - a.b);
 
-    root.append(h('div', { class: 'grid kpis', style: gapB },
+    root.append(V.kpiGrid(gapB,
       V.kpi({ title: 'Thay đổi doanh thu', value: U.short(Ta - Tb), delta: C.pct(Ta, Tb), cmpText: 'vs ' + p.prevName }),
       V.kpi({ title: 'Món tăng', value: U.int(up.length), sub: '+' + U.short(sum(up, 'd')) }),
       V.kpi({ title: 'Món giảm', value: U.int(down.length), sub: U.short(sum(down, 'd')) }),

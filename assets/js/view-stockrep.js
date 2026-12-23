@@ -101,7 +101,7 @@
       root.append(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
         `Giá trị tính theo giá vốn. "Đủ bán" = tồn chia tốc độ bán ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}). Tồn dư = đủ bán trên ${st.overDays} ngày; không bán = có tồn nhưng không bán trong cửa sổ tính. Bấm vào biểu đồ để lọc nhanh.`));
 
-      root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+      root.append(V.kpiGrid({ marginBottom: '14px' },
         V.kpi({ title: 'Giá trị tồn kho', value: U.short(sum(L, (p) => p.value)), sub: `${U.int(stockQ)} cái`, hero: true }),
         V.kpi({ title: 'Mã cha có tồn', value: U.int(L.filter((p) => p.stock > 0).length), unit: 'mã cha', sub: `${U.int(nSku)} mã hàng có tồn` }),
         V.kpi({ title: 'Đủ bán', value: cover ? U.int(cover) : '–', unit: 'ngày', sub: `bán ${U.int(vSum * 7)} cái/tuần` }),

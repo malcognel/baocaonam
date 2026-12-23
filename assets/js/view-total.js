@@ -140,12 +140,6 @@
       const cmpText = (perDay ? 'BQ/ngày vs ' : 'vs ') + cmpName;
       const span = (a, b) => (a === b ? unit.label(a) : unit.label(a) + ' → ' + unit.label(b));
 
-      /* --- cảnh báo --- */
-      if (failed) root.append(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
-      else if (!S.mom) root.append(V.banner('info', 'Đang tải dữ liệu moments… Tổng bên dưới tạm thời chỉ có SUNDAY.'));
-      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !S.M.info[m])) root.append(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !S.M.info[m]).map(U.monthVN).join(', ') + '.'));
-      if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
-
       /* --- bộ lọc --- */
       const periodSel = (val, onPick) => V.select(periods.slice().reverse().map((k) => [k, unit.label(k)]), val,
         (v) => { flt.preset = 'custom'; flt.year = 'all'; onPick(v); draw(); });
@@ -169,7 +163,7 @@
       root.append(V.filterCard(
         V.fields(
           V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset === 'custom') flt.preset = 'last'; draw(); })),
-          V.field('Kỳ', V.select([['last', unit.name + ' mới nhất'], ['lastfull', unit.name + ' đủ gần nhất'], ['custom', 'Tùy chọn…']], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); })),
+          V.field('Kỳ', V.periodSelect(['last', 'lastfull', 'custom'], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); }, { last: unit.name + ' mới nhất', lastfull: unit.name + ' đủ gần nhất' })),
           V.field('Từ ' + unit.low, periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
           V.field('Đến ' + unit.low, periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
           V.field('So với', V.select(V.CMP, flt.cmp, (v) => { flt.cmp = v; draw(); }))),
@@ -177,6 +171,12 @@
           V.lbl('Nguồn'), chips, hasChan() ? gbtn : null,
           dirty ? V.clearBtn(() => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); }) : null),
         V.filterSum(h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
+
+      /* --- cảnh báo --- */
+      if (failed) root.append(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
+      else if (!S.mom) root.append(V.banner('info', 'Đang tải dữ liệu moments… Tổng bên dưới tạm thời chỉ có SUNDAY.'));
+      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !S.M.info[m])) root.append(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !S.M.info[m]).map(U.monthVN).join(', ') + '.'));
+      if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
@@ -187,7 +187,7 @@
         };
         const dayNow = daily(tot, 'all', f);
         const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
-        return h('div', { class: 'grid kpis', style: { marginTop: '14px' } },
+        return V.kpiGrid({ marginTop: '14px' },
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
           V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
       };

@@ -201,7 +201,7 @@
           V.field('Xem theo', V.select([['month', 'Tháng'], ['day', 'Ngày']], mode, (v) => { mode = v; draw(); })),
           mode === 'day'
             ? [
-              V.field('Ngày', h('input', { class: 'sel', type: 'date', min: dayKeys[0], max: dayKeys[dayKeys.length - 1], value: selD, onchange: (e) => { if (e.target.value) { selD = e.target.value; draw(); } } })),
+              V.field('Ngày', V.dateInput(selD, (v) => { selD = v; draw(); }, { min: dayKeys[0], max: dayKeys[dayKeys.length - 1] }), { tag: 'div' }),
               V.field('Chuyển ngày', h('div', { class: 'dnav' },
                   h('button', { class: 'btn', title: 'Ngày trước', onclick: () => { const p = dayKeys.filter((k) => k < selD).pop(); if (p) { selD = p; draw(); } } }, '‹ Trước'),
                   h('button', { class: 'btn', title: 'Ngày sau', onclick: () => { const n = dayKeys.find((k) => k > selD); if (n) { selD = n; draw(); } } }, 'Sau ›')), { tag: 'div' })]
@@ -233,7 +233,7 @@
       const P = j.days[pd] ? agg(j, [pd]) : null, W = j.days[wk] ? agg(j, [wk]) : null;
       const d1 = (a, b, k) => (b && b.n ? C.pct(a, b[k]) : undefined);
       const parts = [
-        h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+        V.kpiGrid({ marginBottom: '14px' },
           V.kpi({ hero: true, title: 'Doanh thu gồm VAT', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }),
           V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
           V.kpi({ title: 'Cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? wdOf(wk) + ' ' + U.dateVN(wk) : 'Chưa có dữ liệu', delta: d1(A.r, W, 'r'), cmpText: 'ngày này so với đó' }),
@@ -278,7 +278,7 @@
       const cmpR = P ? (full ? cmp : `cùng kỳ ${U.monthVN(pm)}`) : '';
       const forecast = partial && A.days ? A.perDay * A.dim : null;
 
-      root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+      root.append(V.kpiGrid({ marginBottom: '14px' },
         V.kpi({ hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '', spark: U.spark(A.rows.map((x) => x.r), { color: '#fff' }) }),
         V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }),
         forecast !== null
@@ -395,7 +395,7 @@
       if (!A.n) root.append(V.banner('warn', 'Ngày này chưa có hóa đơn (nghỉ bán hoặc chưa kéo dữ liệu).'));
       else if (!A.cov) root.append(V.banner('info', 'Ngày này mới có tổng doanh thu, chưa có chi tiết từng món.'));
 
-      root.append(h('div', { class: 'grid kpis', style: { marginBottom: '14px' } },
+      root.append(V.kpiGrid({ marginBottom: '14px' },
         V.kpi({ hero: true, title: `Doanh thu gồm VAT ${wdOf(selD)} ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }),
         V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
         V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${wdOf(wk)} ${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: d1(A.r, W, 'r'), cmpText: 'ngày này so với đó' }),
