@@ -2,28 +2,44 @@
 
 Định nghĩa trong `assets/js/views-common.js` (`SD.vc`, viết tắt `V`). CSS trong `assets/css/app.css`. Trang chỉ gọi, không chép markup.
 
+## Chuẩn xếp trang
+
+Mọi trang xếp theo thứ tự: thanh tiêu đề, thẻ lọc, cảnh báo, KPI, biểu đồ, bảng. Thanh tiêu đề không chứa bộ lọc.
+
+Thẻ lọc xếp: lưới ô có nhãn (`V.fields`), hàng chip (`V.chipRow` hoặc `V.channelRow`), dòng tóm tắt (`V.filterSum`). Nút `V.clearBtn` đặt ở hàng chip, chỉ hiện khi đang lọc.
+
+Kênh bán luôn theo thứ tự Offline Hội An, Ký gửi, Online. Ngày luôn hiện dd/mm/yy.
+
 ## Bộ lọc và chip
 
 | Component | Dùng khi | Cách gọi | Biến thể, trạng thái | Class, token | Trang đang dùng |
 |---|---|---|---|---|---|
-| `V.lbl` | Nhãn trước ô lọc | `V.lbl(chữ, style?)` | `style` để thêm lề | `.lbl`, `--ink3` | Thanh trên cùng SUNDAY, Tổng quan chung, moments con, Doanh số Online, Dữ liệu & Import |
-| `V.chip` | Chọn một giá trị bằng một lần bấm, hoặc nhãn tĩnh | `V.chip(chữ, { on, onClick, dot, tag, title })` | `on` đang chọn; `dot` chấm màu kênh; không `onClick` = nhãn tĩnh | `.chip`, `.chip.on`, `--brand`, `--pill` | Thanh trên cùng, Tổng quan chung, Doanh số Online, Tồn kho, cửa sổ sản phẩm, cửa sổ tìm kiếm |
+| `V.filterCard` | Thẻ bộ lọc đầu trang | `V.filterCard(...con)` | Dưới 1100 px thu vào nút "Bộ lọc"; `V.filterOpen` giữ trạng thái mở khi vẽ lại, đổi trang thì thu | `.card.sfbar`, `.sfbody`, `.ftoggle` | SUNDAY in HOI AN và trang con, Tổng quan chung, moments và trang con, Doanh số Online |
+| `V.fields` | Lưới ô lọc | `V.fields(...ô)` | | `.sfgrid` | như `V.filterCard` |
+| `V.field` | Một ô lọc có nhãn phía trên | `V.field(nhãn, control, { cls, tag })` | `cls: 'sfq'` ô tìm rộng; `tag: 'div'` khi chứa nút hoặc ô ngày | `.sf` | như `V.fields` |
+| `V.chipRow` | Hàng chip hoặc nút dưới lưới | `V.chipRow(nhãn, ...con)` | `nhãn = null` thì không có nhãn | `.sfrow` | Tổng quan chung (Nguồn), Doanh số Online (Kênh), trang con moments (Bỏ lọc) |
+| `V.channelRow` | Chọn kênh bán SUNDAY | `V.channelRow(cm, onPick, { count, extra })` | `count(cm)` hiện số mã; `extra` nút cuối hàng | `.sfrow`, `.chip .cnt`, `V.CH_PICKS`, `V.CH_COL` | SUNDAY in HOI AN và trang con, Tồn kho, Báo cáo tồn kho |
+| `V.filterSum` | Dòng tóm tắt cuối thẻ lọc | `V.filterSum(...con)` | | `.sfsum` | Tổng quan chung, moments, Tồn kho, Báo cáo tồn kho |
+| `V.chip` | Chọn một giá trị bằng một lần bấm, hoặc nhãn tĩnh | `V.chip(chữ, { on, onClick, dot, tag, title })` | `on` đang chọn; `dot` chấm màu; không `onClick` = nhãn tĩnh | `.chip`, `.chip.on`, `--brand`, `--pill` | thẻ lọc, cửa sổ sản phẩm, cửa sổ tìm kiếm |
 | `V.toggle` | Ô bật/tắt | `V.toggle(chữ, on, flip, title?)` | là `label.chip` | như `V.chip` | Mã cha & mã hàng, Dữ liệu & Import |
-| `V.select` | Ô chọn | `V.select([[giá trị, nhãn]], giá trị, onPick, attrs?)` | `attrs` thêm `title` | `.sel`, `--glass2`, `--pill` | mọi thanh lọc, thanh công cụ bảng |
-| `V.CMP` | Ba kiểu so sánh kỳ | `V.select(V.CMP, …)` | | | Thanh trên cùng, Tổng quan chung, moments con |
-| `V.range` | Cặp ô "từ → đến" | `...V.range(ôTừ, ôĐến)` | | `.mute` | Thanh trên cùng, moments con, Doanh số Online |
-| `V.filterCard` | Thẻ bộ lọc đầu trang | `V.filterCard(...con)` | | `.card.sfbar` | Tổng quan chung, moments, Tồn kho, Báo cáo tồn kho, Doanh số Online |
-| `V.fields` | Lưới ô lọc trong thẻ | `V.fields(...ô)` | | `.sfgrid` | Tổng quan chung, moments, Tồn kho, Báo cáo tồn kho |
-| `V.field` | Một ô lọc có nhãn phía trên | `V.field(nhãn, control, { cls, tag })` | `cls: 'sfq'` ô tìm rộng; `tag: 'div'` khi chứa nút | `.sf` | như `V.fields` |
-| `V.filterSum` | Dòng tóm tắt cuối thẻ lọc | `V.filterSum(...con)` | | `.sfsum` | như `V.fields` |
-| `V.filterRow` | Dòng lọc nằm trong nội dung, hiện cả trên điện thoại | `V.filterRow(style, ...con)` | `style` chỉnh lề | `.filters` | moments con, Doanh số Online |
+| `V.select` | Ô chọn | `V.select([[giá trị, nhãn]], giá trị, onPick, attrs?)` | `attrs` thêm `title` | `.sel`, `--glass2`, `--pill` | mọi thẻ lọc, thanh công cụ bảng |
+| `V.periodSelect` | Ô "Kỳ" | `V.periodSelect(khóa, giá trị, onPick, nhãn?)` | khóa lấy từ `V.PERIODS`: `day d7 d14 last lastfull qtd ytd l12 lyear all custom`; `nhãn` đổi tên theo quý, năm | như `V.select` | mọi trang có "Kỳ" |
+| `V.dateInput` | Ô chọn ngày | `V.dateInput('YYYY-MM-DD', onPick, { min, max })` | hiện dd/mm/yy, bấm mở lịch của máy | `.datebox` | Doanh số Online, moments (xem theo ngày), Dữ liệu & Import |
+| `V.CMP` | Ba kiểu so sánh kỳ | `V.select(V.CMP, …)` | | | thẻ lọc có "So với" |
+| `V.lbl` | Nhãn trước ô lọc | `V.lbl(chữ, style?)` | `style` để thêm lề | `.lbl`, `--ink3` | `V.field`, `V.chipRow`, `V.metricBar`, Dữ liệu & Import |
 | `V.metricBar` | Chọn chỉ số ở trang xu hướng | `V.metricBar(METRICS, đang chọn, onPick, ghi chú)` | | `.tb`, `.chip` | Xu hướng & mùa vụ (SUNDAY, moments) |
-| `V.chTabs` | Tab kênh bán | `V.chTabs([[cm, nhãn]], đang chọn, onPick, { count, style })` | `count` hiện số mã | `.tabs`, `.tab`, `V.CH_COL` | Tồn kho, Báo cáo tồn kho |
-| `V.groupBtn` | Chọn nhiều nhóm hàng | `V.groupBtn(tất cả, đã chọn, onPick, chữ?)` | `onPick(null)` = tất cả | `.btn`, popup `U.multiPicker` | Thanh trên cùng, Tổng quan chung, Báo cáo tồn kho |
-| `V.clearBtn` | Bỏ mọi bộ lọc | `V.clearBtn(onClick)` | chỉ hiện khi đang lọc | `.btn` | Thanh trên cùng, Tổng quan chung, Tồn kho |
+| `V.groupBtn` | Chọn nhiều nhóm hàng | `V.groupBtn(tất cả, đã chọn, onPick, chữ?)` | `onPick(null)` = tất cả | `.btn`, popup `U.multiPicker` | SUNDAY in HOI AN và trang con, Tổng quan chung, Báo cáo tồn kho |
+| `V.clearBtn` | Bỏ mọi bộ lọc | `V.clearBtn(onClick)` | chỉ hiện khi đang lọc | `.btn` | mọi thẻ lọc trừ trang moments (tổng) |
 
-Chỗ còn riêng: ô ngày và ô tìm kiếm vẫn dựng bằng `h('input', …)` ngay trong trang; dãy chip "Nguồn" ở Tổng quan chung có khung dòng riêng.
+Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', …)` ngay trong trang.
+
+## Thẻ KPI
+
+| Component | Dùng khi | Cách gọi | Biến thể | Class | Trang đang dùng |
+|---|---|---|---|---|---|
+| `V.kpiGrid` | Hàng thẻ KPI | `V.kpiGrid(style, ...thẻ)` | số cột theo số thẻ; dưới 1250 px 3–4 cột, dưới 900 px 2 cột | `.grid.kpis`, `--cols`, `--cols-s` | mọi trang có KPI, cửa sổ sản phẩm |
+| `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert })` | `hero` thẻ màu | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
 
 ## Chưa ghi
 
-`V.card`, `V.kpi`, `V.banner`, `U.dataTable`, `U.chart`, `U.modal`, `U.toast`, `U.multiPicker` đã dùng chung từ trước, sẽ ghi khi làm đến họ tương ứng.
+`V.card`, `V.banner`, `U.dataTable`, `U.chart`, `U.modal`, `U.toast`, `U.multiPicker` đã dùng chung từ trước, sẽ ghi khi làm đến họ tương ứng.
