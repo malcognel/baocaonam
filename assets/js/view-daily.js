@@ -122,6 +122,28 @@
     return [...m.entries()].map(([key, ls]) => ({ key, ls, orders: orderCount(ls), q: sum(ls, 'q'), gross: sum(ls, 'gross'), disc: sum(ls, 'disc') + sum(ls, 'voucher'), net: sum(ls, 'net') }));
   };
 
+  const detailCard = (list) => V.card('Chi tiết đơn hàng', 'Mỗi dòng là một sản phẩm trong đơn. "Giảm trên phiếu" chỉ KiotViet có, được chia theo thành tiền.', U.dataTable({
+    rows: list, sort: { k: 'when', dir: 'desc' }, pageSize: 30, csv: 'chi-tiet-don-hang', search: (r) => [r.id, r.sku, r.name, r.ch, r.st].join(' '), searchPh: 'Tìm mã đơn, SKU, tên…',
+    cols: [
+      { k: 'id', label: 'Mã đơn', get: (r) => r.id },
+      { k: 'when', label: 'Ngày', get: (r) => r.d + ' ' + r.time, fmt: (v, r) => U.dateVN(r.d) },
+      { k: 'time', label: 'Giờ', get: (r) => r.time },
+      { k: 'ch', label: 'Kênh bán', get: (r) => r.ch },
+      { k: 'src', label: 'Nguồn', get: (r) => r.src },
+      { k: 'st', label: 'Trạng thái', get: (r) => r.st },
+      { k: 'sku', label: 'Mã SKU', get: (r) => r.sku },
+      { k: 'name', label: 'Tên sản phẩm', get: (r) => r.name, cls: 'wrap' },
+      { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
+      { k: 'price', label: 'Đơn giá', num: true, sum: false, get: (r) => r.price, fmt: U.vnd },
+      { k: 'gross', label: 'Tiền hàng', num: true, get: (r) => r.gross, fmt: U.vnd },
+      { k: 'disc', label: 'Giảm giá', num: true, get: (r) => r.disc, fmt: U.vnd },
+      { k: 'unit', label: 'Giá bán', num: true, sum: false, get: (r) => r.unit, fmt: U.vnd },
+      { k: 'total', label: 'Thành tiền', num: true, get: (r) => r.total, fmt: U.vnd },
+      { k: 'voucher', label: 'Giảm trên phiếu', num: true, sum: true, get: (r) => Math.round(r.voucher), fmt: U.vnd },
+      { k: 'net', label: 'Doanh thu', num: true, get: (r) => Math.round(r.net), fmt: U.vnd },
+    ],
+  }).el);
+
   async function importFiles(files, redraw) {
     const messages = [];
     const next = { orders: Object.assign({}, store.orders), files: store.files.slice(), updatedAt: new Date().toISOString() };
@@ -154,25 +176,29 @@
   }
 
   SD.views = SD.views || {};
-  SD.views.daily = () => {
+  /* kind: overview | products | orders | import */
+  const page = (kind) => () => {
     const rootEl = h('div');
     const draw = () => {
       U.destroyCharts();
       rootEl.replaceChildren();
-      const input = h('input', { type: 'file', accept: '.xlsx,.xls,.csv', multiple: true, style: { display: 'none' }, onchange: (e) => importFiles([...e.target.files], draw) });
-      const drop = h('div', { class: 'drop', onclick: () => input.click(),
-        ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
-        ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); importFiles([...e.dataTransfer.files], draw); } },
-        h('b', null, 'Chọn hoặc kéo thả file Excel đơn hàng'), h('div', { class: 'mute' }, 'KiotViet (chi tiết đặt hàng) và mshopkeeper (hàng hóa theo đơn hàng). Chọn được nhiều file một lần.'));
-      const clear = Object.keys(store.orders).length ? h('button', { class: 'btn', onclick: async () => {
-        if (!confirm('Xóa toàn bộ đơn hàng đã nhập trên máy này? Muốn có lại phải nhập lại file.')) return;
-        store = { orders: {}, files: [], updatedAt: null }; note = null; await D.saveOrders(store); draw();
-      } }, U.ico('close'), ' Xóa dữ liệu đã nhập') : null;
-      rootEl.append(V.card('Nhập đơn hàng', 'Mỗi lần nhập file xuất đủ cả tháng: đơn cùng nguồn trong tháng đó được thay bằng file mới. Dữ liệu lưu trên máy này, chưa đồng bộ cho máy khác. Không lưu tên, số điện thoại, địa chỉ khách.', h('div', null, drop, input), clear));
-      (note || []).forEach(([kind, text]) => rootEl.append(h('div', { style: gap }, V.banner(kind, text))));
+      if (kind === 'import') {
+        const input = h('input', { type: 'file', accept: '.xlsx,.xls,.csv', multiple: true, style: { display: 'none' }, onchange: (e) => importFiles([...e.target.files], draw) });
+        const drop = h('div', { class: 'drop', onclick: () => input.click(),
+          ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
+          ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); importFiles([...e.dataTransfer.files], draw); } },
+          h('b', null, 'Chọn hoặc kéo thả file Excel đơn hàng'), h('div', { class: 'mute' }, 'KiotViet (chi tiết đặt hàng) và mshopkeeper (hàng hóa theo đơn hàng). Chọn được nhiều file một lần.'));
+        const clear = Object.keys(store.orders).length ? h('button', { class: 'btn', onclick: async () => {
+          if (!confirm('Xóa toàn bộ đơn hàng đã nhập trên máy này? Muốn có lại phải nhập lại file.')) return;
+          store = { orders: {}, files: [], updatedAt: null }; note = null; await D.saveOrders(store); draw();
+        } }, U.ico('close'), ' Xóa dữ liệu đã nhập') : null;
+        rootEl.append(V.card('Nhập đơn hàng', 'Mỗi lần nhập file xuất đủ cả tháng: đơn cùng nguồn trong tháng đó được thay bằng file mới. Dữ liệu lưu trên máy này, chưa đồng bộ cho máy khác. Không lưu tên, số điện thoại, địa chỉ khách.', h('div', null, drop, input), clear));
+        (note || []).forEach(([kind, text]) => rootEl.append(h('div', { style: gap }, V.banner(kind, text))));
+        return;
+      }
 
       const all = flatten(store.orders);
-      if (!all.length) return;
+      if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', h('a', { href: '#d-import' }, 'Nhập đơn hàng')))); return; }
       const days = [...new Set(all.map((l) => l.d))].sort();
       const last = days[days.length - 1];
       if (flt.preset === 'day') { flt.from = flt.to = last; }
@@ -186,7 +212,7 @@
 
       const dateInput = (key) => h('input', { type: 'date', class: 'inp', value: flt[key], onchange: (e) => { if (!e.target.value) return; flt.preset = 'custom'; flt[key] = e.target.value; if (flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = e.target.value; draw(); } });
       const chip = (v, name) => h('span', { class: 'chip ' + (flt.ch === v ? 'on' : ''), onclick: () => { flt.ch = v; draw(); } }, v === 'all' ? null : h('i', { style: { background: color(v) } }), name);
-      rootEl.append(h('div', { class: 'card sfbar', style: gap },
+      rootEl.append(h('div', { class: 'card sfbar' },
         h('div', { class: 'filters', style: { display: 'flex', marginTop: 0 } },
           h('span', { class: 'lbl' }, 'Kỳ'),
           h('select', { class: 'sel', onchange: (e) => { flt.preset = e.target.value; draw(); } },
@@ -196,6 +222,30 @@
           h('select', { class: 'sel', onchange: (e) => { flt.st = e.target.value; draw(); } }, Object.entries(STATUS).map(([v, s]) => h('option', { value: v, selected: flt.st === v }, s[0])))),
         h('div', { class: 'filters', style: { display: 'flex' } }, h('span', { class: 'lbl' }, 'Kênh'), chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
 
+      const empty = () => rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
+      const money = [
+        { k: 'orders', label: 'Số đơn', num: true, get: (r) => r.orders, fmt: U.int },
+        { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
+        { k: 'gross', label: 'Tiền hàng', num: true, get: (r) => r.gross, fmt: U.vnd },
+        { k: 'disc', label: 'Giảm giá', num: true, get: (r) => r.disc, fmt: U.vnd },
+        { k: 'net', label: 'Doanh thu', num: true, get: (r) => r.net, fmt: U.vnd },
+      ];
+
+      if (kind === 'products') {
+        if (!list.length) { empty(); return; }
+        const products = group(list, (l) => l.sku).map((r) => Object.assign(r, { name: r.ls[0].name }));
+        rootEl.append(h('div', { style: gap }, V.card('Theo sản phẩm', 'Gộp cả hai nguồn theo mã SKU', U.dataTable({
+          rows: products, sort: { k: 'net', dir: 'desc' }, pageSize: 30, csv: 'ban-hang-theo-san-pham', search: (r) => r.key + ' ' + r.name, searchPh: 'Tìm mã, tên…',
+          cols: [{ k: 'key', label: 'Mã SKU', get: (r) => r.key }, { k: 'name', label: 'Tên sản phẩm', get: (r) => r.name, cls: 'wrap' }, ...money],
+        }).el)));
+        return;
+      }
+      if (kind === 'orders') {
+        if (!list.length) { empty(); return; }
+        rootEl.append(h('div', { style: gap }, detailCard(list)));
+        return;
+      }
+
       const net = sum(list, 'net'), n = orderCount(list), draft = inRange.filter((l) => isDraft(l.st));
       const disc = sum(list, 'disc') + sum(list, 'voucher'), gross = sum(list, 'gross');
       rootEl.append(h('div', { class: 'grid kpis', style: gap },
@@ -204,7 +254,7 @@
         V.kpi({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }),
         V.kpi({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '' }),
         V.kpi({ title: 'Đơn tạm trong kỳ', value: U.int(orderCount(draft)), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng') })));
-      if (!list.length) { rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.'))); return; }
+      if (!list.length) { empty(); return; }
 
       /* biểu đồ */
       /* đủ mọi ngày từ đơn đầu đến đơn cuối trong kỳ, ngày không bán hiện số 0 */
@@ -225,46 +275,11 @@
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
         }))));
 
-      const money = [
-        { k: 'orders', label: 'Số đơn', num: true, get: (r) => r.orders, fmt: U.int },
-        { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
-        { k: 'gross', label: 'Tiền hàng', num: true, get: (r) => r.gross, fmt: U.vnd },
-        { k: 'disc', label: 'Giảm giá', num: true, get: (r) => r.disc, fmt: U.vnd },
-        { k: 'net', label: 'Doanh thu', num: true, get: (r) => r.net, fmt: U.vnd },
-      ];
       rootEl.append(h('div', { class: 'grid g2', style: gap },
         V.card('Theo ngày', null, U.dataTable({ rows: group(list, (l) => l.d), sort: { k: 'key', dir: 'desc' }, pageSize: 10, csv: 'ban-hang-theo-ngay',
           cols: [{ k: 'key', label: 'Ngày', get: (r) => r.key, fmt: U.dateVN }, ...money] }).el),
         V.card('Theo kênh', null, U.dataTable({ rows: byCh, sort: { k: 'net', dir: 'desc' }, pageSize: 10, csv: 'ban-hang-theo-kenh',
           cols: [{ k: 'key', label: 'Kênh', get: (r) => r.key }, ...money] }).el)));
-
-      const products = group(list, (l) => l.sku).map((r) => Object.assign(r, { name: r.ls[0].name }));
-      rootEl.append(h('div', { style: gap }, V.card('Theo sản phẩm', 'Gộp cả hai nguồn theo mã SKU', U.dataTable({
-        rows: products, sort: { k: 'net', dir: 'desc' }, pageSize: 15, csv: 'ban-hang-theo-san-pham', search: (r) => r.key + ' ' + r.name, searchPh: 'Tìm mã, tên…',
-        cols: [{ k: 'key', label: 'Mã SKU', get: (r) => r.key }, { k: 'name', label: 'Tên sản phẩm', get: (r) => r.name, cls: 'wrap' }, ...money],
-      }).el)));
-
-      rootEl.append(h('div', { style: gap }, V.card('Chi tiết đơn hàng', 'Mỗi dòng là một sản phẩm trong đơn. "Giảm trên phiếu" chỉ KiotViet có, được chia theo thành tiền.', U.dataTable({
-        rows: list, sort: { k: 'when', dir: 'desc' }, pageSize: 30, csv: 'chi-tiet-don-hang', search: (r) => [r.id, r.sku, r.name, r.ch, r.st].join(' '), searchPh: 'Tìm mã đơn, SKU, tên…',
-        cols: [
-          { k: 'id', label: 'Mã đơn', get: (r) => r.id },
-          { k: 'when', label: 'Ngày', get: (r) => r.d + ' ' + r.time, fmt: (v, r) => U.dateVN(r.d) },
-          { k: 'time', label: 'Giờ', get: (r) => r.time },
-          { k: 'ch', label: 'Kênh bán', get: (r) => r.ch },
-          { k: 'src', label: 'Nguồn', get: (r) => r.src },
-          { k: 'st', label: 'Trạng thái', get: (r) => r.st },
-          { k: 'sku', label: 'Mã SKU', get: (r) => r.sku },
-          { k: 'name', label: 'Tên sản phẩm', get: (r) => r.name, cls: 'wrap' },
-          { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
-          { k: 'price', label: 'Đơn giá', num: true, sum: false, get: (r) => r.price, fmt: U.vnd },
-          { k: 'gross', label: 'Tiền hàng', num: true, get: (r) => r.gross, fmt: U.vnd },
-          { k: 'disc', label: 'Giảm giá', num: true, get: (r) => r.disc, fmt: U.vnd },
-          { k: 'unit', label: 'Giá bán', num: true, sum: false, get: (r) => r.unit, fmt: U.vnd },
-          { k: 'total', label: 'Thành tiền', num: true, get: (r) => r.total, fmt: U.vnd },
-          { k: 'voucher', label: 'Giảm trên phiếu', num: true, sum: true, get: (r) => Math.round(r.voucher), fmt: U.vnd },
-          { k: 'net', label: 'Doanh thu', num: true, get: (r) => Math.round(r.net), fmt: U.vnd },
-        ],
-      }).el)));
     };
 
     if (store) draw();
@@ -274,4 +289,8 @@
     }
     return rootEl;
   };
+  SD.views.daily = page('overview');
+  SD.views['d-products'] = page('products');
+  SD.views['d-orders'] = page('orders');
+  SD.views['d-import'] = page('import');
 })(typeof window !== 'undefined' ? window : globalThis);
