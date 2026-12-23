@@ -26,6 +26,7 @@
 
   const ROUTES = [
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Online, 184 Trần Phú, Ký gửi) + moments theo tháng, quý, năm' },
+    { id: 'daily', label: 'Bán hàng hằng ngày', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
     { line: true },
     { id: 'moments', label: 'moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
     { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },
@@ -153,7 +154,7 @@
         viewOnly ? h('div', { style: { marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' } },
           h('span', { class: 'pill' }, 'Chỉ xem'),
           h('button', { class: 'btn', onclick: async () => { await S.refresh(false, true); } }, U.ico('refresh'), ' Làm mới'),
-          h('button', { class: 'btn', title: 'Xóa mã và dữ liệu lưu trên thiết bị này', onclick: async () => { if (!confirm('Đăng xuất khỏi thiết bị này?')) return; await SD.data.resetLocal(); localStorage.removeItem('bcn_settings'); location.hash = ''; location.reload(); } }, 'Đăng xuất')) : null));
+          h('button', { class: 'btn', title: 'Xóa mã và dữ liệu lưu trên thiết bị này', onclick: async () => { if (!confirm('Đăng xuất khỏi thiết bị này?')) return; await SD.data.resetLocal(); await SD.data.saveOrders({ orders: {}, files: [], updatedAt: null }); localStorage.removeItem('bcn_settings'); location.hash = ''; location.reload(); } }, 'Đăng xuất')) : null));
   }
 
   S.theme = localStorage.getItem('bcn_theme') || 'light';
@@ -205,7 +206,7 @@
       h('div', { class: 'row1' },
         h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)),
         h('span', { class: 'sp' }),
-        S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
+        route.id !== 'daily' && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
         route.filters ? h('button', { class: 'btn ftoggle', onclick: (e) => e.currentTarget.closest('.topbar').classList.toggle('fopen') }, U.ico('sliders'), ' Bộ lọc') : null,
         h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),

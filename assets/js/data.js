@@ -182,6 +182,9 @@
   const saveSales = (s) => idbSet('sales', s);
   const saveInv = (i) => idbSet('inv', i);
   async function resetLocal() { await idbDel('sales'); await idbDel('inv'); }
+  /* đơn hàng hằng ngày (trang Bán hàng hằng ngày) */
+  const loadOrders = () => idbGet('orders').then((o) => o || { orders: {}, files: [], updatedAt: null }).catch(() => ({ orders: {}, files: [], updatedAt: null }));
+  const saveOrders = (o) => idbSet('orders', o);
 
   /* ----- Cài đặt ----- */
   const DEFAULT_SETTINGS = {
@@ -216,7 +219,7 @@
 
   SD.data = {
     emptySales, emptyInv, previewSales, applySales, previewInventory, applyInventory, inventoryTotals,
-    load, saveSales, saveInv, resetLocal, getSettings, setSettings, DEFAULT_SETTINGS, cloudCall,
+    load, saveSales, saveInv, loadOrders, saveOrders, resetLocal, getSettings, setSettings, DEFAULT_SETTINGS, cloudCall,
     monthEnd, coverDays, isPartial, sumRev, sumQty, fmtN, fmtD,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.data;
