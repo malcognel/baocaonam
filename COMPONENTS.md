@@ -44,9 +44,20 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
-| `U.dataTable` (`onRow`, `state`) | Bấm dòng để mở chi tiết; giữ từ khóa, thứ tự, trang khi vẽ lại | `U.dataTable({ …, onRow, state })` | Chi tiết đơn hàng |
+| `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang | `U.dataTable({ rows, cols, …, onRow, state })` | mọi trang |
+| biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'max' \| [[giá trị, nhãn]]` | Hàng hóa |
+| biến thể: chọn dòng | Ô chọn từng dòng và chọn tất cả dòng đang lọc | `selected: Set`, `rowId` | Hàng hóa |
 | `SD.dailyEdits.open` | Popup sửa một dòng đơn, có xác nhận | `open({ row, edits, channels, statuses, onSave })` | Chi tiết đơn hàng |
 | `SD.dailyEdits.apply`, `.update` | Áp và ghi chỉnh sửa lên đơn (`daily-edits.js`) | `apply(orders, edits)` | mọi báo cáo Doanh số Online |
+
+## Hàng hóa và kho trên Drive
+
+| Tên | Dùng khi | Cách gọi | Nơi đang dùng |
+|---|---|---|---|
+| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null })`, `cached()` | Hàng hóa |
+| `SD.products` (`products/model.js`) | Sinh biến thể màu/size, nhân bản, kiểm tra trùng mã | `genVariants`, `duplicate`, `validate` | Hàng hóa |
+| `SD.products.form` (`products/form.js`) | Popup thêm, sửa, nhân bản | `form({ title, product, items, readOnly, onSave })` | Hàng hóa |
+| `U.modal` (`guard`) | Hỏi trước khi đóng popup đang sửa dở (X, Esc, bấm ra ngoài) | `U.modal(title, body, { guard })` | Popup hàng hóa |
 
 ## Khối trang nhập file
 

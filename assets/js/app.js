@@ -26,6 +26,7 @@
 
   const ROUTES = [
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
+    { id: 'goods', label: 'Hàng hóa', ic: 'box', filters: false, plain: true, sub: 'Danh sách dùng chung mọi cửa hàng, lưu trên Google Drive' },
     { line: true },
     { id: 'daily', label: 'Doanh số Online', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
     { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Gộp đơn sàn và đơn chat theo mã SKU' },
@@ -192,7 +193,7 @@
       h('div', { class: 'row1' },
         h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)),
         h('span', { class: 'sp' }),
-        (route.parent || route.id) !== 'daily' && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
+        !route.plain && (route.parent || route.id) !== 'daily' && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
         h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),
         h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF')));

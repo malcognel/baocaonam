@@ -108,10 +108,11 @@
   }
   function modal(title, bodyNode, opts) {
     const close = () => { mask.remove(); document.removeEventListener('keydown', esc_); if (opts && opts.onClose) opts.onClose(); };
-    const esc_ = (e) => e.key === 'Escape' && close();
-    const mask = h('div', { class: 'mask', onmousedown: (e) => e.target === mask && close() },
+    const ask = () => { if (!opts || !opts.guard || opts.guard()) close(); }; // guard: hỏi trước khi bỏ nội dung đang sửa
+    const esc_ = (e) => e.key === 'Escape' && ask();
+    const mask = h('div', { class: 'mask', onmousedown: (e) => e.target === mask && ask() },
       h('div', { class: 'modal', style: opts && opts.width ? { maxWidth: opts.width } : null },
-        h('div', { class: 'mh' }, h('h2', null, title), h('button', { class: 'x', onclick: close, title: 'Đóng (Esc)' }, ico('close'))),
+        h('div', { class: 'mh' }, h('h2', null, title), h('button', { class: 'x', onclick: ask, title: 'Đóng (Esc)' }, ico('close'))),
         h('div', { class: 'mb' }, bodyNode)));
     document.body.append(mask);
     document.addEventListener('keydown', esc_);
@@ -133,109 +134,6 @@
   };
   function toCsv(head, rows) {
     return '﻿' + [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
-  }
-
-  /* ---------- bảng dữ liệu ---------- */
-  function dataTable(opt) {
-    let rows = opt.rows || [];
-    const st = opt.state || {}; // truyền cùng một object để bảng vẽ lại vẫn giữ từ khóa, thứ tự, trang
-    let sortK = st.k !== undefined ? st.k : opt.sort ? opt.sort.k : null;
-    let sortDir = st.dir || (opt.sort ? opt.sort.dir : 'desc');
-    let q = (st.text || '').trim().toLowerCase();
-    let page = st.page || 0;
-    const pageSize = opt.pageSize || 25;
-    const cols = opt.cols;
-    const open = new Set();
-    const wrap = h('div');
-    const info = h('span', { class: 'mute' });
-    const search = opt.search
-      ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', value: st.text || '', style: { minWidth: '220px' }, oninput: (e) => { st.text = e.target.value; q = st.text.trim().toLowerCase(); page = 0; draw(); } })
-      : null;
-    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
-    const body = h('div');
-    const pager = h('div', { class: 'pg' });
-    wrap.append(tbar, body, pager);
-
-    const val = (c, r) => (c.val ? c.val(r) : c.get ? c.get(r) : r[c.k]);
-    function filtered() {
-      let rs = rows;
-      if (q) rs = rs.filter((r) => String(opt.search(r)).toLowerCase().includes(q));
-      if (sortK) {
-        const c = cols.find((x) => x.k === sortK);
-        if (c) {
-          const s = sortDir === 'asc' ? 1 : -1;
-          rs = [...rs].sort((a, b) => {
-            const x = val(c, a), y = val(c, b);
-            if (x === null || x === undefined) return 1;
-            if (y === null || y === undefined) return -1;
-            return typeof x === 'string' ? s * x.localeCompare(y, 'vi') : s * (x - y);
-          });
-        }
-      }
-      return rs;
-    }
-    /* dòng tổng cộng tự động: cộng các cột số trên toàn bộ dòng đang lọc (trừ cột tỷ lệ, trung bình, số ngày) */
-    const NOSUM = /%|ngày|giá tb|giá bán|đơn giá|bình quân|tỷ trọng|xu hướng|hạng|Δ|chênh|yoy|so với|stt|^#$/i;
-    function autoFoot(rs) {
-      const first = cols.findIndex((c) => !c.num);
-      return cols.map((c, i) => {
-        if (i === first) return 'Tổng cộng' + (rs.length > pageSize ? ` (${rs.length.toLocaleString('vi-VN')} dòng)` : '');
-        if (!c.num || c.sum === false || (c.sum === undefined && NOSUM.test(c.label || ''))) return '';
-        let t = 0, n = 0;
-        for (const r of rs) { const raw = c.get ? c.get(r) : r[c.k]; if (raw === null || raw === undefined) continue; const v = Number(raw); if (isFinite(v)) { t += v; n++; } }
-        if (!n) return '';
-        try { return c.fmt ? c.fmt(t, {}) : t.toLocaleString('vi-VN'); } catch (e) { return t.toLocaleString('vi-VN'); }
-      });
-    }
-    function exportCsv() {
-      const rs = filtered();
-      const cc = cols.filter((c) => !c.noCsv);
-      const csv = toCsv(cc.map((c) => c.label), rs.map((r) => cc.map((c) => (c.csv ? c.csv(r) : val(c, r)))));
-      download((opt.csv || 'bang') + '.csv', csv, 'text/csv;charset=utf-8');
-    }
-    function draw() {
-      const rs = filtered();
-      const pages = Math.max(1, Math.ceil(rs.length / pageSize));
-      if (page >= pages) page = pages - 1;
-      Object.assign(st, { k: sortK, dir: sortDir, page });
-      const slice = rs.slice(page * pageSize, page * pageSize + pageSize);
-      info.textContent = rs.length.toLocaleString('vi-VN') + ' dòng';
-      const thead = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null,
-        cols.map((c) => h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => { if (c.nosort) return; if (sortK === c.k) sortDir = sortDir === 'asc' ? 'desc' : 'asc'; else { sortK = c.k; sortDir = c.num ? 'desc' : 'asc'; } draw(); } },
-          c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null)));
-      const tb = h('tbody');
-      for (const r of slice) {
-        const tr = h('tr', { class: (opt.onRow ? 'click ' : '') + (opt.rowClass ? opt.rowClass(r) || '' : '') });
-        if (opt.expand) {
-          const id = opt.rowId ? opt.rowId(r) : r;
-          const can = opt.canExpand ? opt.canExpand(r) : true;
-          tr.append(h('td', null, can ? h('span', { class: 'exp-btn', onclick: (e) => { e.stopPropagation(); open.has(id) ? open.delete(id) : open.add(id); draw(); } }, open.has(id) ? '–' : '+') : null));
-        }
-        for (const c of cols) {
-          const raw = c.get ? c.get(r) : r[c.k];
-          const f = c.fmt ? c.fmt(raw, r) : raw === null || raw === undefined ? '' : raw;
-          tr.append(h('td', { class: (c.num ? 'num ' : '') + (c.cls || ''), title: c.tip ? c.tip(r) : null }, f));
-        }
-        if (opt.onRow) tr.addEventListener('click', () => opt.onRow(r));
-        tb.append(tr);
-        if (opt.expand) {
-          const id = opt.rowId ? opt.rowId(r) : r;
-          if (open.has(id)) {
-            const node = opt.expand(r);
-            if (node) tb.append(h('tr', { class: 'exp' }, h('td', { colspan: cols.length + 1 }, node)));
-          }
-        }
-      }
-      const fcells = opt.footer === false || !rs.length ? null : opt.footer ? opt.footer(rs) : autoFoot(rs);
-      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, fcells.map((x, i) => h('td', { class: cols[i] && cols[i].num ? 'num' : '' }, x === null || x === undefined ? '' : x)))) : null;
-      body.replaceChildren(h('div', { class: 'tw', style: opt.maxH ? { maxHeight: opt.maxH } : null }, h('table', { class: 't' }, h('thead', null, thead), tb, tfoot)));
-      pager.replaceChildren(...(pages > 1 ? [
-        h('button', { class: 'btn', disabled: page === 0, onclick: () => { page--; draw(); } }, '‹'),
-        h('span', null, `Trang ${page + 1}/${pages}`),
-        h('button', { class: 'btn', disabled: page >= pages - 1, onclick: () => { page++; draw(); } }, '›')] : []));
-    }
-    draw();
-    return { el: wrap, setRows(r) { rows = r; page = 0; draw(); }, redraw: draw };
   }
 
   /* ---------- biểu đồ ---------- */
@@ -298,5 +196,5 @@
     return pop;
   }
 
-  SD.u = { h, $, int, vnd, short, shortAxis, pctF, pct0, dec1, dateVN, dtVN, dateS, monthVN, monthS, esc, delta, spark, toast, modal, download, toCsv, dataTable, chart, destroyCharts, moneyTip, PAL, multiPicker, ico };
+  SD.u = { h, $, int, vnd, short, shortAxis, pctF, pct0, dec1, dateVN, dtVN, dateS, monthVN, monthS, esc, delta, spark, toast, modal, download, toCsv, chart, destroyCharts, moneyTip, PAL, multiPicker, ico };
 })(window);

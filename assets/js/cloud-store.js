@@ -1,0 +1,35 @@
+/* Kho bản ghi trên Google Drive (hàng hóa, sau này là đơn hàng).
+   Đọc cả bộ; ghi chỉ gửi những bản ghi thay đổi (action "patch") để máy khác không bị đè.
+   Máy giữ một bản sao trong IndexedDB để mở nhanh. */
+(function (root) {
+  'use strict';
+  const SD = root.SD || (root.SD = {});
+  const empty = () => ({ v: 1, updatedAt: null, items: {} });
+
+  /* changes = { id: bản ghi | null (xóa) }. inverse trả changes để quay lại trạng thái trước đó */
+  const inverse = (doc, changes) => Object.fromEntries(Object.keys(changes).map((id) => [id, doc.items[id] || null]));
+
+  const explain = (e) => new Error(/Thiếu "what"|không hỗ trợ/.test(e.message) ? 'Apps Script trên Drive chưa được cập nhật bản mới' : e.message);
+
+  function store(what) {
+    const key = 'cloud_' + what;
+    async function call(action, payload) {
+      const s = SD.cloud.cfg();
+      if (!s) throw new Error('Chưa đăng nhập đồng bộ Google Drive');
+      try {
+        const r = await SD.data.cloudCall(s.cloudUrl, s.cloudKey, action, Object.assign({ what }, payload));
+        const doc = r.data && r.data.items ? r.data : empty();
+        await SD.data.kvSet(key, doc).catch(() => {});
+        return doc;
+      } catch (e) { throw explain(e); }
+    }
+    return {
+      cached: async () => (await SD.data.kvGet(key).catch(() => null)) || empty(),
+      pull: () => call('get'),
+      save: (changes) => call('patch', { changes }),
+    };
+  }
+
+  SD.cloudStore = { store, empty, inverse };
+  if (typeof module !== 'undefined' && module.exports) module.exports = SD.cloudStore;
+})(typeof window !== 'undefined' ? window : globalThis);

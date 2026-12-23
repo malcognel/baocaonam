@@ -21,7 +21,18 @@
  * Sửa file này xong phải "Triển khai → Quản lý triển khai → Sửa → Phiên bản mới" thì mới có hiệu lực.
  */
 
-const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json' };
+const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json' };
+const RECORDS = ['products', 'orders']; // tệp dạng { items: { id: bản ghi } }, ghi từng bản ghi bằng "patch"
+
+/** áp changes { id: bản ghi | null (xóa) } lên tệp bản ghi */
+function applyPatch_(doc, changes, now) {
+  const items = Object.assign({}, doc && doc.items);
+  Object.keys(changes).forEach(function (id) {
+    if (changes[id] === null) delete items[id];
+    else items[id] = changes[id];
+  });
+  return { v: 1, updatedAt: now, items: items };
+}
 
 function out_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -115,7 +126,7 @@ function doPost(e) {
   // API_KEY = mã ghi (đọc + ghi). VIEW_KEY = mã xem (chỉ đọc), tùy chọn.
   const role = role_(req.key);
   if (!role) return out_({ ok: false, error: 'Sai mã bí mật' });
-  if (req.action === 'put' && role !== 'write') return out_({ ok: false, error: 'Mã xem không có quyền ghi' });
+  if ((req.action === 'put' || req.action === 'patch') && role !== 'write') return out_({ ok: false, error: 'Mã xem không có quyền ghi' });
   if (req.action === 'sync') return out_(syncNow_()); // nút "Cập nhật ngay" (moments): chạy ngoài khóa chung vì momPut_ tự khóa
 
   const lock = LockService.getScriptLock();
@@ -149,6 +160,15 @@ function doPost(e) {
       f.setContent(JSON.stringify(p.data));
       PropertiesService.getScriptProperties().setProperty('UPDATED_' + p.what, p.data.updatedAt || new Date().toISOString());
       return out_({ ok: true });
+    }
+    if (req.action === 'patch') {
+      if (RECORDS.indexOf(p.what) < 0 || !p.changes || typeof p.changes !== 'object') return out_({ ok: false, error: 'Thiếu dữ liệu' });
+      const f = file_(FILES[p.what], true);
+      const old = f.getBlob().getDataAsString('UTF-8');
+      const doc = applyPatch_(old ? JSON.parse(old) : {}, p.changes, new Date().toISOString());
+      if (old && old !== '{}') file_(FILES[p.what].replace('.json', '.prev.json'), true).setContent(old);
+      f.setContent(JSON.stringify(doc));
+      return out_({ ok: true, data: doc });
     }
     return out_({ ok: false, error: 'Hành động không hỗ trợ' });
   } catch (err) {
