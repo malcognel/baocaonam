@@ -138,17 +138,18 @@
   /* ---------- bảng dữ liệu ---------- */
   function dataTable(opt) {
     let rows = opt.rows || [];
-    let sortK = opt.sort ? opt.sort.k : null;
-    let sortDir = opt.sort ? opt.sort.dir : 'desc';
-    let q = '';
-    let page = 0;
+    const st = opt.state || {}; // truyền cùng một object để bảng vẽ lại vẫn giữ từ khóa, thứ tự, trang
+    let sortK = st.k !== undefined ? st.k : opt.sort ? opt.sort.k : null;
+    let sortDir = st.dir || (opt.sort ? opt.sort.dir : 'desc');
+    let q = (st.text || '').trim().toLowerCase();
+    let page = st.page || 0;
     const pageSize = opt.pageSize || 25;
     const cols = opt.cols;
     const open = new Set();
     const wrap = h('div');
     const info = h('span', { class: 'mute' });
     const search = opt.search
-      ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', style: { minWidth: '220px' }, oninput: (e) => { q = e.target.value.trim().toLowerCase(); page = 0; draw(); } })
+      ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', value: st.text || '', style: { minWidth: '220px' }, oninput: (e) => { st.text = e.target.value; q = st.text.trim().toLowerCase(); page = 0; draw(); } })
       : null;
     const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
     const body = h('div');
@@ -196,6 +197,7 @@
       const rs = filtered();
       const pages = Math.max(1, Math.ceil(rs.length / pageSize));
       if (page >= pages) page = pages - 1;
+      Object.assign(st, { k: sortK, dir: sortDir, page });
       const slice = rs.slice(page * pageSize, page * pageSize + pageSize);
       info.textContent = rs.length.toLocaleString('vi-VN') + ' dòng';
       const thead = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null,

@@ -64,13 +64,13 @@
   }
 
   /* mỗi dòng hàng kèm thông tin đơn; giảm giá trên phiếu được chia cho các dòng theo thành tiền */
-  function flatten(orders) {
+  function flatten(orders, edits) {
     const out = [];
-    for (const [key, o] of Object.entries(orders)) {
+    for (const [key, o] of Object.entries(SD.dailyEdits.apply(orders, edits))) {
       const sum = o.lines.reduce((a, l) => a + l.total, 0);
       o.lines.forEach((l) => {
         const share = sum ? (o.voucher * l.total) / sum : 0;
-        out.push(Object.assign({ key, id: o.id, src: o.src, d: o.t.slice(0, 10), time: o.t.slice(11), ch: o.ch, st: o.st, voucher: share, net: l.total - share }, l));
+        out.push(Object.assign({ key, id: o.id, src: o.src, d: o.t.slice(0, 10), time: o.t.slice(11), ch: o.ch, st: o.st, fileCh: o.file.ch, fileSt: o.file.st, voucher: share, net: l.total - share }, l));
       });
     }
     return out;
@@ -99,7 +99,7 @@
 
   /* tính trước kết quả khi ghi lần lượt các file, không đụng vào orders gốc.
      items: [{ res, include }]; file bỏ qua vẫn được tính số để xem nhưng không cộng vào next. */
-  function plan(orders, items) {
+  function plan(orders, items, edits) {
     let next = Object.assign({}, orders);
     const done = new Set();
     const out = items.map((item) => {
@@ -108,7 +108,7 @@
       const scopes = [...new Set(Object.values(incoming).filter((o) => o.t).map(scope))];
       const stat = (all) => {
         const pick = Object.fromEntries(Object.entries(all).filter(([, o]) => o.t && scopes.includes(scope(o))));
-        const list = flatten(pick);
+        const list = flatten(pick, edits);
         return {
           n: Object.keys(pick).length, lines: list.length,
           rev: list.reduce((a, l) => a + (isCancel(l.st) ? 0 : l.net), 0),
@@ -155,10 +155,10 @@
     return [...m.entries()].map(([key, ls]) => ({ key, ls, orders: orderCount(ls), q: sum(ls, 'q'), gross: sum(ls, 'gross'), disc: sum(ls, 'disc') + sum(ls, 'voucher'), net: sum(ls, 'net') }));
   };
 
-  const detailCard = (list) => V.card('Chi tiết đơn hàng', 'Mỗi dòng là một sản phẩm trong đơn. "Giảm trên phiếu" chỉ KiotViet có, được chia theo thành tiền.', U.dataTable({
-    rows: list, sort: { k: 'when', dir: 'desc' }, pageSize: 30, csv: 'chi-tiet-don-hang', search: (r) => [r.id, r.sku, r.name, r.ch, r.st].join(' '), searchPh: 'Tìm mã đơn, SKU, tên…',
+  const detailCard = (list, onRow, state) => V.card('Chi tiết đơn hàng', 'Mỗi dòng là một sản phẩm trong đơn, bấm vào dòng để sửa. "Giảm trên phiếu" chỉ KiotViet có, được chia theo thành tiền.', U.dataTable({
+    onRow, state, rows: list, sort: { k: 'when', dir: 'desc' }, pageSize: 30, csv: 'chi-tiet-don-hang', search: (r) => [r.id, r.sku, r.name, r.ch, r.st].join(' '), searchPh: 'Tìm mã đơn, SKU, tên…',
     cols: [
-      { k: 'id', label: 'Mã đơn', get: (r) => r.id },
+      { k: 'id', label: 'Mã đơn', get: (r) => r.id, fmt: (v, r) => (r.edited ? [v, ' ', h('span', { class: 'pill' }, 'đã sửa')] : v) },
       { k: 'when', label: 'Ngày', get: (r) => r.d + ' ' + r.time, fmt: (v, r) => U.dateVN(r.d) },
       { k: 'time', label: 'Giờ', get: (r) => r.time },
       { k: 'ch', label: 'Kênh bán', get: (r) => r.ch },
@@ -181,10 +181,12 @@
   /* kind: overview | products | orders */
   const page = (kind) => () => {
     const rootEl = h('div');
+    const table = {}; // giữ từ khóa, thứ tự, trang của bảng chi tiết khi vẽ lại
+    let saved = null; // lần sửa gần nhất, để hoàn tác
     const draw = () => {
       U.destroyCharts();
       rootEl.replaceChildren();
-      const all = flatten(store.orders);
+      const all = flatten(store.orders, store.edits);
       if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', h('a', { href: '#d-import' }, 'Nhập đơn hàng')))); return; }
       const days = [...new Set(all.map((l) => l.d))].sort();
       const last = days[days.length - 1];
@@ -228,8 +230,18 @@
         return;
       }
       if (kind === 'orders') {
+        const keep = async (edits) => { try { await SD.daily.save(Object.assign({}, store, { edits })); return true; } catch (e) { U.toast('Không lưu được trên máy này: ' + e.message, 6000); return false; } };
+        if (saved) {
+          rootEl.append(h('div', { style: gap }, V.doneBanner([saved.message], h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: async () => {
+            if (await keep(saved.before)) { saved = null; draw(); }
+          } }, 'Hoàn tác'))));
+        }
         if (!list.length) { empty(); return; }
-        rootEl.append(h('div', { style: gap }, detailCard(list)));
+        const edit = (row) => SD.dailyEdits.open({
+          row, edits: store.edits || {}, channels, statuses: [...new Set([...all.map((l) => l.st), 'Đã hủy'])],
+          onSave: async (next, message) => { const before = store.edits || {}; if (await keep(next)) { saved = { message, before }; draw(); } },
+        });
+        rootEl.append(h('div', { style: gap }, detailCard(list, edit, table)));
         return;
       }
 
