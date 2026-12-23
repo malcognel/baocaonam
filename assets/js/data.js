@@ -181,9 +181,11 @@
   }
   const saveSales = (s) => idbSet('sales', s);
   const saveInv = (i) => idbSet('inv', i);
-  /* xóa bản import trên máy, giữ lại một bản để Hoàn tác; bản lưu từ Drive thì tải lại được */
-  async function resetLocal() {
-    await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv') });
+  /* xóa bản import trên máy; bản lưu từ Drive thì tải lại được. keepUndo: giữ một bản để Hoàn tác.
+     Đăng xuất, đổi người gọi không tham số: không để lại số liệu nào trên máy */
+  async function resetLocal(keepUndo) {
+    if (keepUndo) await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv') });
+    else await idbDel('reset_backup');
     for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'orders_base']) await idbDel(k);
   }
   async function undoReset() {

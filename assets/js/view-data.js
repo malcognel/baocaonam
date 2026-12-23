@@ -224,7 +224,7 @@
             h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, U.ico('down'), ' Sao lưu (.json)'),
             h('button', { class: 'btn', onclick: () => jsonIn.click() }, U.ico('up'), ' Khôi phục từ sao lưu'), jsonIn,
             h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js trong thư mục web rồi đẩy lên GitHub', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, U.ico('down'), ' Xuất data cho web (sales.js + inventory.js)')),
-          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web? Ngay sau đó có thể Hoàn tác.')) { await D.resetLocal(); sessionStorage.setItem('justReset', '1'); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
+          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web? Ngay sau đó có thể Hoàn tác.')) { await D.resetLocal(true); sessionStorage.setItem('justReset', '1'); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
         cloudCard(S)));
     };
     draw();
