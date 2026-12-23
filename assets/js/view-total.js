@@ -260,9 +260,9 @@
       };
 
       /* --- biểu đồ tiến độ: SUNDAY + moments theo kỳ, số Tổng trên đỉnh cột; theo năm chọn ở bảng, nếu không thì đến kỳ đang chọn; tối đa 12 kỳ --- */
-      const dark = document.documentElement.dataset.theme === 'dark';
+      /* màu theo theme: SUNDAY tím thương hiệu, moments xanh ngọc như ở biểu đồ Cơ cấu và nút Nguồn */
       const series = cols.filter((c) => c.k === 'sd' || c.k === 'mo').map((c) => ({ k: c.k, name: c.name,
-        color: c.k === 'sd' ? (dark ? '#93b4ff' : '#1e3a8a') : (dark ? '#fdba74' : '#c2410c') }));
+        color: c.k === 'sd' ? '#7a6cff' : MOM.color }));
       const progRows = () => shown().filter((r) => r.all && (flt.year !== 'all' || r.key <= flt.to)).slice(0, 12).reverse();
       let prog = progRows();
       const progData = () => ({ labels: prog.map((r) => unit.short(r.key)), datasets: series.map((c) => ({ label: c.name,
