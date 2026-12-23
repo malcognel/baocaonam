@@ -265,7 +265,8 @@
   }
   const moneyTip = {
     callbacks: {
-      label: (c) => ' ' + (c.dataset.label ? c.dataset.label + ': ' : '') + vnd(c.parsed.y !== undefined && c.parsed.y !== null && !c.chart.options.indexAxis ? c.parsed.y : c.parsed.x !== undefined ? c.parsed.x : c.parsed) + ' đ',
+      /* biểu đồ tròn: parsed là số; cột ngang (indexAxis 'y') đọc trục x; còn lại đọc trục y. Chart.js luôn đặt indexAxis, mặc định 'x' */
+      label: (c) => ' ' + (c.dataset.label ? c.dataset.label + ': ' : '') + vnd(typeof c.parsed === 'number' ? c.parsed : c.chart.options.indexAxis === 'y' ? c.parsed.x : c.parsed.y) + ' đ',
     },
   };
 
