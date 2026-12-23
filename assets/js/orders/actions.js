@@ -4,7 +4,7 @@
   'use strict';
   const SD = root.SD || (root.SD = {});
   const NS = (SD.orders = SD.orders || {});
-  const COMPUTED = ['key', 'd', 'time', 'type', 'q', 'gross', 'disc', 'net', 'edited', 'tags']; // chỉ để hiện bảng, không lưu
+  const COMPUTED = ['key', 'd', 'time', 'type', 'q', 'gross', 'disc', 'net', 'edited', 'tags', 'kinds']; // chỉ để hiện bảng, không lưu
 
   /* trả bản mới và phần cũ (changes để hoàn tác) */
   function patch(store, changes) {

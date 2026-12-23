@@ -14,12 +14,15 @@
     const sum = (label, value, big) => [h('dt', { class: big ? 'big' : '' }, label), h('dd', { class: big ? 'big' : '' }, value)];
 
     const COLS = [['STT'], ['Mã SKU'], ['Tên hàng hóa'], ['ĐVT'], ['Số lượng', 1], ['Đơn giá', 1], ['Tiền hàng', 1], ['Tiền KM', 1], ['Thành tiền', 1]];
-    const cells = (l, i) => [i + 1, l.sku, l.name, l.unitName || '', U.int(l.q), money(l.price), money(l.gross), money(l.disc), money(l.total)];
+    const D = NS.discount;
+    const kindName = (k) => D.KINDS[k] || '';
+    const off = (l) => [money(l.disc), D.lineKind(l) ? h('small', { class: 'dk' }, kindName(D.lineKind(l))) : null];
+    const cells = (l, i) => [i + 1, l.sku, l.name, l.unitName || '', U.int(l.q), money(l.price), money(l.gross), off(l), money(l.total)];
     const lines = U.sheet.table(COLS,
       row.lines.map((l, i) => h('tr', null, cells(l, i).map((v, c) => h('td', { class: COLS[c][1] ? 'num' : c === 2 ? 'wrap' : '' }, v)))),
       h('tr', null, COLS.map((_, c) => h('td', { class: c === 4 ? 'num' : '' }, c === 4 ? U.int(row.q) : ''))));
 
-    const exportCsv = () => confirm(`Tải đơn ${row.id} thành file CSV về máy này?`) && U.download(`hoa-don-${row.id}.csv`, U.toCsv(COLS.map((c) => c[0]), row.lines.map((l, i) => [i + 1, l.sku, l.name, l.unitName || '', l.q, l.price, l.gross, l.disc, l.total])), 'text/csv;charset=utf-8');
+    const exportCsv = () => confirm(`Tải đơn ${row.id} thành file CSV về máy này?`) && U.download(`hoa-don-${row.id}.csv`, U.toCsv([...COLS.map((c) => c[0]), 'Loại KM'], row.lines.map((l, i) => [i + 1, l.sku, l.name, l.unitName || '', l.q, l.price, l.gross, l.disc, l.total, kindName(D.lineKind(l))])), 'text/csv;charset=utf-8');
     const then = (fn) => () => { box.close(); fn(); };
     const action = U.btn;
 
@@ -38,7 +41,8 @@
           sum('Tổng thanh toán', money(row.net), true),
           sum('Tiền hàng', money(row.gross)),
           sum('Khuyến mại theo mặt hàng', money(row.disc)),
-          row.voucher ? sum('Giảm giá trên phiếu', money(row.voucher)) : null,
+          row.voucher ? sum(`Giảm giá trên phiếu (${kindName(D.voucherKind(row))})`, money(row.voucher)) : null,
+          row.shipOff ? sum('Giảm phí giao hàng cho khách', money(row.shipOff)) : null,
           row.fee ? sum('Phí giao hàng trả đối tác', money(row.fee)) : null),
         h('dl', null,
           row.paid ? sum('Khách trả', money(row.paid), true) : null,

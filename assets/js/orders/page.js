@@ -43,8 +43,8 @@
 
     const blank = () => ({ t: nowStamp(), ch: 'Facebook', st: 'Lưu tạm', voucher: 0, lines: [] });
     const copyOf = (row) => {
-      const out = Object.assign(blank(), { ch: row.ch, voucher: row.voucher || 0, cust: row.cust, tel: row.tel, addr: row.addr, note: row.note, cod: row.cod });
-      out.lines = row.lines.map((l) => ({ sku: l.sku, name: l.name, unitName: l.unitName, q: l.q, price: l.price, disc: l.disc }));
+      const out = Object.assign(blank(), { ch: row.ch, voucher: row.voucher || 0, vk: row.vk, shipOff: row.shipOff, cust: row.cust, tel: row.tel, addr: row.addr, note: row.note, cod: row.cod });
+      out.lines = row.lines.map((l) => ({ sku: l.sku, name: l.name, unitName: l.unitName, q: l.q, price: l.price, disc: l.disc, dk: l.dk }));
       return out;
     };
 
@@ -124,6 +124,7 @@
           word('seller', 'NV bán hàng'),
           word('by', 'Thu ngân'),
           { k: 'q', label: 'SL', num: true, filter: 'num', get: (r) => r.q, fmt: U.int },
+          { k: 'kinds', label: 'Loại giảm giá', filter: 'text', get: (r) => r.kinds.join(', ') },
           { k: 'net', label: 'Tổng thanh toán', num: true, filter: 'num', get: (r) => Math.round(r.net), fmt: U.vnd },
           pickOf('src', 'Nguồn'),
         ],
@@ -148,7 +149,7 @@
     function draw() {
       const allTags = NS.tags.list(store().edits);
       rows = Y.orderRows(SD.dailyEdits.apply(store().orders, store().edits)).filter((r) => keys.has(r.key))
-        .map((r) => Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags) }));
+        .map((r) => Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r) }));
       notice.replaceChildren(...(undo ? [V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); })] : []));
       drawList();
     }

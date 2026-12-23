@@ -3,14 +3,15 @@
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
-  const ORDER_KEYS = ['t', 'ch', 'st', 'voucher', 'cust', 'tel', 'addr', 'note', 'by', 'seller', 'ship', 'partner', 'fee', 'paid', 'cod', 'inv'];
-  const LINE_KEYS = ['sku', 'name', 'unitName', 'q', 'price', 'disc'];
+  const ORDER_KEYS = ['t', 'ch', 'st', 'voucher', 'cust', 'tel', 'addr', 'note', 'by', 'seller', 'ship', 'partner', 'fee', 'paid', 'cod', 'inv', 'vk', 'shipOff'];
+  const LINE_KEYS = ['sku', 'name', 'unitName', 'q', 'price', 'disc', 'dk'];
 
   /* dòng hàng nhập hoặc sửa tay: tự tính tiền hàng, thành tiền, giá bán */
   const lineOf = (l) => {
     const gross = l.price * l.q, total = gross - l.disc;
     const out = { sku: l.sku, name: l.name, q: l.q, price: l.price, disc: l.disc, gross, total, unit: l.q ? total / l.q : 0 };
     if (l.unitName) out.unitName = l.unitName;
+    if (l.dk) out.dk = l.dk;
     return out;
   };
   const ids = (lines) => { const seen = {}; return lines.map((l) => l.sku + '#' + (seen[l.sku] = (seen[l.sku] || 0) + 1)); };

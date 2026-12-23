@@ -30,6 +30,7 @@
       range('net', 'Tổng thanh toán (đ)', (r) => Math.round(r.net)),
       range('qty', 'Số lượng', (r) => r.q),
       range('off', 'Giảm giá (đ)', (r) => Math.round(r.disc + (r.voucher || 0))),
+      multi('kinds', 'Loại giảm giá'),
       bool('sale', 'Có giảm giá', (r) => r.disc + (r.voucher || 0) > 0),
       bool('cod', 'Thu hộ', (r) => r.cod),
       bool('edited', 'Đã sửa tay', (r) => r.edited),
