@@ -40,6 +40,14 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `V.kpiGrid` | Hàng thẻ KPI | `V.kpiGrid(style, ...thẻ)` | số cột theo số thẻ; dưới 1250 px 3–4 cột, dưới 900 px 2 cột | `.grid.kpis`, `--cols`, `--cols-s` | mọi trang có KPI, cửa sổ sản phẩm |
 | `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert })` | `hero` thẻ màu | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
 
+## Bảng và popup sửa
+
+| Tên | Dùng khi | Cách gọi | Nơi đang dùng |
+|---|---|---|---|
+| `U.dataTable` (`onRow`, `state`) | Bấm dòng để mở chi tiết; giữ từ khóa, thứ tự, trang khi vẽ lại | `U.dataTable({ …, onRow, state })` | Chi tiết đơn hàng |
+| `SD.dailyEdits.open` | Popup sửa một dòng đơn, có xác nhận | `open({ row, edits, channels, statuses, onSave })` | Chi tiết đơn hàng |
+| `SD.dailyEdits.apply`, `.update` | Áp và ghi chỉnh sửa lên đơn (`daily-edits.js`) | `apply(orders, edits)` | mọi báo cáo Doanh số Online |
+
 ## Khối trang nhập file
 
 Định nghĩa trong `assets/js/ui-import.js`. Trang nhập xếp theo thứ tự: hướng dẫn và tình trạng, ô thả file, xem trước, lưới tháng, nhật ký, dữ liệu trên máy. Chọn file xong chưa ghi, phải bấm "Ghi vào hệ thống".

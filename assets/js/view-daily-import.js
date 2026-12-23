@@ -26,7 +26,7 @@
   /* file làm mất nhiều đơn hoặc cũ hơn dữ liệu đang có: mặc định không ghi, người dùng tự bật */
   function add(store, items) {
     const all = waiting.concat(items);
-    const info = Y.plan(store.orders, all.filter((x) => x.res)).items;
+    const info = Y.plan(store.orders, all.filter((x) => x.res), store.edits).items;
     info.forEach((i) => { if (items.includes(i.item) && i.why.length) i.item.include = false; });
     waiting = all;
   }
@@ -59,12 +59,12 @@
   function apply(store, redraw) {
     const chosen = waiting.filter((x) => x.res && x.include);
     if (!chosen.length) { U.toast('Chưa chọn file nào để ghi.'); return; }
-    const p = Y.plan(store.orders, chosen);
+    const p = Y.plan(store.orders, chosen, store.edits);
     const at = new Date().toISOString();
     const log = chosen.map((x) => ({ name: x.name, src: x.res.src, orders: Object.keys(x.res.orders).length, lines: x.res.nLines, at }));
     undo = store; waiting = [];
     result = p.items.map((i) => `${i.item.res.src} ${scopeText(i.scopes)}: ${U.int(i.after.n)} đơn, ${U.vnd(i.after.rev)} đ (${U.int(i.added)} đơn mới)`);
-    write({ orders: p.next, files: store.files.concat(log), updatedAt: at }, redraw);
+    write({ orders: p.next, files: store.files.concat(log), updatedAt: at, edits: store.edits }, redraw);
   }
 
   SD.views['d-import'] = () => {
@@ -73,7 +73,7 @@
       const store = Y.cached();
       root.replaceChildren();
       const orders = Object.values(store.orders);
-      const lines = Y.flatten(store.orders);
+      const lines = Y.flatten(store.orders, store.edits);
 
       if (result) {
         root.append(V.doneBanner(result, undo ? h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: () => { const back = undo; undo = null; result = null; write(back, draw); } }, 'Hoàn tác') : null));
@@ -102,7 +102,7 @@
 
       if (waiting.length) {
         const box = h('div', { style: { marginTop: '16px' } });
-        const info = Y.plan(store.orders, waiting.filter((x) => x.res)).items;
+        const info = Y.plan(store.orders, waiting.filter((x) => x.res), store.edits).items;
         for (const it of waiting) {
           if (it.error) box.append(h('div', { class: 'banner err' }, h('div', null, h('b', null, it.name + ': '), it.error)));
           else box.append(previewCard(info.find((i) => i.item === it), draw));
@@ -137,7 +137,7 @@
       root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Dữ liệu trên máy này'),
         h('div', { class: 'hint' }, 'Xóa hết đơn đã nhập. Bấm "Hoàn tác" ngay sau đó để lấy lại; tải lại trang thì không lấy lại được.'),
         h('button', { class: 'btn danger', onclick: () => {
-          if (!confirm('Xóa toàn bộ đơn hàng đã nhập trên máy này?')) return;
+          if (!confirm('Xóa toàn bộ đơn hàng đã nhập và mọi chỉnh sửa trên máy này?')) return;
           undo = store; waiting = []; result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
           write({ orders: {}, files: [], updatedAt: null }, draw);
         } }, 'Xóa dữ liệu đã nhập'))));
