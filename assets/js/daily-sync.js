@@ -61,9 +61,12 @@
     const local = toItems(await D.loadOrders());
     const base = await D.kvGet(BASE);
     let doc = await cloud.pull();
-    const canWrite = SD.state.role !== 'view';
+    const may = SD.state.perms.orders;
+    const canWrite = may.add || may.edit || may.import;
     const pending = !canWrite ? {} : base ? diff(base, local) : firstChanges(local, doc.items);
     if (Object.keys(pending).length) doc = await cloud.save(pending);
+    // máy chủ bỏ thay đổi vai này không được làm: bản trên máy quay về đúng Drive
+    if (doc.skipped) SD.u.toast(`${doc.skipped} thay đổi không được phép nên đã bỏ.`, 6000);
     const now = toItems(await D.loadOrders());
     const late = canWrite ? diff(local, now) : {}; // thay đổi xảy ra trong lúc đang đồng bộ
     const next = fromItems(patch(doc.items, late), doc.updatedAt);

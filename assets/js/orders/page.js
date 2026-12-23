@@ -6,21 +6,25 @@
   const NS = (SD.orders = SD.orders || {});
   const selected = new Set();
   const table = {}; // giữ bộ lọc cột, thứ tự, trang khi vẽ lại
+  const detail = { open: false, values: {} }; // bộ lọc chi tiết
   let undo = null; // { message, orders: {khóa: đơn|null}, edits: {khóa: sửa|null} }
 
   const uniq = (list) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
   const nowStamp = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   const newId = () => 'T' + nowStamp().slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
 
-  NS.section = ({ readOnly, redraw }) => {
+  /* may: quyền trên đơn hàng { add, edit, remove, export } */
+  NS.section = ({ may, redraw }) => {
+    const readOnly = !may.edit;
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
     const Y = SD.daily;
-    const el = h('div');
     let keys = new Set();
-    let rows = [];
+    let rows = []; // theo kỳ và bộ lọc ở đầu trang
+    let shown = []; // sau bộ lọc chi tiết
     let grid = null;
+    let groups = new Map(); // mã SKU → { group } để lọc theo nhóm hàng
 
     const store = () => Y.cached();
     const applied = () => Object.values(SD.dailyEdits.apply(store().orders, store().edits));
@@ -46,11 +50,14 @@
 
     /* key = null: đơn mới nhập tay */
     function openForm(order, key, title) {
+      // vai không xóa được thì đơn mới không có Hoàn tác (Hoàn tác = xóa), nói rõ ngay ở hộp xác nhận
+      const keep = !key && !may.remove;
       SD.cloudStore.store('products').cached().then((catalog) => NS.form(Object.assign({
-        title, order, catalog, sold: applied(),
+        title, order, catalog, sold: applied(), warn: keep ? 'Chỉ Quản lý xóa được đơn đã lưu.' : '',
         onSave: async (form, mode) => {
           const { id, changes } = NS.actions.saveChanges(store(), key, form, newId());
-          if (!(await write(changes, `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title);
+          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title);
+          if (keep) U.toast(`Đã thêm đơn ${id}`);
           if (mode === 'new') openForm(blank(), null, 'Thêm đơn hàng');
           if (mode === 'copy') openForm(copyOf(form), null, 'Nhân bản đơn hàng');
           return undefined;
@@ -72,24 +79,24 @@
     function view(row) {
       const edited = row.src !== Y.MANUAL && !!(store().edits && store().edits[row.key]);
       NS.invoice(row, {
-        readOnly,
-        onEdit: () => editRow(row),
-        onCopy: () => openForm(copyOf(row), null, 'Nhân bản đơn hàng'),
-        onRemove: (close) => removeRows([row], close),
-        onRevert: edited ? () => write({ edits: { [row.key]: null } }, `Đã bỏ chỉnh sửa đơn ${row.id}`) : null,
+        onEdit: may.edit ? () => editRow(row) : null,
+        onCopy: may.add ? () => openForm(copyOf(row), null, 'Nhân bản đơn hàng') : null,
+        onRemove: may.remove ? (close) => removeRows([row], close) : null,
+        onRevert: may.edit && edited ? () => write({ edits: { [row.key]: null } }, `Đã bỏ chỉnh sửa đơn ${row.id}`) : null,
+        canExport: may.export,
       });
     }
 
-    const picked = () => rows.filter((r) => selected.has(r.key));
+    const picked = () => shown.filter((r) => selected.has(r.key));
     const one = () => (picked().length === 1 ? picked()[0] : null);
     const bar = U.toolbar({
       readOnly,
-      add: () => openForm(blank(), null, 'Thêm đơn hàng'),
-      copy: () => one() && openForm(copyOf(one()), null, 'Nhân bản đơn hàng'),
+      add: may.add ? () => openForm(blank(), null, 'Thêm đơn hàng') : null,
+      copy: may.add ? () => one() && openForm(copyOf(one()), null, 'Nhân bản đơn hàng') : null,
       edit: () => one() && (readOnly ? view(one()) : editRow(one())),
-      remove: () => removeRows(picked()),
+      remove: may.remove ? () => removeRows(picked()) : null,
       reload: async () => { await Y.sync(); redraw(); },
-      export: () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')),
+      export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
     });
     const onSelect = () => bar.set(picked().length);
 
@@ -98,7 +105,7 @@
       const pickOf = (k, label) => ({ k, label, filter: uniq(rows.map((r) => r[k])).map((v) => [v, v]), get: (r) => r[k] || '' });
       const date = (k, label, get) => ({ k, label, filter: 'date', get, fmt: (v) => (v ? U.dateVN(v) + (v.length > 10 ? ' ' + v.slice(11) : '') : '') });
       grid = U.dataTable({
-        rows, state: table, sheet: true, pageSize: 50, csv: 'don-hang', selected, rowId: (r) => r.key, onSelect,
+        rows: shown, state: table, sheet: true, pageSize: 50, csv: 'don-hang', selected, rowId: (r) => r.key, onSelect,
         sort: { k: 'when', dir: 'desc' }, onRow: view,
         cols: [
           date('when', 'Ngày tạo đơn', (r) => r.d + ' ' + r.time),
@@ -120,15 +127,32 @@
       return grid.el;
     }
 
-    function draw() {
-      rows = Y.orderRows(SD.dailyEdits.apply(store().orders, store().edits)).filter((r) => keys.has(r.key));
-      [...selected].forEach((k) => { if (!keys.has(k)) selected.delete(k); });
+    /* khung dựng một lần: vẽ lại chỉ thay bảng, ô đang gõ trong bộ lọc không mất */
+    const panel = U.filterPanel({ fields: NS.filterFields({ pii: may.pii, goods: () => groups }), state: detail, onChange: () => drawList() });
+    const notice = h('div');
+    const box = h('div');
+    const el = h('div', null, notice, h('div', { class: 'card' }, bar.el, panel.el, box));
+
+    function drawList() {
+      shown = panel.apply(rows);
+      const visible = new Set(shown.map((r) => r.key));
+      [...selected].forEach((k) => { if (!visible.has(k)) selected.delete(k); }); // không xóa nhầm đơn đang bị lọc ẩn
       onSelect();
       grid = null;
-      el.replaceChildren(...[
-        undo ? V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); }) : null,
-        h('div', { class: 'card' }, bar.el, rows.length ? list() : h('div', { class: 'mute' }, 'Không có đơn nào trong kỳ và bộ lọc đang chọn.'))].filter(Boolean));
+      box.replaceChildren(shown.length ? list() : h('div', { class: 'mute' }, rows.length ? 'Không có đơn nào khớp bộ lọc.' : 'Không có đơn nào trong kỳ và bộ lọc đang chọn.'));
     }
+    function draw() {
+      rows = Y.orderRows(SD.dailyEdits.apply(store().orders, store().edits)).filter((r) => keys.has(r.key));
+      notice.replaceChildren(...(undo ? [V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); })] : []));
+      drawList();
+    }
+
+    const useCatalog = (doc) => {
+      groups = new Map(Object.values(doc.items || {}).flatMap((p) => [p.sku, ...p.variants.map((v) => v.sku)].map((sku) => [sku, p])));
+      drawList();
+    };
+    const catalog = SD.cloudStore.store('products');
+    catalog.cached().then((doc) => (Object.keys(doc.items).length ? doc : catalog.pull())).then(useCatalog).catch(() => {});
 
     return { el, setKeys(next) { keys = next; draw(); }, reset() { undo = null; } };
   };

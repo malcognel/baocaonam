@@ -33,8 +33,9 @@
   /* kind: overview | products | orders */
   const page = (kind) => (S) => {
     const rootEl = h('div');
-    const goods = kind === 'products' ? SD.products.section({ host: rootEl, readOnly: S.role === 'view' }) : null;
-    const sheet = kind === 'orders' ? SD.orders.section({ readOnly: S.role === 'view', redraw: () => draw() }) : null;
+    const goods = kind === 'products' ? SD.products.section({ host: rootEl, may: S.perms.products }) : null;
+    const sheet = kind === 'orders' ? SD.orders.section({ may: S.perms.orders, redraw: () => draw() }) : null;
+    const csv = (name) => (S.perms.orders.export ? name : null); // xuất file: theo quyền
     const draw = () => {
       U.destroyCharts();
       rootEl.replaceChildren();
@@ -43,7 +44,7 @@
       const all = flatten(store.orders, store.edits);
       if (!all.length && goods) { goods.setSales([]); rootEl.append(goods.el); return; }
       if (!all.length && sheet) { sheet.setKeys(new Set()); rootEl.append(sheet.el); return; }
-      if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', h('a', { href: '#d-import' }, 'Nhập đơn hàng')))); return; }
+      if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', S.perms.orders.import ? h('a', { href: '#d-import' }, 'Nhập đơn hàng') : null))); return; }
       const days = [...new Set(all.map((l) => l.d))].sort();
       const last = days[days.length - 1];
       if (flt.preset === 'day') { flt.from = flt.to = last; }
@@ -109,10 +110,15 @@
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
         }))));
 
+      /* bấm một dòng: danh sách đơn đứng sau dòng đó */
+      const orderList = (title, r) => {
+        const keys = new Set(r.ls.map((l) => l.key));
+        SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => keys.has(o.key)) });
+      };
       rootEl.append(h('div', { class: 'grid g2', style: gap },
-        V.card('Theo ngày', null, U.dataTable({ rows: group(list, (l) => l.d), sort: { k: 'key', dir: 'desc' }, pageSize: 10, csv: 'ban-hang-theo-ngay',
+        V.card('Theo ngày', 'Bấm một dòng để xem danh sách đơn', U.dataTable({ rows: group(list, (l) => l.d), sort: { k: 'key', dir: 'desc' }, pageSize: 10, csv: csv('ban-hang-theo-ngay'), onRow: (r) => orderList('Đơn ngày ' + U.dateVN(r.key), r),
           cols: [{ k: 'key', label: 'Ngày', get: (r) => r.key, fmt: U.dateVN }, ...money] }).el),
-        V.card('Theo kênh', null, U.dataTable({ rows: byCh, sort: { k: 'net', dir: 'desc' }, pageSize: 10, csv: 'ban-hang-theo-kenh',
+        V.card('Theo kênh', 'Bấm một dòng để xem danh sách đơn', U.dataTable({ rows: byCh, sort: { k: 'net', dir: 'desc' }, pageSize: 10, csv: csv('ban-hang-theo-kenh'), onRow: (r) => orderList('Đơn kênh ' + r.key, r),
           cols: [{ k: 'key', label: 'Kênh', get: (r) => r.key }, ...money] }).el)));
     };
 

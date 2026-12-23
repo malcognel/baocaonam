@@ -136,6 +136,7 @@
           { k: 'name', label: 'File', get: (r) => r.name, cls: 'wrap' },
         ] }).el)));
 
+      if (!SD.state.perms.orders.remove) return; // xóa toàn bộ: chỉ Quản lý
       root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Dữ liệu đơn hàng'),
         h('div', { class: 'hint' }, 'Xóa hết đơn đã nhập và đơn nhập tay. Bấm "Hoàn tác" ngay sau đó để lấy lại; tải lại trang thì không lấy lại được.'),
         h('button', { class: 'btn danger', onclick: () => {

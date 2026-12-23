@@ -4,10 +4,10 @@
   const M = SD.products;
 
   /**
-   * open({ title, product, items, readOnly, onSave(bản ghi, nút) })
+   * open({ title, product, items, readOnly, hideCost (vai không được xem giá mua), onSave(bản ghi, nút) })
    * nút: 'save' | 'copy' (lưu rồi nhân bản) | 'new' (lưu rồi thêm mới)
    */
-  SD.products.form = ({ title, product, items, readOnly, onSave }) => {
+  SD.products.form = ({ title, product, items, readOnly, hideCost, onSave }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -15,10 +15,14 @@
     const modal = U.editModal(title);
     const { touch } = modal;
     const num = U.numOr;
-    const attrs = M.variantEditor({ p, readOnly, touch });
+    const known = (key) => [...new Set(Object.values(items).flatMap((x) => x[key] || []))].sort((a, b) => a.localeCompare(b, 'vi'));
+    const attrs = M.variantEditor({ p, readOnly, hideCost, touch, known });
 
-    const text = (key, list) => h('input', { class: 'inp', type: 'text', value: p[key], list: list || null, disabled: readOnly, oninput: (e) => { p[key] = e.target.value; touch(); if (key === 'name' || key === 'unit') attrs.draw(); } });
-    const datalist = (id, key) => h('datalist', { id }, [...new Set(Object.values(items).map((x) => x[key]).filter(Boolean))].sort().map((v) => h('option', { value: v })));
+    const set = (key) => (v) => { p[key] = v; touch(); if (key === 'name' || key === 'unit') attrs.draw(); };
+    const text = (key) => h('input', { class: 'inp', type: 'text', value: p[key], disabled: readOnly, oninput: (e) => set(key)(e.target.value) });
+    const all = (key) => [...new Set(Object.values(items).flatMap((x) => x[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+    /* ô chọn có tìm kiếm từ giá trị đã có; vẫn gõ được giá trị mới */
+    const choose = (key) => U.combo({ value: p[key], options: all(key), disabled: readOnly, onType: set(key) });
     const number = (value, onInput) => h('input', { class: 'inp', type: 'number', min: '0', inputmode: 'numeric', value, disabled: readOnly, oninput: (e) => { onInput(num(e.target.value)); touch(); } });
 
     const beforeTax = h('input', { class: 'inp', disabled: true });
@@ -40,20 +44,19 @@
     };
 
     const body = h('div', null,
-      datalist('pf-group', 'group'), datalist('pf-unit', 'unit'), datalist('pf-brand', 'brand'),
       h('div', { class: 'fsec' }, 'Thông tin'),
       h('div', { class: 'fcols' },
         h('div', null,
           U.formRow('Tên hàng hóa', text('name'), true),
-          U.formRow('Nhóm hàng hóa', text('group', 'pf-group')),
-          U.formRow('Thương hiệu', text('brand', 'pf-brand')),
+          U.formRow('Nhóm hàng hóa', choose('group')),
+          U.formRow('Thương hiệu', choose('brand')),
           U.formRow('Mã SKU', text('sku'), true),
           U.formRow('Mã vạch', text('barcode')),
-          U.formRow('Giá mua', number(p.cost, (v) => setBoth('cost', v))),
+          hideCost ? null : U.formRow('Giá mua', number(p.cost, (v) => setBoth('cost', v))),
           U.formRow('Thuế suất GTGT (%)', number(p.vat, (v) => { p.vat = v; showBeforeTax(); attrs.draw(); })),
           U.formRow('Giá bán (Trước thuế)', beforeTax),
           U.formRow('Giá bán (Sau thuế)', number(p.price, (v) => { setBoth('price', v); showBeforeTax(); })),
-          U.formRow('Đơn vị tính', text('unit', 'pf-unit')),
+          U.formRow('Đơn vị tính', choose('unit')),
           U.formRow('Loại hàng hóa', V.select(M.TYPES.map((t) => [t, t]), p.type, (v) => { p.type = v; touch(); }, { disabled: readOnly })),
           U.formRow('', h('div', { class: 'fchecks' }, show))),
         h('div', { class: 'fchecks' }, h('b', null, 'Trạng thái kinh doanh'), state(true), state(false))),

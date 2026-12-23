@@ -197,7 +197,7 @@
     // địa chỉ Web App Apps Script (không bí mật: không có mã thì chỉ nhận về "Sai mã bí mật")
     cloudUrl: 'https://script.google.com/macros/s/AKfycbyDizb6djBVDybclHuzCHEPEaF9XJoVH0DBzG-NPVv6uvWqHeJPz6hnXOoyUWZm_HI/exec',
     cloudKey: '',
-    cloudRole: null, // 'write' | 'view' — do máy chủ báo lại
+    cloudRole: null, // 'write' | 'view' | 'sales' | 'marketing' — do máy chủ báo lại (kèm cloudPerms, cloudUser)
   };
   function getSettings() {
     let s;

@@ -6,17 +6,17 @@
   const { h, ico } = U;
 
   /* ---------- thanh công cụ ---------- */
-  /* opt: readOnly, add, copy, edit, remove, reload, import (bỏ trống thì không có nút), export. Trả { el, set(số dòng đang chọn) }
+  /* opt: readOnly, add, copy, edit, remove, reload, import, export (bỏ trống thì không có nút). Trả { el, set(số dòng đang chọn) }
      Nút theo ngữ cảnh: chưa chọn dòng nào thì chỉ có Thêm mới, Nạp, Nhập khẩu, Xuất khẩu */
   U.toolbar = (opt) => {
     const make = (icon, label, fn, cls) => h('button', { class: 'tbtn ' + (cls || ''), title: label, 'aria-label': label, onclick: fn }, ico(icon), h('span', null, label));
     const ro = opt.readOnly;
-    const add = ro ? null : make('plus', 'Thêm mới', opt.add, 'add');
-    const copy = ro ? null : make('copy', 'Nhân bản', opt.copy);
+    const add = ro || !opt.add ? null : make('plus', 'Thêm mới', opt.add, 'add');
+    const copy = ro || !opt.copy ? null : make('copy', 'Nhân bản', opt.copy);
     const edit = make(ro ? 'search' : 'edit', ro ? 'Xem' : 'Sửa', opt.edit);
-    const remove = ro ? null : make('trash', 'Xóa', opt.remove);
+    const remove = ro || !opt.remove ? null : make('trash', 'Xóa', opt.remove);
     const info = h('span', { class: 'tinfo' });
-    const el = h('div', { class: 'toolbar' }, add, copy, edit, remove, make('refresh', 'Nạp', opt.reload), !ro && opt.import ? make('up', 'Nhập khẩu', opt.import) : null, make('down', 'Xuất khẩu', opt.export), info);
+    const el = h('div', { class: 'toolbar' }, add, copy, edit, remove, make('refresh', 'Nạp', opt.reload), !ro && opt.import ? make('up', 'Nhập khẩu', opt.import) : null, opt.export ? make('down', 'Xuất khẩu', opt.export) : null, info);
     const set = (n) => {
       if (copy) copy.hidden = n !== 1;
       edit.hidden = n !== 1;
@@ -104,11 +104,11 @@
       leave() { if (mayLeave()) box.close(); },
     };
   };
-  /* chân popup nhập liệu. save('save' | 'copy' | 'new') */
-  U.saveFoot = ({ readOnly, save, leave }) => h('div', { class: 'mfoot' },
+  /* chân popup nhập liệu. save('save' | 'copy' | 'new'); single: chỉ có nút Lưu */
+  U.saveFoot = ({ readOnly, single, save, leave }) => h('div', { class: 'mfoot' },
     readOnly ? null : [
       U.btn('check', 'Lưu', () => save('save'), 'pri'),
-      U.btn('copy', 'Lưu và nhân bản', () => save('copy')),
-      U.btn('plus', 'Lưu và thêm mới', () => save('new'))],
+      single ? null : U.btn('copy', 'Lưu và nhân bản', () => save('copy')),
+      single ? null : U.btn('plus', 'Lưu và thêm mới', () => save('new'))],
     U.btn('close', readOnly ? 'Đóng' : 'Hủy bỏ', leave));
 })(typeof window !== 'undefined' ? window : globalThis);

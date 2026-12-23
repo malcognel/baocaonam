@@ -243,7 +243,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
             ns.velMonths = Math.max(1, Math.round(ns.velMonths));
             SD.data.setSettings(ns); S.settings = ns; S.R = null; S.render();
           } }, 'Áp dụng'),
-          h('button', { class: 'btn', onclick: () => { const ns = Object.assign({}, SD.data.DEFAULT_SETTINGS, { cloudUrl: S.settings.cloudUrl, cloudKey: S.settings.cloudKey, cloudRole: S.settings.cloudRole }); SD.data.setSettings(ns); S.settings = ns; S.R = null; S.render(); } }, 'Về mặc định')),
+          h('button', { class: 'btn', onclick: () => { const ns = Object.assign({}, SD.data.DEFAULT_SETTINGS, { cloudUrl: S.settings.cloudUrl, cloudKey: S.settings.cloudKey, cloudRole: S.settings.cloudRole, cloudPerms: S.settings.cloudPerms, cloudUser: S.settings.cloudUser, cloudOwner: S.settings.cloudOwner }); SD.data.setSettings(ns); S.settings = ns; S.R = null; S.render(); } }, 'Về mặc định')),
         h('div', { class: 'hint', style: { marginTop: '10px' } }, 'Gợi ý: hàng Hội An bán theo mùa du lịch — nếu sắp vào mùa cao điểm, tăng "Muốn đủ bán thêm" hoặc chọn cửa sổ bán 1 tháng để bám sát tốc độ hiện tại. Hàng "đang chuyển / sắp nhận" là hàng điều chuyển nội bộ giữa các kho, không cộng vào tồn.')));
 
       /* biểu đồ */

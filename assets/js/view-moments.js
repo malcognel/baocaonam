@@ -84,7 +84,7 @@
   function askLogin(S, root) {
     const n = Object.assign(D.getSettings(), { cloudKey: '', cloudRole: null });
     D.setSettings(n); S.settings = n; S.role = null;
-    S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy nhập lại mã 6 số trong Google Authenticator.';
+    S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy đăng nhập lại.';
     S.mom = null;
     root.replaceChildren(SD.views.gate(S));
   }

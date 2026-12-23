@@ -1,6 +1,6 @@
 # Component dùng chung
 
-Định nghĩa trong `assets/js/views-common.js` (`SD.vc`, viết tắt `V`). CSS trong `assets/css/app.css`. Trang chỉ gọi, không chép markup.
+Định nghĩa trong `assets/js/views-common.js` (`SD.vc`, viết tắt `V`), `assets/js/common/` và các thư mục chức năng ghi ở từng mục. CSS trong `assets/css/app.css`, `manage.css`. Trang chỉ gọi, không chép markup.
 
 ## Chuẩn xếp trang
 
@@ -31,7 +31,10 @@ Kênh bán luôn theo thứ tự Offline Hội An, Ký gửi, Online. Ngày luô
 | `V.groupBtn` | Chọn nhiều nhóm hàng | `V.groupBtn(tất cả, đã chọn, onPick, chữ?)` | `onPick(null)` = tất cả | `.btn`, popup `U.multiPicker` | SUNDAY in HOI AN và trang con, Tổng quan chung, Báo cáo tồn kho |
 | `V.clearBtn` | Bỏ mọi bộ lọc | `V.clearBtn(onClick)` | chỉ hiện khi đang lọc | `.btn` | mọi thẻ lọc trừ trang moments (tổng) |
 
-Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', …)` ngay trong trang.
+| `U.combo` (`common/combo.js`) | Ô chọn có tìm kiếm cho trường đã có dữ liệu | `U.combo({ value, options, free, onType, onChange, onPick, onEnter, label, placeholder, disabled, cls })`, `options` là mảng hoặc hàm trả `[chữ \| { value, sub }]` | `free: false` chỉ được chọn trong danh sách; tìm không dấu (`SD.combo.search`, có test); hiện tối đa 60 dòng; Esc chỉ đóng danh sách | `.combo`, `.combo-list` | popup đơn hàng, popup hàng hóa, biến thể, `U.filterPanel` |
+| `U.filterPanel` (`common/filter-panel.js`) | Nút "Bộ lọc" mở lưới lọc chi tiết trên bảng quản lý | `U.filterPanel({ fields, state, onChange })` trả `{ el, apply(dòng) }`; trường `multi \| range \| bool \| text` | đếm số trường đang lọc, chip bỏ từng giá trị, `V.clearBtn`; phần khớp `SD.filters` có test; danh sách trường ở `orders/filters.js`, `products/filters.js` | `.fpanel`, `.fgrid`, `.ffield`, `.frange` | Đơn hàng, Sản phẩm |
+
+Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng bằng `h('input', …)` ngay trong trang.
 
 ## Thẻ KPI
 
@@ -44,8 +47,9 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
+| biến thể: cột tiền thu về | Cột số có nhãn "Doanh thu…" hoặc "Tổng thanh toán…" tự in đậm, màu chuỗi (SUNDAY xanh dương, moments cam), cả dòng tổng | không cần khai báo | mọi trang dùng `U.dataTable` (`td.rev`, `.c-sd`, `.c-mo`) |
 | `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang | `U.dataTable({ rows, cols, …, onRow, state })` | mọi trang |
-| biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'max' \| [[giá trị, nhãn]]` | Sản phẩm |
+| biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'num' \| 'date' \| [[giá trị, nhãn]]` | Sản phẩm, Đơn hàng |
 | biến thể: chọn dòng | Ô chọn từng dòng và chọn tất cả dòng đang lọc | `selected: Set`, `rowId`, `onSelect` | Sản phẩm |
 | `SD.dailyEdits.apply`, `.diff`, `.lineOf` | Áp chỉnh sửa lên đơn, tính phần khác so với file (`daily-edits.js`) | `apply(orders, edits)`, `diff(đơnFile, đơnMuốnCó)` | mọi trang Doanh số Online |
 
@@ -56,7 +60,7 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null })`, `cached()` | Sản phẩm |
 | `SD.live.watch` (`live.js`) | Trang cần thấy thay đổi của máy khác: 4 giây hỏi Drive một lần, hoãn khi đang gõ hoặc mở popup | `watch(tệp, khung trang, khi đổi)` | Hàng hóa, Doanh số Online |
 | `SD.daily.watch`, `.syncNote` (`daily-sync.js`) | Đồng bộ đơn với Drive: sau mỗi lần lưu, khi mở trang, khi Drive đổi | `watch(khung trang, vẽ lại)` | Doanh số Online |
-| `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán gộp mọi kênh (không có lọc Kênh) | `section({ host, readOnly })` rồi `setSales(dòng đơn)` | Doanh số Online · Sản phẩm |
+| `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán gộp mọi kênh (không có lọc Kênh) | `section({ host, may })` rồi `setSales(dòng đơn)`; `may`: `{ edit, export, cost }` | Doanh số Online · Sản phẩm |
 | `SD.products` (`products/model.js`) | Sinh biến thể màu/size, nhân bản, kiểm tra trùng mã | `genVariants`, `duplicate`, `validate` | Sản phẩm |
 | `SD.products.form` (`products/form.js`) | Popup thêm, sửa, nhân bản | `form({ title, product, items, readOnly, onSave })` | Sản phẩm |
 | `U.modal` (`guard`) | Hỏi trước khi đóng popup đang sửa dở (X, Esc, bấm ra ngoài) | `U.modal(title, body, { guard })` | Popup sản phẩm |
@@ -107,18 +111,34 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `SD.products.importDialog` | Nhập khẩu hàng hóa từ Excel (nút trên thanh công cụ, ẩn với vai chỉ xem) | `importDialog({ items(), commit(changes, câu báo) })` | Sản phẩm |
 | `SD.products.openXlsx` | Mở file Excel mã hóa bằng khóa mặc định (mshopkeeper xuất kiểu này); file đặt mật khẩu riêng trả `null` | `openXlsx(XLSX, bytes)` | popup Nhập khẩu |
 | `SD.products.importer` | Nhận cột, gộp mã biến thể, trộn với danh sách (có test) | `guess`, `readRows`, `group`, `plan` | Sản phẩm |
-| `SD.orders.section` | Danh sách đơn hàng | `section({ readOnly, redraw })` rồi `setKeys(Set khóa đơn)` | Doanh số Online · Đơn hàng |
-| `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { readOnly, onEdit, onCopy, onRemove, onRevert })` | Đơn hàng |
-| `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, onSave })` | Đơn hàng |
+| `SD.orders.section` | Danh sách đơn hàng | `section({ may, redraw })` rồi `setKeys(Set khóa đơn)`; `may`: `{ add, edit, remove, export, import, pii }` | Doanh số Online · Đơn hàng |
+| `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { canExport, onEdit, onCopy, onRemove, onRevert })`, nút chỉ hiện khi truyền hàm | Đơn hàng, popup danh sách đơn |
+| `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, warn, onSave })`, `warn` thêm vào câu xác nhận | Đơn hàng |
+| `SD.orders.listPopup` (`orders/list-popup.js`) | Bấm một dòng báo cáo, xem các đơn trong dòng đó (chỉ xem) | `listPopup({ title, rows, may })` | Doanh số Online · Theo ngày, Theo kênh |
+| `SD.orders.options` (`orders/options.js`) | Gợi ý khách, số điện thoại, mã hàng từ dữ liệu đã có (có test) | `distinct`, `skuMap`, `customers`, `phones` | popup đơn hàng |
 | `SD.daily.orderRows` | Gộp đơn đã áp chỉnh sửa thành mỗi đơn một dòng | `orderRows(đơn)` | Đơn hàng |
 | `V.dateInput` (`views-common.js`) | Mọi ô ngày, luôn hiện dd/mm/yy; `attrs.clearable` cho xóa ngày | `V.dateInput(giá trị, onPick, attrs)` | bộ lọc chung, lọc cột bảng, popup đơn hàng, Dữ liệu, moments |
 | `U.btn` | Nút `.btn` có icon trong popup | `U.btn(icon, nhãn, onclick, 'pri' \| 'danger')` | popup hàng hóa, popup đơn, hóa đơn |
 | `U.editModal` | Popup nhập liệu, hỏi trước khi bỏ nội dung đang sửa | `const m = U.editModal(tiêu đề)`; `m.touch()`, `m.open(body)`, `m.close()`, `m.leave` | popup hàng hóa, popup đơn |
-| `U.saveFoot` | Chân popup: Lưu, Lưu và nhân bản, Lưu và thêm mới, Hủy bỏ | `U.saveFoot({ readOnly, save(kiểu), leave })` | popup hàng hóa, popup đơn |
+| `U.saveFoot` | Chân popup: Lưu, Lưu và nhân bản, Lưu và thêm mới, Hủy bỏ | `U.saveFoot({ readOnly, single, save(kiểu), leave })`; `single`: chỉ Lưu và Hủy bỏ | popup hàng hóa, popup đơn, popup tài khoản |
 | `U.sheet.table` | Bảng kẻ ô tĩnh hoặc có ô nhập (biến thể `vt`) | `U.sheet.table([[nhãn, là số]], hàng, hàng tổng, class)` | hóa đơn, popup đơn, biến thể |
 | `U.numOr` | Đọc ô số, bỏ trống là chưa hợp lệ | `U.numOr(chuỗi)` | popup hàng hóa, popup đơn |
 | `V.undoBanner` | Báo việc vừa làm kèm Hoàn tác | `V.undoBanner([câu], onUndo)` | Sản phẩm, Đơn hàng, Nhập đơn hàng |
 | `SD.orders.actions` | Dữ liệu đổi thế nào ở từng hành động đơn (có test) | `saveChanges`, `removeChanges`, `commit` | Đơn hàng |
+
+## Tài khoản và khung trang
+
+| Component | Dùng khi | Cách gọi | Nơi đang dùng |
+|---|---|---|---|
+| `SD.perms` (`accounts/perms.js`) | Quyền theo vai (web chỉ ẩn; máy chủ `apps-script/Rules.gs` mới chặn) | `of(vai, quyền máy chủ gửi)`, `canSee`, `menu`, `home` | toàn web |
+| `SD.accounts` (`accounts/api.js`) | Đăng nhập bằng ID, danh sách và lưu tài khoản (có test) | `login`, `loginCode`, `list`, `save` | màn đăng nhập, trang Tài khoản |
+| `SD.session` (`accounts/session.js`) | Vào, ra, đổi người thì xóa bản lưu trên máy (có test) | `signIn`, `signOut`, `apply` | màn đăng nhập, menu, `app.js` |
+| `SD.views.gate` (`accounts/gate.js`) | Màn đăng nhập: ID và mật khẩu, hoặc mã Authenticator | `gate(S)` | khi chưa đăng nhập |
+| `SD.views.accounts`, `SD.accounts.form` (`accounts/page.js`, `form.js`) | Thêm, sửa, khóa tài khoản (không xóa) | route `accounts`, `form({ account, onSave })` | Quản lý |
+| `SD.sidebar`, `SD.sidebarPlain` (`shell/sidebar.js`) | Menu trái theo quyền, tên người đăng nhập, Đăng xuất | `sidebar(S)` | mọi trang |
+| `SD.ROUTES`, `SD.icon` (`shell/routes.js`), `SD.checkVersion` (`shell/version.js`) | Danh sách trang, icon menu, báo có bản mới | | `app.js`, menu |
+
+Popup chồng nhau: Esc chỉ đóng popup trên cùng (`U.modal`). Nút trên `U.toolbar` chỉ hiện khi truyền hàm xử lý.
 
 Token mới (`assets/css/manage.css`): `--bar`, `--bar-ink`, `--bar-hover`, `--radius-xs`.
 

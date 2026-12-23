@@ -156,6 +156,7 @@ table.t tbody tr.sel td{background:var(--brand-soft)}
 .c-sd{color:#1e3a8a}.c-mo{color:#c2410c}
 [data-theme=dark] .c-sd{color:#93b4ff}[data-theme=dark] .c-mo{color:#fdba74}
 .c-sd .mute,.c-mo .mute{color:inherit;opacity:.7}
+table.t td.rev{font-weight:700}
 .tong table.t tfoot td{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 table.t tr.click{cursor:pointer}
 table.t tr.exp>td{padding:0;background:var(--glass3);white-space:normal;max-width:none}

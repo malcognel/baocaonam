@@ -8,47 +8,12 @@
   const S = (SD.state = {
     sales: null, inv: null, M: null, R: null, settings: SD.data.getSettings(), from: { sales: 'web', inv: 'web' },
     role: SD.data.getSettings().cloudRole, loading: false, gateMsg: null,
+    perms: SD.perms.of(SD.data.getSettings().cloudRole, SD.data.getSettings().cloudPerms),
     flt: { preset: 'last', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
     route: 'total',
   });
-
-  const ICON = {
-    overview: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
-    trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
-    group: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-    box: 'M21 8l-9-5-9 5v8l9 5 9-5V8zM3.3 7.7L12 12.5l8.7-4.8M12 22V12.5',
-    channel: 'M4 6h16M4 12h10M4 18h6',
-    move: 'M7 17l5-5-5-5M13 17l5-5-5-5',
-    stock: 'M3 7l9-4 9 4v10l-9 4-9-4V7zM12 11v10M3 7l9 4 9-4',
-    data: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3',
-  };
-  const icon = (k) => h('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>` });
-
-  const ROUTES = [
-    { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'overview', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
-    { line: true },
-    { id: 'moments', label: 'moments', ic: 'overview', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
-    { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },
-    { id: 'm-groups', parent: 'moments', label: 'Nhóm hàng', title: 'moments · Nhóm hàng', ic: 'group', filters: false, sub: 'Cơ cấu và thay đổi theo nhóm món' },
-    { id: 'm-items', parent: 'moments', label: 'Mã hàng', title: 'moments · Mã hàng', ic: 'box', filters: false, sub: 'Chi tiết từng món, phân hạng ABC' },
-    { id: 'm-movers', parent: 'moments', label: 'Biến động', title: 'moments · Biến động', ic: 'move', filters: false, sub: 'Món tăng, giảm, mới bán, ngừng bán' },
-    { line: true },
-    { id: 'overview', label: 'SUNDAY in HOI AN', ic: 'overview', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
-    { id: 'trends', parent: 'overview', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
-    { id: 'groups', parent: 'overview', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
-    { id: 'products', parent: 'overview', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
-    { id: 'channels', parent: 'overview', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
-    { id: 'movers', parent: 'overview', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
-    { id: 'stockrep', parent: 'overview', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
-    { id: 'inventory', parent: 'overview', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },
-    { line: true },
-    { id: 'daily', label: 'Doanh số Online', ic: 'channel', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
-    { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Danh sách hàng hóa dùng chung mọi cửa hàng, kèm số bán trong kỳ' },
-    { id: 'd-orders', parent: 'daily', label: 'Đơn hàng', title: 'Doanh số Online · Đơn hàng', ic: 'data', filters: false, sub: 'Mỗi dòng một đơn, bấm vào để xem phiếu hóa đơn' },
-    { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
-    { sep: 'Hệ thống' },
-    { id: 'data', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },
-  ];
+  const ROUTES = SD.ROUTES;
+  const hasData = () => !!(S.M && S.M.months.length);
 
   /* ---------- bộ lọc ---------- */
   function applyPreset() {
@@ -108,41 +73,6 @@
         dirty ? V.clearBtn(clear) : null] }));
   }
 
-  /* ---------- khung trang ---------- */
-  function sidebar() {
-    const nav = h('div', { class: 'nav' });
-    const alertN = S.M && S.inv && S.inv.rows.length ? (() => { try { const k = S.getR().kpi.byStatus; return (k.out || 0) + (k.crit || 0); } catch (e) { return 0; } })() : 0;
-    const viewOnly = S.role === 'view';
-    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null);
-    for (const r of ROUTES) {
-      if (viewOnly && (r.id === 'data' || r.sep === 'Hệ thống')) continue;
-      if (r.sep) { nav.append(h('div', { class: 'sep' }, r.sep)); continue; }
-      if (r.line) { nav.append(h('div', { class: 'line' })); continue; }
-      if (r.parent) continue; // mục con vẽ cùng mục cha
-      const kids = ROUTES.filter((k) => k.parent === r.id);
-      if (!kids.length) { nav.append(link(r)); continue; }
-      /* mục cha thu gọn được: mặc định chỉ mở phần đang xem */
-      const open = S.navOpen[r.id] !== undefined ? S.navOpen[r.id] : S.route === r.id || kids.some((k) => k.id === S.route);
-      const box = h('div', { class: 'grp' + (open ? ' open' : '') });
-      box.append(h('div', { class: 'grp-head' }, link(Object.assign({}, r, { badge: kids.some((k) => k.badge) })),
-        h('button', { class: 'chev', type: 'button', 'aria-label': 'Mở hoặc đóng mục con của ' + r.label, onclick: () => { S.navOpen[r.id] = box.classList.toggle('open'); } }, '›')),
-        h('div', { class: 'kids' }, kids.map(link)));
-      nav.append(box);
-    }
-    const M = S.M;
-    return h('aside', { class: 'side' },
-      h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành'))),
-      nav,
-      h('div', { class: 'foot' },
-        h('div', null, 'Doanh thu đến ', h('b', null, M.asOfSales ? U.dateVN(M.asOfSales) : '–')),
-        h('div', null, 'Tồn kho đến ', h('b', null, S.inv.asOf ? U.dateVN(S.inv.asOf) : '–')),
-        h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (viewOnly ? 'đồng bộ từ Google Drive' : S.from.sales === 'local' ? 'dữ liệu import trên máy này' : 'dữ liệu đóng gói')),
-        viewOnly ? h('div', { style: { marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' } },
-          h('span', { class: 'pill' }, 'Chỉ xem'),
-          h('button', { class: 'btn', onclick: async () => { await S.refresh(false, true); } }, U.ico('refresh'), ' Làm mới'),
-          h('button', { class: 'btn', title: 'Xóa mã và dữ liệu lưu trên thiết bị này', onclick: async () => { if (!confirm('Đăng xuất khỏi thiết bị này?')) return; await SD.data.resetLocal(); await SD.data.saveOrders({ orders: {}, files: [], updatedAt: null }); localStorage.removeItem('bcn_settings'); location.hash = ''; location.reload(); } }, 'Đăng xuất')) : null));
-  }
-
   S.theme = localStorage.getItem('bcn_theme') || 'light';
   function applyTheme() {
     document.documentElement.dataset.theme = S.theme;
@@ -152,48 +82,33 @@
 
   function toggleTheme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); }
 
-  /* tự lấy bản mới của trang: so version.json (luôn tải mới) với số phiên bản trong index.html đang chạy */
-  async function checkVersion() {
-    try {
-      if (location.protocol === 'file:') return;
-      const cur = (document.querySelector('meta[name=app-version]') || {}).content;
-      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
-      const v = (await r.json()).v;
-      if (!v || v === cur) return;
-      if (sessionStorage.getItem('bcn_ver_try') === v) return; // đã thử tải lại cho bản này, tránh lặp
-      sessionStorage.setItem('bcn_ver_try', v);
-      const a = document.activeElement;
-      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-      location.reload();
-    } catch (e) { /* offline: bỏ qua */ }
-  }
-
   function render() {
     U.destroyCharts();
     const root = $('#app');
     let route = ROUTES.find((r) => r.id === S.route) || ROUTES[0];
-    if (S.role === 'view' && route.id === 'data') { route = ROUTES[0]; S.route = route.id; }
-    if (!S.M || !S.M.months.length) {
+    if (!SD.perms.canSee(S.perms, route.id)) { S.route = SD.perms.home(S.perms); route = ROUTES.find((r) => r.id === S.route); }
+    /* cần đăng nhập: chưa có mã mà cũng không có dữ liệu, hoặc mã hết hiệu lực */
+    const locked = !!S.gateMsg || (!hasData() && !S.settings.cloudKey);
+    if (locked || (S.perms.data && !hasData())) {
       let body;
       if (S.loading) body = h('div', { class: 'card', style: { maxWidth: '460px', margin: '12vh auto 0', textAlign: 'center' } }, h('h3', null, 'Đang tải dữ liệu từ Google Drive…'), h('div', { class: 'hint' }, 'Lần đầu có thể mất 10–20 giây. Những lần sau mở nhanh hơn.'));
-      else if (!S.settings.cloudKey || S.gateMsg) body = SD.views.gate(S);
+      else if (locked) body = SD.views.gate(S);
       else body = SD.views.data(S, true);
-      if (S.loading || !S.settings.cloudKey || S.gateMsg) {
+      if (S.loading || locked) {
         body.style.margin = '0';
         body.style.width = '100%';
         root.replaceChildren(h('div', { style: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } }, body));
         return;
       }
-      root.replaceChildren(h('div', { class: 'app' }, sidebar2(), h('div', { class: 'main' }, h('div', { class: 'content' }, body))));
+      root.replaceChildren(h('div', { class: 'app' }, SD.sidebarPlain(), h('div', { class: 'main' }, h('div', { class: 'content' }, body))));
       return;
     }
     const top = h('div', { class: 'topbar' },
       h('div', { class: 'row1' },
         h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)),
         h('span', { class: 'sp' }),
-        (route.parent || route.id) !== 'daily' && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
-        h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
+        S.perms.data && (route.parent || route.id) !== 'daily' && hasData() && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
+        S.perms.data && h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),
         h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF')));
     const view = SD.views[route.id];
@@ -204,14 +119,13 @@
     const mbar = h('div', { class: 'mbar' },
       h('button', { class: 'btn orb', 'aria-label': 'Mở menu', onclick: () => appEl.classList.toggle('nav-open') }, U.ico('menu')),
       h('div', { class: 'ttl' }, route.title || route.label),
-      h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
+      S.perms.data && h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
-    appEl.append(mbar, scrim, sidebar(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, route.filters ? filterBar(route) : null, content)));
+    appEl.append(mbar, scrim, SD.sidebar(S), h('div', { class: 'main' }, top, h('div', { class: 'content' }, route.filters ? filterBar(route) : null, content)));
     root.replaceChildren(appEl);
     window.scrollTo(0, 0);
   }
-  const sidebar2 = () => h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành'))));
   S.render = render;
   S.navOpen = {};
   S.go = (id) => { location.hash = id; };
@@ -221,8 +135,8 @@
     const mk = /^#k=(.+)$/.exec(location.hash);
     if (!mk) return false;
     let k = mk[1]; try { k = decodeURIComponent(k); } catch (e) { /* giữ nguyên */ }
-    const n = Object.assign(SD.data.getSettings(), { cloudKey: k.trim(), cloudRole: null });
-    SD.data.setSettings(n); S.settings = n; S.role = null; S.gateMsg = null;
+    const n = Object.assign(SD.data.getSettings(), { cloudKey: k.trim(), cloudRole: null, cloudPerms: null, cloudUser: null, cloudOwner: 'link' });
+    SD.data.setSettings(n); S.settings = n; S.role = null; S.perms = SD.perms.of(null); S.gateMsg = null;
     history.replaceState(null, '', location.pathname + location.search + '#total');
     return true;
   }
@@ -230,7 +144,7 @@
   window.addEventListener('hashchange', () => {
     if (keyFromHash()) { S.route = 'total'; refresh(true); return; }
     const id = location.hash.slice(1);
-    if (ROUTES.some((r) => r.id === id) && id !== S.route && !(S.role === 'view' && id === 'data')) { S.route = id; S.navOpen = {}; SD.vc.filterOpen = false; render(); }
+    if (ROUTES.some((r) => r.id === id) && id !== S.route && SD.perms.canSee(S.perms, id)) { S.route = id; S.navOpen = {}; SD.vc.filterOpen = false; render(); }
   });
 
   /* tải bản mới từ Drive. Đang trống dữ liệu thì hiện màn hình chờ. */
@@ -238,7 +152,7 @@
   async function refresh(first, manual) {
     if (busy || !SD.cloud || !SD.cloud.cfg()) return;
     busy = true;
-    const empty = !S.M || !S.M.months.length;
+    const empty = S.perms.data && !hasData(); // tài khoản nhân viên không có số liệu để chờ
     if (empty) { S.loading = true; render(); }
     try {
       await SD.cloud.autoPull(S);
@@ -249,7 +163,7 @@
       if (/Sai mã/.test(e.message)) {
         const n = Object.assign(SD.data.getSettings(), { cloudKey: '', cloudRole: null });
         SD.data.setSettings(n); S.settings = n; S.role = null;
-        S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy nhập lại mã 6 số trong Google Authenticator.';
+        S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy đăng nhập lại.';
       } else if (empty) S.gateMsg = 'Không tải được dữ liệu: ' + e.message + '. Kiểm tra mạng rồi thử lại.';
       else if (manual) U.toast('Không làm mới được: ' + e.message, 5000);
     } finally {
@@ -266,16 +180,17 @@
     S.sales.log = S.sales.log || [];
     keyFromHash();
     rebuild();
-    /* mở web hoặc tải lại đều vào Tổng quan chung, bỏ mục còn sót trên thanh địa chỉ */
-    if (location.hash && location.hash !== '#total') history.replaceState(null, '', location.pathname + location.search + '#total');
+    /* mở web hoặc tải lại đều vào trang đầu (quản lý: Tổng quan chung), bỏ mục còn sót trên thanh địa chỉ */
+    S.route = SD.perms.home(S.perms);
+    if (location.hash && location.hash !== '#' + S.route) history.replaceState(null, '', location.pathname + location.search + '#' + S.route);
     render();
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
     await refresh(true);
     SD.live.start(S);
     setInterval(() => refresh(false), 5 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(false); checkVersion(); } });
-    setInterval(checkVersion, 5 * 60 * 1000);
-    checkVersion();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(false); SD.checkVersion(); } });
+    setInterval(SD.checkVersion, 5 * 60 * 1000);
+    SD.checkVersion();
   }
   window.addEventListener('DOMContentLoaded', boot);
   SD.views = SD.views || {};

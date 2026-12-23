@@ -8,16 +8,19 @@
   /* giữ từ khóa, bộ lọc cột, thứ tự, trang khi vẽ lại. Mặc định ẩn hàng ngừng kinh doanh như mshopkeeper */
   const table = { f: { state: 'on|new' } };
   let undo = null; // { message, changes }
+  const detail = { open: false, values: {} }; // bộ lọc chi tiết
   let doneBy = null; // mốc Drive ngay sau thay đổi của máy này
 
   const NONE = { orders: 0, q: 0, gross: 0, disc: 0, net: 0 };
 
   /* host: khung trang (rời trang thì thôi theo dõi). Trả { el, setSales(dòng đơn đã lọc) } */
-  SD.products.section = ({ host, readOnly }) => {
+  SD.products.section = ({ host, may }) => {
+    const readOnly = !may.edit;
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
-    const el = h('div');
+    let rows = []; // toàn bộ hàng hóa kèm số bán
+    let shown = []; // sau bộ lọc chi tiết
     let doc = SD.cloudStore.empty();
     let lines = [];
     let problem = null;
@@ -51,7 +54,7 @@
 
     function openForm(product, title) {
       M.form({
-        title, product, items: doc.items, readOnly,
+        title, product, items: doc.items, readOnly, hideCost: !may.cost,
         onSave: async (p, mode) => {
           const existed = !!doc.items[p.id];
           const record = Object.assign({}, p, { updatedAt: new Date().toISOString() });
@@ -78,7 +81,7 @@
       remove,
       reload,
       import: () => M.importDialog({ items: () => doc.items, commit }),
-      export: () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')),
+      export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
     });
     const onSelect = () => bar.set(picked().length);
 
@@ -97,13 +100,13 @@
     };
 
     /* thứ tự cột theo danh sách hàng hóa của mshopkeeper, số bán xếp sau */
-    function list(rows) {
+    function list() {
       const word = (k, label) => ({ k, label, filter: 'text' });
       const money = (k, label) => ({ k, label, num: true, sum: false, filter: 'num', get: (r) => price(r, k), fmt: U.vnd });
       const sold = (k, label, fmt) => ({ k, label, num: true, filter: 'num', get: (r) => r.sale[k], fmt: (v) => (v ? fmt(v) : '') });
       const yes = (r) => (r.unlisted ? '' : r.show ? 'Có' : 'Không');
       grid = U.dataTable({
-        rows, state: table, sheet: true, pageSize: 50, csv: 'san-pham', selected, rowId: (r) => r.id, canSelect: (r) => !r.unlisted, onSelect,
+        rows: shown, state: table, sheet: true, pageSize: 50, csv: 'san-pham', selected, rowId: (r) => r.id, canSelect: (r) => !r.unlisted, onSelect,
         sort: { k: 'name', dir: 'asc' }, onRow: openRow,
         cols: [
           word('sku', 'Mã SKU'),
@@ -112,7 +115,7 @@
           word('group', 'Nhóm hàng hóa'),
           word('unit', 'Đơn vị tính'),
           word('brand', 'Thương hiệu'),
-          money('cost', 'Giá mua TB'),
+          ...(may.cost ? [money('cost', 'Giá mua TB')] : []),
           money('price', 'Giá bán TB'),
           { k: 'show', label: 'Hiển thị trên MH bán hàng', filter: [['Có', 'Có'], ['Không', 'Không']], get: yes },
           { k: 'type', label: 'Loại hàng hóa', filter: M.TYPES.map((t) => [t, t]), get: (r) => (r.unlisted ? '' : r.type) },
@@ -127,21 +130,33 @@
       return grid.el;
     }
 
+    /* khung dựng một lần: vẽ lại chỉ thay bảng, ô đang gõ trong bộ lọc không mất */
+    const panel = U.filterPanel({ fields: M.filterFields({ cost: may.cost }), state: detail, onChange: () => drawList() });
+    const notice = h('div');
+    const box = h('div');
+    const el = h('div', null, notice, h('div', { class: 'card' }, bar.el, panel.el, box,
+      h('div', { class: 'mute', style: { marginTop: '8px' } }, 'Số bán tính theo kỳ và bộ lọc ở trên. Dòng "Chưa có trong danh sách" là mã đã bán nhưng chưa khai báo, bấm vào để ' + (readOnly ? 'xem.' : 'thêm.'))));
+
+    function drawList() {
+      shown = panel.apply(rows);
+      const visible = new Set(shown.map((r) => r.id));
+      [...selected].forEach((id) => { if (!visible.has(id) || !doc.items[id]) selected.delete(id); }); // không xóa nhầm hàng đang bị lọc ẩn
+      onSelect();
+      grid = null;
+      const none = loading ? 'Đang tải danh sách hàng hóa…' : rows.length ? 'Không có hàng hóa nào khớp bộ lọc.' : readOnly ? 'Chưa có hàng hóa nào.' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo, hoặc "Nhập khẩu" từ file Excel.';
+      box.replaceChildren(shown.length ? list() : h('div', { class: 'mute' }, none));
+    }
     function draw() {
       const { stats, unlisted } = M.salesRows(doc.items, lines);
-      const rows = [
+      rows = [
         ...Object.values(doc.items).map((p) => Object.assign({}, p, { sale: stats.get(p.id) || NONE })),
         ...unlisted.map((u) => Object.assign({}, u.draft, { id: u.key, unlisted: true, draft: u.draft, sale: u.sale })),
       ];
-      [...selected].forEach((id) => { if (!doc.items[id]) selected.delete(id); });
-      onSelect();
-      grid = null;
-      el.replaceChildren(...[
+      notice.replaceChildren(...[
         problem ? V.banner('err', 'Không đọc được danh sách trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
         undo ? V.undoBanner([undo.message], async () => { const u = undo; if (await commit(u.changes)) U.toast('Đã hoàn tác.'); }) : null,
-        h('div', { class: 'card' }, bar.el,
-          rows.length ? list(rows) : h('div', { class: 'mute' }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo, hoặc "Nhập khẩu" từ file Excel.'),
-          h('div', { class: 'mute', style: { marginTop: '8px' } }, 'Số bán tính theo kỳ và bộ lọc ở trên. Dòng "Chưa có trong danh sách" là mã đã bán nhưng chưa khai báo, bấm vào để thêm.'))].filter(Boolean));
+      ].filter(Boolean));
+      drawList();
     }
 
     /* máy khác vừa đổi: lấy bản mới, không hiện màn chờ */

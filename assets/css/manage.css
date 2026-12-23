@@ -51,3 +51,23 @@ table.t.sheet td .link,.link{color:var(--brand);font-weight:550}
   .fcols,.binfo,.bsum{grid-template-columns:1fr}
   .frow{grid-template-columns:1fr;gap:3px}
 }
+/* ô chọn có tìm kiếm (U.combo); danh sách gắn vào body để không bị bảng và popup cắt */
+.combo{position:relative;display:flex;min-width:0;width:100%}
+.combo>input{flex:1;width:100%;min-width:0;padding-right:28px}
+.combo-arrow{position:absolute;right:4px;top:0;bottom:0;width:24px;border:0;background:transparent;color:var(--ink3);cursor:pointer}
+.combo-list{position:fixed;z-index:70;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-xs);box-shadow:var(--gshadow);padding:4px}
+.combo-opt{padding:8px 10px;border-radius:var(--radius-xs);cursor:pointer;overflow-wrap:anywhere}
+.combo-opt:hover,.combo-opt.on{background:var(--brand-soft)}
+.combo-opt small{display:block;color:var(--ink3);font-size:12px}
+.combo-note{padding:8px 10px;color:var(--ink3);font-size:12px}
+.tags .combo{width:auto;flex:1;min-width:190px}
+table.t.vt td .combo{min-width:130px}
+/* bộ lọc chi tiết (U.filterPanel) */
+.fpanel{margin-bottom:12px}
+.fpanel-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-s)}
+.fgrid[hidden]{display:none}
+.ffield{display:grid;gap:4px;align-content:start;min-width:0}
+.ffield>span:first-child{font-size:12px;color:var(--ink3)}
+.ffield .inp,.ffield .sel{width:100%;min-width:0}
+.frange{display:flex;gap:6px}

@@ -4,7 +4,7 @@
   const SD = window.SD;
   const NS = (SD.orders = SD.orders || {});
 
-  /* row: một dòng từ SD.daily.orderRows; act: { readOnly, onEdit, onCopy, onRemove, onRevert } */
+  /* row: một dòng từ SD.daily.orderRows; act: { onEdit, onCopy, onRemove, onRevert, canExport }; thiếu hàm nào thì không có nút đó */
   NS.invoice = (row, act) => {
     const U = SD.u;
     const h = U.h;
@@ -45,11 +45,11 @@
           sum('Thu hộ', row.cod ? 'Có' : 'Không', true),
           row.partner ? sum('Đối tác giao hàng', row.partner) : null)),
       h('div', { class: 'mfoot' },
-        act.readOnly ? null : action('edit', 'Sửa', then(act.onEdit), 'pri'),
-        act.readOnly ? null : action('copy', 'Nhân bản', then(act.onCopy)),
-        act.readOnly ? null : action('trash', 'Xóa', () => act.onRemove(() => box.close()), 'danger'),
-        !act.readOnly && act.onRevert ? action('refresh', 'Bỏ chỉnh sửa', () => { if (confirm(`Bỏ mọi chỉnh sửa của đơn ${row.id} và lấy lại số trong file?`)) then(act.onRevert)(); }) : null,
-        action('down', 'Xuất khẩu', exportCsv),
+        act.onEdit ? action('edit', 'Sửa', then(act.onEdit), 'pri') : null,
+        act.onCopy ? action('copy', 'Nhân bản', then(act.onCopy)) : null,
+        act.onRemove ? action('trash', 'Xóa', () => act.onRemove(() => box.close()), 'danger') : null,
+        act.onRevert ? action('refresh', 'Bỏ chỉnh sửa', () => { if (confirm(`Bỏ mọi chỉnh sửa của đơn ${row.id} và lấy lại số trong file?`)) then(act.onRevert)(); }) : null,
+        act.canExport ? action('down', 'Xuất khẩu', exportCsv) : null,
         action('close', 'Đóng', () => box.close())));
     box = U.modal('Chi tiết hóa đơn', body, { width: '1100px' });
   };

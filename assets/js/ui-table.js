@@ -32,6 +32,9 @@
     wrap.append(...[opt.sheet ? null : tbar, body, pager].filter(Boolean));
 
     const val = (c, r) => (c.val ? c.val(r) : c.get ? c.get(r) : r[c.k]);
+    /* cột tiền thu về: đậm, màu của chuỗi đang xem (SUNDAY xanh dương, moments cam) */
+    const moments = root.SD.state && /^(moments$|m-)/.test(root.SD.state.route);
+    const tone = (c) => (c && c.num && /^(Doanh thu|Tổng thanh toán)/.test(c.label || '') ? (moments ? ' rev c-mo' : ' rev c-sd') : '');
     function match(r) {
       return cols.every((c) => !c.filter || U.sheet.match(c.filter, val(c, r), colF[c.k]));
     }
@@ -99,7 +102,7 @@
       for (const c of cols) {
         const raw = c.get ? c.get(r) : r[c.k];
         const f = c.fmt ? c.fmt(raw, r) : raw === null || raw === undefined ? '' : raw;
-        tr.append(h('td', { class: (c.num ? 'num ' : '') + (c.cls || ''), title: c.tip ? c.tip(r) : null }, f));
+        tr.append(h('td', { class: (c.num ? 'num ' : '') + (c.cls || '') + tone(c), title: c.tip ? c.tip(r) : null }, f));
       }
       if (opt.onRow) tr.addEventListener('click', () => opt.onRow(r));
       if (!opt.expand || !open.has(id)) return [tr];
@@ -124,7 +127,7 @@
       info.textContent = rs.length.toLocaleString('vi-VN') + ' dòng';
       const tb = h('tbody', null, slice.flatMap(rowNodes));
       const fcells = opt.footer === false || !rs.length ? null : opt.footer ? opt.footer(rs) : autoFoot(rs);
-      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, sel ? h('td') : null, fcells.map((x, i) => h('td', { class: cols[i] && cols[i].num ? 'num' : '' }, x === null || x === undefined ? '' : x)))) : null;
+      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, sel ? h('td') : null, fcells.map((x, i) => h('td', { class: (cols[i] && cols[i].num ? 'num' : '') + tone(cols[i]) }, x === null || x === undefined ? '' : x)))) : null;
       const old = body.querySelector('table');
       if (keepHead && old) {
         old.querySelectorAll(':scope > tbody, :scope > tfoot').forEach((el) => el.remove());

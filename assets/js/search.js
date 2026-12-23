@@ -250,7 +250,7 @@
   document.addEventListener('keydown', (e) => {
     const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
     if ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
-      if (SD.state) { e.preventDefault(); open(SD.state); }
+      if (SD.state && SD.state.perms.data) { e.preventDefault(); open(SD.state); }
     }
   });
 

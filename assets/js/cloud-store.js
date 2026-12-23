@@ -23,7 +23,7 @@
         const doc = r.data && r.data.items ? r.data : empty();
         seen[what] = doc.updatedAt;
         await SD.data.kvSet(key, doc).catch(() => {});
-        return doc;
+        return r.skipped ? Object.assign({}, doc, { skipped: r.skipped }) : doc; // số thay đổi máy chủ không cho ghi
       } catch (e) { throw explain(e); }
     }
     return {
