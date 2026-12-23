@@ -110,7 +110,7 @@
         S.perms.data && (route.parent || route.id) !== 'daily' && hasData() && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
         S.perms.data && h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),
-        h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF')));
+        S.perms.data && h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF'))); // in ra PDF là xuất file, tài khoản nhân viên không có
     const view = SD.views[route.id];
     let content;
     try { content = view(S); } catch (e) { console.error(e); content = h('div', { class: 'banner err' }, 'Lỗi hiển thị: ' + e.message); }
