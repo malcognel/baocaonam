@@ -45,9 +45,9 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
 | `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang | `U.dataTable({ rows, cols, …, onRow, state })` | mọi trang |
-| biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'max' \| [[giá trị, nhãn]]` | Hàng hóa |
-| biến thể: chọn dòng | Ô chọn từng dòng và chọn tất cả dòng đang lọc | `selected: Set`, `rowId`, `onSelect` | Hàng hóa |
-| Thanh công cụ theo ngữ cảnh (`.actions`) | Nút có icon; Sửa, Nhân bản khi chọn một; Xóa khi có chọn; điện thoại chỉ icon | truyền vào `opt.toolbar` | Hàng hóa |
+| biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'max' \| [[giá trị, nhãn]]` | Sản phẩm |
+| biến thể: chọn dòng | Ô chọn từng dòng và chọn tất cả dòng đang lọc | `selected: Set`, `rowId`, `onSelect` | Sản phẩm |
+| Thanh công cụ theo ngữ cảnh (`.actions`) | Nút có icon; Sửa, Nhân bản khi chọn một; Xóa khi có chọn; điện thoại chỉ icon | truyền vào `opt.toolbar` | Sản phẩm |
 | `SD.dailyEdits.open` | Popup sửa một dòng đơn, có xác nhận | `open({ row, edits, channels, statuses, onSave })` | Chi tiết đơn hàng |
 | `SD.dailyEdits.apply`, `.update` | Áp và ghi chỉnh sửa lên đơn (`daily-edits.js`) | `apply(orders, edits)` | mọi báo cáo Doanh số Online |
 
@@ -55,12 +55,13 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
-| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null })`, `cached()` | Hàng hóa |
+| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null })`, `cached()` | Sản phẩm |
 | `SD.live.watch` (`live.js`) | Trang cần thấy thay đổi của máy khác: 4 giây hỏi Drive một lần, hoãn khi đang gõ hoặc mở popup | `watch(tệp, khung trang, khi đổi)` | Hàng hóa, Doanh số Online |
 | `SD.daily.watch`, `.syncNote` (`daily-sync.js`) | Đồng bộ đơn với Drive: sau mỗi lần lưu, khi mở trang, khi Drive đổi | `watch(khung trang, vẽ lại)` | Doanh số Online |
-| `SD.products` (`products/model.js`) | Sinh biến thể màu/size, nhân bản, kiểm tra trùng mã | `genVariants`, `duplicate`, `validate` | Hàng hóa |
-| `SD.products.form` (`products/form.js`) | Popup thêm, sửa, nhân bản | `form({ title, product, items, readOnly, onSave })` | Hàng hóa |
-| `U.modal` (`guard`) | Hỏi trước khi đóng popup đang sửa dở (X, Esc, bấm ra ngoài) | `U.modal(title, body, { guard })` | Popup hàng hóa |
+| `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán | `section({ host, readOnly })` rồi `setSales(dòng đơn)` | Doanh số Online · Sản phẩm |
+| `SD.products` (`products/model.js`) | Sinh biến thể màu/size, nhân bản, kiểm tra trùng mã | `genVariants`, `duplicate`, `validate` | Sản phẩm |
+| `SD.products.form` (`products/form.js`) | Popup thêm, sửa, nhân bản | `form({ title, product, items, readOnly, onSave })` | Sản phẩm |
+| `U.modal` (`guard`) | Hỏi trước khi đóng popup đang sửa dở (X, Esc, bấm ra ngoài) | `U.modal(title, body, { guard })` | Popup sản phẩm |
 
 ## Khối trang nhập file
 

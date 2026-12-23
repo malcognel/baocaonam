@@ -1,6 +1,6 @@
 /* U.dataTable: sắp xếp, tìm, phân trang, xuất CSV, dòng tổng; tùy chọn lọc theo cột và ô chọn dòng.
    opt: rows, cols, sort, pageSize, search, csv, onRow, expand, footer, state,
-        selected (Set id) + rowId (hiện ô chọn) + onSelect(), cols[].filter: 'text' | 'max' | [[giá trị, nhãn]] */
+        selected (Set id) + rowId (hiện ô chọn) + onSelect() + canSelect(dòng), cols[].filter: 'text' | 'max' | [[giá trị, nhãn]] */
 (function (root) {
   'use strict';
   const U = root.SD.u;
@@ -89,9 +89,10 @@
       return h('th', null, h('input', { class: 'inp', 'aria-label': 'Lọc ' + c.label, placeholder: c.filter === 'max' ? '≤' : '', inputmode: c.filter === 'max' ? 'numeric' : null, value: colF[c.k] || '', oninput: (e) => setF(c, e.target.value) }));
     }
     const rowId = (r) => (opt.rowId ? opt.rowId(r) : r);
+    const can = (r) => !opt.canSelect || opt.canSelect(r);
     let allBox = null; // ô "chọn tất cả dòng đang lọc"
     function head() {
-      allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
+      allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().filter(can).forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
       const top = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null, sel ? h('th', { class: 'pick' }, allBox) : null,
         cols.map((c) => h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null)));
       return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, cols.map(filterCell)) : null);
@@ -104,7 +105,8 @@
         const can = opt.canExpand ? opt.canExpand(r) : true;
         tr.append(h('td', null, can ? h('span', { class: 'exp-btn', onclick: (e) => { e.stopPropagation(); open.has(id) ? open.delete(id) : open.add(id); draw(); } }, open.has(id) ? '–' : '+') : null));
       }
-      if (sel) {
+      if (sel && !can(r)) tr.append(h('td', { class: 'pick' }));
+      else if (sel) {
         tr.append(h('td', { class: 'pick', onclick: (e) => { e.stopPropagation(); if (e.target.tagName !== 'INPUT') e.currentTarget.firstChild.click(); } },
           h('input', { type: 'checkbox', 'aria-label': 'Chọn dòng', checked: sel.has(id), onchange: (e) => { e.target.checked ? sel.add(id) : sel.delete(id); tr.classList.toggle('sel', e.target.checked); syncAll(filtered()); if (opt.onSelect) opt.onSelect(); } })));
       }
@@ -120,9 +122,10 @@
     }
     function syncAll(rs) {
       if (!allBox) return;
-      const n = rs.filter((r) => sel.has(rowId(r))).length;
-      allBox.checked = n > 0 && n === rs.length;
-      allBox.indeterminate = n > 0 && n < rs.length;
+      const own = rs.filter(can);
+      const n = own.filter((r) => sel.has(rowId(r))).length;
+      allBox.checked = n > 0 && n === own.length;
+      allBox.indeterminate = n > 0 && n < own.length;
     }
 
     /* keepHead: giữ nguyên phần đầu bảng để ô lọc không mất con trỏ khi đang gõ */

@@ -1,4 +1,5 @@
-/* Trang Hàng hóa: danh sách dùng chung mọi cửa hàng; thêm, sửa, nhân bản, xóa, hoàn tác; lưu trên Drive. */
+/* Danh sách hàng hóa kèm số bán (trang Doanh số Online · Sản phẩm).
+   Danh sách dùng chung mọi cửa hàng; thêm, sửa, nhân bản, xóa, hoàn tác; lưu trên Drive. */
 (function () {
   'use strict';
   const M = SD.products;
@@ -8,13 +9,19 @@
   let undo = null; // { message, changes }
   let doneBy = null; // mốc Drive ngay sau thay đổi của máy này
 
-  SD.views.goods = (S) => {
+  const NONE = { orders: 0, q: 0, gross: 0, disc: 0, net: 0 };
+  const STATE = [['on', 'Đang kinh doanh'], ['off', 'Ngừng kinh doanh'], ['new', 'Chưa có trong danh sách']];
+  const stateOf = (r) => (r.unlisted ? 'new' : r.active ? 'on' : 'off');
+  const stateName = (v) => STATE.find((s) => s[0] === v)[1];
+
+  /* host: khung trang (rời trang thì thôi theo dõi). Trả { el, setSales(dòng đơn đã lọc) } */
+  SD.products.section = ({ host, readOnly }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
-    const rootEl = h('div');
-    const readOnly = S.role === 'view';
+    const el = h('div');
     let doc = SD.cloudStore.empty();
+    let lines = [];
     let problem = null;
     let loading = true;
     let busy = false;
@@ -58,6 +65,8 @@
         },
       });
     }
+    const editTitle = readOnly ? 'Hàng hóa' : 'Sửa hàng hóa';
+    const openRow = (r) => (r.unlisted ? openForm(r.draft, readOnly ? editTitle : 'Thêm vào danh sách') : openForm(doc.items[r.id], editTitle));
 
     const picked = () => [...selected].map((id) => doc.items[id]).filter(Boolean);
 
@@ -69,7 +78,7 @@
       const one = list.length === 1 ? list[0] : null;
       actions.replaceChildren(...[
         list.length ? h('span', { class: 'mute' }, `Đã chọn ${list.length}`) : null,
-        one ? act(readOnly ? 'search' : 'edit', readOnly ? 'Xem' : 'Sửa', () => openForm(one, readOnly ? 'Hàng hóa' : 'Sửa hàng hóa')) : null,
+        one ? act(readOnly ? 'search' : 'edit', readOnly ? 'Xem' : 'Sửa', () => openForm(one, editTitle)) : null,
         one && !readOnly ? act('copy', 'Nhân bản', () => openForm(M.duplicate(one, doc.items), 'Nhân bản hàng hóa')) : null,
         list.length && !readOnly ? act('trash', 'Xóa', remove, 'danger') : null,
         readOnly ? null : act('plus', 'Thêm mới', () => openForm(M.blank(), 'Thêm hàng hóa'), 'pri'),
@@ -91,38 +100,47 @@
     };
 
     function list(rows) {
-      const bool = (yes, no) => ({ filter: [['1', yes], ['0', no]] });
+      const num = (k, label, fmt) => ({ k, label, num: true, get: (r) => r.sale[k], fmt: (v) => (v ? fmt(v) : '') });
       return U.dataTable({
-        rows, state: table, pageSize: 50, csv: 'hang-hoa', footer: false, selected, rowId: (r) => r.id, onSelect: drawActions, toolbar: actions,
-        sort: { k: 'name', dir: 'asc' },
+        rows, state: table, pageSize: 50, csv: 'san-pham', selected, rowId: (r) => r.id, canSelect: (r) => !r.unlisted, onSelect: drawActions, toolbar: actions,
+        sort: { k: 'net', dir: 'desc' },
         search: (r) => [r.sku, r.name, r.barcode, ...r.variants.map((v) => v.sku)].join(' '), searchPh: 'Tìm mã hoặc tên…',
-        onRow: (r) => openForm(r, readOnly ? 'Hàng hóa' : 'Sửa hàng hóa'),
+        onRow: openRow,
         cols: [
           { k: 'sku', label: 'Mã SKU', filter: 'text' },
-          { k: 'barcode', label: 'Mã vạch', filter: 'text' },
-          { k: 'name', label: 'Tên hàng hóa', filter: 'text' },
+          { k: 'name', label: 'Tên sản phẩm', filter: 'text', cls: 'wrap' },
+          num('q', 'SL bán', U.int),
+          num('net', 'Doanh thu', U.vnd),
+          { k: 'state', label: 'Trạng thái', filter: STATE, get: stateOf, fmt: (v) => (v === 'new' ? h('span', { class: 'pill' }, stateName(v)) : stateName(v)), csv: (r) => stateName(stateOf(r)) },
           { k: 'group', label: 'Nhóm hàng hóa', filter: 'text' },
+          { k: 'cost', label: 'Giá mua TB', num: true, sum: false, filter: 'max', get: (r) => price(r, 'cost'), fmt: U.vnd },
+          { k: 'price', label: 'Giá bán TB', num: true, sum: false, filter: 'max', get: (r) => price(r, 'price'), fmt: U.vnd },
+          { k: 'nv', label: 'Biến thể', num: true, sum: false, get: (r) => r.variants.length, fmt: (v) => v || '' },
+          num('orders', 'Số đơn', U.int),
+          num('gross', 'Tiền hàng', U.vnd),
+          num('disc', 'Giảm giá', U.vnd),
+          { k: 'barcode', label: 'Mã vạch', filter: 'text' },
           { k: 'unit', label: 'Đơn vị tính', filter: 'text' },
           { k: 'brand', label: 'Thương hiệu', filter: 'text' },
-          { k: 'cost', label: 'Giá mua TB', num: true, filter: 'max', get: (r) => price(r, 'cost'), fmt: U.vnd },
-          { k: 'price', label: 'Giá bán TB', num: true, filter: 'max', get: (r) => price(r, 'price'), fmt: U.vnd },
-          Object.assign({ k: 'show', label: 'Hiển thị trên MH', get: (r) => (r.show ? '1' : '0'), fmt: (v) => (v === '1' ? 'Có' : 'Không'), csv: (r) => (r.show ? 'Có' : 'Không') }, bool('Có', 'Không')),
+          { k: 'show', label: 'Hiển thị trên MH', filter: [['1', 'Có'], ['0', 'Không']], get: (r) => (r.show ? '1' : '0'), fmt: (v) => (v === '1' ? 'Có' : 'Không'), csv: (r) => (r.show ? 'Có' : 'Không') },
           { k: 'type', label: 'Loại hàng hóa', filter: M.TYPES.map((t) => [t, t]) },
-          { k: 'nv', label: 'Biến thể', num: true, get: (r) => r.variants.length, fmt: (v) => v || '' },
-          Object.assign({ k: 'active', label: 'Trạng thái', get: (r) => (r.active ? '1' : '0'), fmt: (v) => (v === '1' ? 'Đang kinh doanh' : 'Ngừng kinh doanh'), csv: (r) => (r.active ? 'Đang kinh doanh' : 'Ngừng kinh doanh') }, bool('Đang kinh doanh', 'Ngừng kinh doanh')),
         ],
       }).el;
     }
 
     function draw() {
-      const rows = Object.values(doc.items);
+      const { stats, unlisted } = M.salesRows(doc.items, lines);
+      const rows = [
+        ...Object.values(doc.items).map((p) => Object.assign({}, p, { sale: stats.get(p.id) || NONE })),
+        ...unlisted.map((u) => Object.assign({}, u.draft, { id: u.key, unlisted: true, draft: u.draft, sale: u.sale })),
+      ];
       [...selected].forEach((id) => { if (!doc.items[id]) selected.delete(id); });
       drawActions();
-      rootEl.replaceChildren(...[
-        problem ? V.banner('err', 'Không đọc được dữ liệu trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
+      el.replaceChildren(...[
+        problem ? V.banner('err', 'Không đọc được danh sách trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
         undo ? V.doneBanner([undo.message], h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: async () => { const u = undo; if (await commit(u.changes)) U.toast('Đã hoàn tác.'); } }, 'Hoàn tác')) : null,
-        h('div', { class: 'card' },
-          rows.length ? list(rows) : [actions, h('div', { class: 'mute', style: { marginTop: '12px' } }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo.')])].filter(Boolean));
+        V.card('Sản phẩm', 'Số bán theo kỳ và bộ lọc đang chọn. Dòng "Chưa có trong danh sách" là mã đã bán nhưng chưa khai báo, bấm vào để thêm.',
+          rows.length ? list(rows) : h('div', null, actions, h('div', { class: 'mute', style: { marginTop: '12px' } }, loading ? 'Đang tải danh sách hàng hóa…' : 'Chưa có hàng hóa nào. Bấm "Thêm mới" để tạo.')))].filter(Boolean));
     }
 
     /* máy khác vừa đổi: lấy bản mới, không hiện màn chờ */
@@ -132,10 +150,9 @@
       if (doc.updatedAt !== doneBy) undo = null; // hoàn tác cũ sẽ đè lên thay đổi của máy khác
       problem = null; draw();
     }
-    SD.live.watch('products', rootEl, follow);
+    SD.live.watch('products', host, follow);
 
     store().cached().then((c) => { doc = c; draw(); reload(); });
-    draw();
-    return rootEl;
+    return { el, setSales(next) { lines = next; draw(); } };
   };
 })();

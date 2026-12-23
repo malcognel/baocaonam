@@ -64,6 +64,57 @@
     return nums.every((n) => Number.isFinite(n) && n >= 0) ? null : 'Giá và thuế suất phải là số từ 0 trở lên.';
   }
 
-  SD.products = { TYPES, blank, newId, attrOf, variantName, genVariants, duplicate, validate };
+  const parentOf = (sku) => (SD.parse && SD.parse.parentOf ? SD.parse.parentOf(sku) : String(sku).split('-')[0]);
+  const addSale = (to, l) => {
+    to.keys.add(l.key);
+    to.orders = to.keys.size;
+    to.q += l.q; to.gross += l.gross; to.disc += l.disc + l.voucher; to.net += l.net;
+  };
+  const newSale = () => ({ keys: new Set(), orders: 0, q: 0, gross: 0, disc: 0, net: 0 });
+
+  /* "Tên (Màu/Size)" → ['Tên', 'Màu', 'Size'] */
+  function splitName(name) {
+    const m = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(name);
+    if (!m) return [name, '', ''];
+    const [a, b] = m[2].split('/').map((x) => x.trim());
+    if (b) return [m[1], a, b];
+    return /^(x*s|m|x*l|small|medium|large|free ?size)$/i.test(a) ? [m[1], '', a] : [m[1], a, ''];
+  }
+
+  /* bản nháp hàng hóa từ các dòng đơn của một mã cha chưa khai báo */
+  function draftOf(code, lines) {
+    const p = Object.assign(blank(), { sku: code, name: splitName(lines[0].name)[0], price: lines[0].price });
+    const bySku = new Map(lines.map((l) => [l.sku, l]));
+    if (bySku.size > 1 || !bySku.has(code)) {
+      p.variants = [...bySku.values()].map((l) => { const [, color, size] = splitName(l.name); return { sku: l.sku, barcode: '', color, size, cost: 0, price: l.price }; });
+      p.colors = [...new Set(p.variants.map((v) => v.color).filter(Boolean))];
+      p.sizes = [...new Set(p.variants.map((v) => v.size).filter(Boolean))];
+    }
+    return p;
+  }
+
+  /* gộp dòng đơn vào hàng hóa theo mã SKU (mã biến thể, rồi mã cha).
+     Trả { stats: Map(id → số bán), unlisted: [{ key, draft, sale }] } */
+  function salesRows(items, lines) {
+    const owner = new Map();
+    for (const p of Object.values(items)) for (const s of [p.sku, ...p.variants.map((v) => v.sku)]) owner.set(s.trim().toUpperCase(), p.id);
+    const stats = new Map();
+    const rest = new Map();
+    for (const l of lines) {
+      const id = owner.get(l.sku.toUpperCase()) || owner.get(parentOf(l.sku).toUpperCase());
+      if (id) {
+        if (!stats.has(id)) stats.set(id, newSale());
+        addSale(stats.get(id), l);
+      } else {
+        const code = parentOf(l.sku);
+        if (!rest.has(code)) rest.set(code, { lines: [], sale: newSale() });
+        rest.get(code).lines.push(l);
+        addSale(rest.get(code).sale, l);
+      }
+    }
+    return { stats, unlisted: [...rest].map(([code, r]) => ({ key: 'sold:' + code, draft: draftOf(code, r.lines), sale: r.sale })) };
+  }
+
+  SD.products = { TYPES, blank, newId, attrOf, variantName, genVariants, duplicate, validate, salesRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.products;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -5,7 +5,7 @@
   const SD = root.SD || (root.SD = {});
   const EVERY = 4000;
   const WAIT_AFTER_ERROR = 60000;
-  let page = null; // { what, el, onChange, pending() }
+  const pages = new Map(); // tệp → { el, onChange, pending() }
   let busy = false;
   let restUntil = 0;
   const last = {}; // sales, inv: mốc ở lần hỏi trước
@@ -22,8 +22,10 @@
       const moved = ['sales', 'inv'].some((k) => k in last && last[k] !== rev[k]);
       Object.assign(last, { sales: rev.sales, inv: rev.inv });
       if (moved) S.refresh(false);
-      if (page && !page.el.isConnected) page = null;
-      if (page && !typing(page.el) && ((rev[page.what] || null) !== (SD.cloudStore.seen[page.what] || null) || (page.pending && page.pending()))) await page.onChange();
+      for (const [what, page] of pages) {
+        if (!page.el.isConnected) { pages.delete(what); continue; }
+        if (!typing(page.el) && ((rev[what] || null) !== (SD.cloudStore.seen[what] || null) || (page.pending && page.pending()))) await page.onChange();
+      }
     } catch (e) {
       restUntil = Date.now() + WAIT_AFTER_ERROR; // mất mạng hoặc Apps Script chưa cập nhật: hỏi thưa lại
     } finally { busy = false; }
@@ -31,7 +33,7 @@
 
   SD.live = {
     /* el: khung của trang (rời trang thì thôi theo dõi); pending(): còn thay đổi chưa gửi được */
-    watch(what, el, onChange, pending) { page = { what, el, onChange, pending }; },
+    watch(what, el, onChange, pending) { pages.set(what, { el, onChange, pending }); },
     start(S) { setInterval(() => tick(S), EVERY); document.addEventListener('visibilitychange', () => tick(S)); },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
