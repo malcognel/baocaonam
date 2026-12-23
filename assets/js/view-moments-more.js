@@ -9,14 +9,11 @@
 
   const gap = { marginTop: '14px' };
   const gapB = { marginBottom: '14px' };
-  const MON = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+  const { MON, YCOL, mval, hasItems: dayHasItems } = V;
   const WD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const YCOL = ['#a3a8c7', '#3fc1c9', '#ffb26b', '#7a6cff', '#ec5fb4', '#a78bfa']; // cùng bảng màu năm với trang SUNDAY, bắt đầu từ 2023
   const yColor = (y) => YCOL[(Number(y) - 2023 + YCOL.length) % YCOL.length];
   const pad = (n) => String(n).padStart(2, '0');
-  const addDays = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
   const wdIndex = (d) => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
-  const dimOf = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate();
   const today = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
   const signed = (v) => h('span', { class: v >= 0 ? 'up-t' : 'down-t' }, (v > 0 ? '+' : '') + U.vnd(v));
   const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
@@ -37,7 +34,7 @@
     for (const b of Object.values(j.days[k].b || {})) { n += b.n; x += b.amt - b.disc; r += b.tot || 0; }
     return { d: k, n, x, r };
   };
-  const hasItems = (j, k) => Object.values(j.days[k].b || {}).some((b) => b.it && Object.keys(b.it).length);
+  const hasItems = (j, k) => dayHasItems(j.days[k]);
   const itemDays = (j) => Object.keys(j.days).filter((k) => hasItems(j, k)).sort();
   /* gộp món của nhiều ngày */
   function itemsOf(j, days) {
@@ -81,7 +78,6 @@
   /* ================= Xu hướng & mùa vụ ================= */
   let metric = 'r';
   const METRICS = { r: ['Doanh thu', U.vnd, U.shortAxis], d: ['Doanh thu / ngày', U.vnd, U.shortAxis], q: ['Số hóa đơn', U.int, (v) => U.int(v)] };
-  const mval = (s, m) => (m === 'r' ? s.r : m === 'q' ? s.q : s.perDay);
 
   SD.views['m-trends'] = page((j, root, draw) => {
     const all = Object.keys(j.days).sort().map((k) => day(j, k));
@@ -92,7 +88,7 @@
       s.r += o.x; s.gross += o.r; s.q += o.n; s.days++;
     });
     const ser = Object.keys(byYM).sort().map((m) => byYM[m]);
-    ser.forEach((s) => { s.perDay = s.r / s.days; s.partial = s.days < dimOf(s.m); });
+    ser.forEach((s) => { s.perDay = s.r / s.days; s.partial = s.days < C.dIM(s.m); });
     const years = [...new Set(ser.map((s) => s.m.slice(0, 4)))];
     const at = (y, mi) => byYM[y + '-' + pad(mi + 1)];
     const mt = METRICS[metric];
@@ -103,8 +99,8 @@
     /* bản đồ nhiệt */
     let mx = 0;
     ser.forEach((s) => { if (!s.partial) mx = Math.max(mx, mval(s, metric)); });
-    const heatBg = (v) => `rgba(37,99,235,${(0.06 + 0.5 * Math.min(1, v / (mx || 1))).toFixed(3)})`;
-    const head = h('tr', null, h('th', null, 'Năm'), MON.map((m) => h('th', { class: 'num' }, m)), h('th', { class: 'num' }, metric === 'd' ? 'TB/ngày' : 'Cả năm'), h('th', { class: 'num' }, 'So với năm trước'));
+    const heatBg = V.heatBg(mx);
+    const head = V.heatHead(metric);
     const bold = { fontWeight: 700 };
     const body = years.map((y, yi) => {
       let tot = 0, days = 0, qq = 0;
@@ -131,7 +127,7 @@
       const totShow = metric === 'r' ? tot : metric === 'q' ? qq : days ? tot / days : 0;
       return h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, y), tds, h('td', { class: 'h', style: bold }, money ? U.short(totShow) : U.int(totShow)), h('td', { class: 'h' }, yoy === null ? '' : U.delta(yoy)));
     });
-    const agg = (list) => { const a = list.reduce((x, s) => ({ r: x.r + s.r, q: x.q + s.q, d: x.d + s.days }), { r: 0, q: 0, d: 0 }); return metric === 'r' ? a.r : metric === 'q' ? a.q : a.d ? a.r / a.d : 0; };
+    const agg = V.heatAgg(metric);
     const fm = (v) => (money ? U.short(v) : U.int(v));
     const foot = h('tfoot', null, h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, 'Tổng cộng'),
       MON.map((_, mi) => { const l = years.map((y) => at(y, mi)).filter(Boolean); return h('td', { class: 'h', style: bold }, l.length ? fm(agg(l)) : '–'); }),
@@ -145,12 +141,9 @@
       let acc = 0;
       return line(y, MON.map((_, mi) => { const s = at(y, mi); if (!s) return null; acc += mval(s, metric === 'd' ? 'r' : metric); return acc; }), { tension: 0.15, pointRadius: 2 });
     });
-    const yScale = { ticks: { callback: mt[2] } };
-    const tip = { callbacks: { label: (c) => ` ${c.dataset.label}: ${mt[1](c.parsed.y)}` } };
-    const lines = (datasets) => U.chart({ type: 'line', data: { labels: MON, datasets }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: tip }, scales: { y: yScale } } });
     root.append(h('div', { class: 'grid g2', style: gap },
-      V.card('So sánh các năm theo tháng', mt[0], lines(lineDs)),
-      V.card('Lũy kế từ đầu năm', metric === 'd' ? 'Doanh thu lũy kế' : mt[0], lines(cumDs))));
+      V.card('So sánh các năm theo tháng', mt[0], V.yearChart(lineDs, mt)),
+      V.card('Lũy kế từ đầu năm', metric === 'd' ? 'Doanh thu lũy kế' : mt[0], V.yearChart(cumDs, mt))));
 
     /* mùa vụ: chỉ số theo tháng và theo thứ trong tuần */
     const cards = [];
@@ -183,7 +176,7 @@
       rows, sort: { k: 'm', dir: 'desc' }, pageSize: 24, csv: 'moments-doanh-thu-theo-thang',
       cols: [
         { k: 'm', label: 'Tháng', get: (r) => r.s.m, fmt: (v, r) => U.monthVN(v) + (r.s.partial ? ' *' : '') },
-        { k: 'd', label: 'Ngày DL', num: true, get: (r) => r.s.days, fmt: (v, r) => (r.s.partial ? `${v}/${dimOf(r.s.m)}` : v) },
+        { k: 'd', label: 'Ngày DL', num: true, get: (r) => r.s.days, fmt: (v, r) => (r.s.partial ? `${v}/${C.dIM(r.s.m)}` : v) },
         { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.s.r, fmt: U.vnd },
         { k: 'gross', label: 'Gồm VAT', num: true, get: (r) => r.s.gross, fmt: U.vnd },
         { k: 'pd', label: 'DT/ngày', num: true, get: (r) => r.s.perDay, fmt: U.vnd },
@@ -208,10 +201,10 @@
     const names = (list) => (list.length > 3 ? U.monthVN(list[0]) + ' → ' + U.monthVN(list[list.length - 1]) : list.map(U.monthVN).join(', '));
     let cur, prev = [], name, prevName = '';
     if (f.preset === 'd7' || f.preset === 'd14') {
-      const n = Number(f.preset.slice(1)), cut = addDays(have[have.length - 1], -n);
+      const n = Number(f.preset.slice(1)), cut = C.addDays(have[have.length - 1], -n);
       cur = have.filter((k) => k > cut);
       name = range(cur);
-      if (f.cmp === 'prev') prev = have.filter((k) => k <= cut && k > addDays(cut, -n));
+      if (f.cmp === 'prev') prev = have.filter((k) => k <= cut && k > C.addDays(cut, -n));
       if (f.cmp === 'yoy') { const set = new Set(cur.map((k) => (Number(k.slice(0, 4)) - 1) + k.slice(4))); prev = have.filter((k) => set.has(k)); }
       prevName = range(prev);
     } else {
@@ -395,10 +388,7 @@
     const every = Object.values(map).map((o) => Object.assign(o, { d: o.a - o.b, p: C.pct(o.a, o.b) }));
     const Ta = sum(every, 'a'), Tb = sum(every, 'b');
     const all = every.filter((o) => o.code !== NO_CODE);
-    const up = all.filter((x) => x.b > 0 && x.a > 0 && x.d > 0).sort((a, b) => b.d - a.d);
-    const down = all.filter((x) => x.b > 0 && x.d < 0 && x.a > 0).sort((a, b) => a.d - b.d);
-    const nw = all.filter((x) => x.b <= 0 && x.a > 0).sort((a, b) => b.a - a.a);
-    const stop = all.filter((x) => x.a <= 0 && x.b > 0).sort((a, b) => b.b - a.b);
+    const { up, down, nw, stop } = V.movers(all);
 
     root.append(V.kpiGrid(gapB,
       V.kpi({ title: 'Thay đổi doanh thu', value: U.short(Ta - Tb), delta: C.pct(Ta, Tb), cmpText: 'vs ' + p.prevName }),

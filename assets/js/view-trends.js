@@ -5,12 +5,10 @@
   const U = SD.u;
   const C = SD.calc;
   const V = SD.vc;
-  const MON = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
-  const YCOL = ['#a3a8c7', '#3fc1c9', '#ffb26b', '#7a6cff', '#ec5fb4', '#a78bfa'];
+  const { MON, YCOL, mval } = V;
 
   let metric = 'r';
   const METRICS = { r: ['Doanh thu', U.vnd, U.shortAxis], d: ['Doanh thu / ngày', U.vnd, U.shortAxis], q: ['Số lượng', U.int, (v) => U.int(v)] };
-  const mval = (s, m) => (m === 'r' ? s.r : m === 'q' ? s.q : s.perDay);
 
   SD.views.trends = (S) => {
     const M = S.M;
@@ -27,8 +25,8 @@
       /* heatmap */
       let mx = 0;
       ser.forEach((s) => { if (!s.partial) mx = Math.max(mx, mval(s, metric)); });
-      const heatBg = (v) => `rgba(37,99,235,${(0.06 + 0.5 * Math.min(1, v / (mx || 1))).toFixed(3)})`;
-      const head = h('tr', null, h('th', null, 'Năm'), MON.map((m) => h('th', { class: 'num' }, m)), h('th', { class: 'num' }, metric === 'd' ? 'TB/ngày' : 'Cả năm'), h('th', { class: 'num' }, 'So với năm trước'));
+      const heatBg = V.heatBg(mx);
+      const head = V.heatHead(metric);
       const body = years.map((y, yi) => {
         let tot = 0, days = 0, qq = 0;
         const tds = MON.map((_, mi) => {
@@ -54,7 +52,7 @@
       });
       root.append(V.card('Bản đồ nhiệt theo tháng × năm', `${mt[0]} — màu đậm = cao. Cột cuối so cùng số tháng đã có dữ liệu.`, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('thead', null, head), h('tbody', null, body), (() => {
         // dòng tổng cộng: cộng các năm theo từng tháng (bình quân/ngày thì lấy tổng doanh thu chia tổng số ngày)
-        const agg = (list) => { const a = list.reduce((x, s) => ({ r: x.r + s.r, q: x.q + s.q, d: x.d + s.days }), { r: 0, q: 0, d: 0 }); return metric === 'r' ? a.r : metric === 'q' ? a.q : a.d ? a.r / a.d : 0; };
+        const agg = V.heatAgg(metric);
         const fm = (v) => (metric === 'q' ? U.int(v) : U.short(v));
         const all = [];
         const cells = MON.map((_, mi) => { const l = years.map((y) => byYM[y + '-' + String(mi + 1).padStart(2, '0')]).filter(Boolean); all.push(...l); return h('td', { class: 'h', style: { fontWeight: 700 } }, l.length ? fm(agg(l)) : '–'); });
@@ -71,11 +69,9 @@
         let acc = 0;
         return { label: y, data: MON.map((_, mi) => { const s = byYM[y + '-' + String(mi + 1).padStart(2, '0')]; if (!s) return null; acc += mval(s, metric === 'd' ? 'r' : metric); return acc; }), borderColor: YCOL[i % YCOL.length], backgroundColor: YCOL[i % YCOL.length], tension: .15, pointRadius: 2, borderWidth: y === years[years.length - 1] ? 3 : 2 };
       });
-      const yScale = { ticks: { callback: mt[2] } };
-      const tip = { callbacks: { label: (c) => ` ${c.dataset.label}: ${mt[1](c.parsed.y)}` } };
       root.append(h('div', { class: 'grid g2', style: { marginTop: '14px' } },
-        V.card('So sánh các năm theo tháng', mt[0], U.chart({ type: 'line', data: { labels: MON, datasets: lineDs }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: tip }, scales: { y: yScale } } })),
-        V.card('Lũy kế từ đầu năm', metric === 'd' ? 'Doanh thu lũy kế' : mt[0], U.chart({ type: 'line', data: { labels: MON, datasets: cumDs }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: tip }, scales: { y: yScale } } }))));
+        V.card('So sánh các năm theo tháng', mt[0], V.yearChart(lineDs, mt)),
+        V.card('Lũy kế từ đầu năm', metric === 'd' ? 'Doanh thu lũy kế' : mt[0], V.yearChart(cumDs, mt))));
 
       /* mùa vụ */
       const fullYears = years.filter((y) => MON.every((_, mi) => byYM[y + '-' + String(mi + 1).padStart(2, '0')] && !byYM[y + '-' + String(mi + 1).padStart(2, '0')].partial));

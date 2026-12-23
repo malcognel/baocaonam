@@ -40,6 +40,21 @@ Chỗ còn riêng: ô tìm kiếm và ô số vẫn dựng bằng `h('input', �
 | `V.kpiGrid` | Hàng thẻ KPI | `V.kpiGrid(style, ...thẻ)` | số cột theo số thẻ; dưới 1250 px 3–4 cột, dưới 900 px 2 cột | `.grid.kpis`, `--cols`, `--cols-s` | mọi trang có KPI, cửa sổ sản phẩm |
 | `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert })` | `hero` thẻ màu | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
 
+## Hàm và hằng số dùng chung
+
+| Tên | Dùng khi | Cách gọi | Nơi đang dùng |
+|---|---|---|---|
+| `V.ST_ORDER`, `V.ST_COL`, `V.NEED` | Thứ tự, màu, nhóm "cần nhập" của trạng thái tồn | hằng số; `V.NEED` là các trạng thái cần nhập | Tồn kho, Báo cáo tồn kho, cửa sổ tìm kiếm |
+| `V.stTag` | Nhãn trạng thái tồn | `V.stTag(status)` | Tồn kho, Báo cáo tồn kho |
+| `V.BUCKETS`, `V.bucketOf`, `V.coverTxt` | Mức "đủ bán" theo số ngày | `V.BUCKETS` là `[khóa, nhãn, màu]` | Tồn kho, Báo cáo tồn kho |
+| `V.gName` | Tên nhóm hàng, có giá trị thay khi trống | `V.gName(p)` | Tồn kho, Báo cáo tồn kho |
+| `V.MON`, `V.YCOL`, `V.mval` | Nhãn tháng, màu năm, lấy số theo chỉ số | | Xu hướng & mùa vụ (SUNDAY, moments) |
+| `V.heatBg`, `V.heatHead`, `V.heatAgg` | Bảng nhiệt tháng × năm | `V.heatBg(max)(v)`, `V.heatHead(metric)`, `V.heatAgg(metric)(list)` | Xu hướng & mùa vụ (SUNDAY, moments) |
+| `V.yearChart` | Đường so sánh các năm | `V.yearChart(datasets, mt)`, `mt` là `[tên, định dạng, định dạng trục]` | Xu hướng & mùa vụ (SUNDAY, moments) |
+| `V.movers` | Chia tăng, giảm, mới bán, ngừng bán | `V.movers(list)` với `a`, `b`, `d` | Biến động (SUNDAY, moments) |
+| `V.hasItems` | Ngày moments có chi tiết món | `V.hasItems(day)` | moments và trang con |
+| `C.addDays`, `C.dIM` | Cộng ngày, số ngày trong tháng (`calc.js`) | `C.addDays('YYYY-MM-DD', n)`, `C.dIM('YYYY-MM')` | tính toán, moments, Tổng quan chung |
+
 ## Chưa ghi
 
 `V.card`, `V.banner`, `U.dataTable`, `U.chart`, `U.modal`, `U.toast`, `U.multiPicker` đã dùng chung từ trước, sẽ ghi khi làm đến họ tương ứng.

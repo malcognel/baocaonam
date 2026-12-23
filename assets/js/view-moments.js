@@ -18,8 +18,8 @@
     }
     return { n, r: tot, x: amt - disc, q, disc, a: amt };
   }
+  const { hasItems } = V;
   const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const shift = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
   const wdOf = (d) => WD[new Date(d + 'T12:00:00Z').getUTCDay()];
   const localToday = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const dom = (d) => Number(d.slice(8));
@@ -51,7 +51,6 @@
     const itemRows = Object.values(items).map((o) => Object.assign({}, o, { r: o.amt - o.promo }));
     return { rows, days: rows.length, r, x: sum((x) => x.x), n, q: sum((x) => x.q), a, disc, perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: itemRows, hi, lo, cov: days.filter((k) => hasItems(j.days[k])).length };
   }
-  function hasItems(d) { return Object.values(d.b || {}).some((b) => b.it && Object.keys(b.it).length); }
 
   /* theo chi nhánh: tên chi nhánh chưa có trong dữ liệu nên gọi theo thứ tự mã */
   function branchIds(j) { const s = new Set(); Object.values(j.days).forEach((d) => Object.keys(d.b || {}).forEach((id) => s.add(id))); return [...s].sort(); }
@@ -229,7 +228,7 @@
     /* popup chi tiết một ngày (bấm dòng trong bảng "Doanh thu từng ngày") */
     function openDay(j, d) {
       const A = agg(j, [d]);
-      const pd = shift(d, -1), wk = shift(d, -7);
+      const pd = C.addDays(d, -1), wk = C.addDays(d, -7);
       const P = j.days[pd] ? agg(j, [pd]) : null, W = j.days[wk] ? agg(j, [wk]) : null;
       const d1 = (a, b, k) => (b && b.n ? C.pct(a, b[k]) : undefined);
       const parts = [
@@ -382,10 +381,10 @@
     /* ---------- chế độ Ngày: so với hôm trước, cùng thứ tuần trước, trung bình 4 tuần cùng thứ ---------- */
     function drawDay(j, dayKeys) {
       const A = agg(j, [selD]);
-      const pd = shift(selD, -1), wk = shift(selD, -7);
+      const pd = C.addDays(selD, -1), wk = C.addDays(selD, -7);
       const P = j.days[pd] ? agg(j, [pd]) : null, W = j.days[wk] ? agg(j, [wk]) : null;
       const d1 = (a, b, k) => (b && b.n ? C.pct(a, b[k]) : undefined);
-      const four = [7, 14, 21, 28].map((i) => shift(selD, -i)).filter((d) => j.days[d] && dayOf(j.days[d]).n > 0).map((d) => dayOf(j.days[d]).r);
+      const four = [7, 14, 21, 28].map((i) => C.addDays(selD, -i)).filter((d) => j.days[d] && dayOf(j.days[d]).n > 0).map((d) => dayOf(j.days[d]).r);
       const avg4 = four.length ? four.reduce((a, b) => a + b, 0) / four.length : null;
       const mkeys = dayKeys.filter((k) => k.slice(0, 7) === selD.slice(0, 7) && k <= selD);
       const mtd = mkeys.reduce((a, k) => a + dayOf(j.days[k]).r, 0);
@@ -407,8 +406,8 @@
         V.kpi({ title: `Lũy kế ${U.monthVN(selD.slice(0, 7))}`, value: U.short(mtd), sub: `đến ${U.dateVN(selD)}, ${mkeys.length} ngày có dữ liệu` }),
         V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length) })));
 
-      const win = []; for (let i = 13; i >= 0; i--) win.push(shift(selD, -i));
-      const wk8 = []; for (let i = 7; i >= 0; i--) wk8.push(shift(selD, -7 * i));
+      const win = []; for (let i = 13; i >= 0; i--) win.push(C.addDays(selD, -i));
+      const wk8 = []; for (let i = 7; i >= 0; i--) wk8.push(C.addDays(selD, -7 * i));
       const bar = (days, label) => U.chart({
         type: 'bar',
         data: { labels: days.map(label), datasets: [{ type: 'bar', label: 'Doanh thu', data: days.map((d) => (j.days[d] ? dayOf(j.days[d]).r : null)), backgroundColor: days.map((d) => (d === selD ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },

@@ -113,8 +113,7 @@
     const stock = ips.reduce((a, p) => a + p.stock, 0), value = ips.reduce((a, p) => a + p.value, 0), vel = ips.reduce((a, p) => a + p.v, 0);
     const nNeed = ips.filter((p) => ['out', 'crit', 'warn', 'part'].includes(p.status)).length;
     const nIdle = ips.filter((p) => p.status === 'over' || p.status === 'slow').length;
-    const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
-    const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
+    const { ST_ORDER, ST_COL } = V;
     const valBy = {}; ST_ORDER.forEach((st) => { valBy[st] = 0; }); ips.forEach((p) => { valBy[p.status] += p.value; });
     const coverV = vel > 0 ? stock / vel : null;
     const body = h('div');

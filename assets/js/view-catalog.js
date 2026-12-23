@@ -198,10 +198,7 @@
       all.push({ key: k, a, b, d: a - b, p: C.pct(a, b), qa: cur.get(k) ? cur.get(k).q : 0 });
     }
     const T = C.totals(M, f), T0 = C.totals(M, cf);
-    const up = all.filter((x) => x.b > 0 && x.a > 0 && x.d > 0).sort((a, b) => b.d - a.d);
-    const down = all.filter((x) => x.b > 0 && x.d < 0 && x.a > 0).sort((a, b) => a.d - b.d);
-    const nw = all.filter((x) => x.b <= 0 && x.a > 0).sort((a, b) => b.a - a.a);
-    const stop = all.filter((x) => x.a <= 0 && x.b > 0).sort((a, b) => b.b - a.b);
+    const { up, down, nw, stop } = V.movers(all);
     const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
 
     root.append(V.kpiGrid({ marginBottom: '14px' },

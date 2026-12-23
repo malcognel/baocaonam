@@ -35,7 +35,6 @@
   const flt = { unit: 'month', preset: 'last', from: null, to: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null, year: 'all' };
 
   const add = (a, b) => (b ? { x: (a ? a.x : 0) + b.x, r: (a ? a.r : 0) + b.r } : a);
-  const dimOf = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate();
 
   /* một tháng theo bộ lọc: mỗi nguồn là {x: chưa VAT, r: gồm VAT} hoặc null nếu không có dữ liệu / bị lọc bỏ */
   function monthRow(S, m) {
@@ -65,7 +64,7 @@
       for (const k of days) for (const b of Object.values(S.mom.days[k].b || {})) { a.x += b.amt - b.disc; a.r += b.tot || 0; }
       row.mo = a;
       row.moDays = days.length;
-      if (days.length < dimOf(m)) { row.partial = true; row.notes.push(`moments ${days.length}/${dimOf(m)} ngày`); }
+      if (days.length < C.dIM(m)) { row.partial = true; row.notes.push(`moments ${days.length}/${C.dIM(m)} ngày`); }
     }
     row.all = add(add(null, row.sd), row.mo);
     return row;

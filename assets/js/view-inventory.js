@@ -10,24 +10,18 @@
   let fCh = 7, fGroup = 'top', fSt = 'need';
   const openRows = new Set();
   const showAllKids = new Set();
-  const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
-  const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
-  const NEED = ['out', 'crit', 'warn', 'part'];
+  const { ST_ORDER, ST_COL, NEED, stTag, coverTxt, bucketOf, gName } = V;
   const NEED_KID = ['out', 'crit', 'warn'];
-  const stTag = (s) => h('span', { class: 'tg ' + C.STATUS[s].cls }, C.STATUS[s].label);
   // nhãn mã cha: 'out' = phần lớn nhu cầu đã hết hàng
   const pTag = (p) => h('span', { class: 'tg ' + C.STATUS[p.status].cls }, p.status === 'out' ? (p.stock <= 0 ? 'Hết hàng' : 'Hết phần lớn') : C.STATUS[p.status].label);
-  const coverTxt = (v) => (v === null || v === undefined ? '' : v === Infinity ? '∞' : U.int(v));
   const needOf = (R) => R.list.filter((p) => NEED.includes(p.status));
   /* bộ lọc: từ khóa chung (vd "áo thun") + hạng ABC + đủ bán + giá trị đề xuất */
   let fq = '', fAbc = 'all', fCov = 'all', fMinVal = '';
-  const BUCKETS = [['out', 'Hết hàng'], ['d15', '< 15 ngày'], ['d30', '15–30 ngày'], ['d60', '30–60 ngày'], ['d90', '60–90 ngày'], ['d180', '90–180 ngày'], ['dmax', '> 180 ngày'], ['nosale', 'Không bán']];
-  const bucketOf = (p) => (p.stock <= 0 ? 'out' : !(p.v > 0) ? 'nosale' : p.cover < 15 ? 'd15' : p.cover < 30 ? 'd30' : p.cover < 60 ? 'd60' : p.cover < 90 ? 'd90' : p.cover < 180 ? 'd180' : 'dmax');
+  const BUCKETS = V.BUCKETS.map(([k, t]) => [k, t]);
   const isFilt = () => fq || fAbc !== 'all' || fCov !== 'all' || fMinVal !== '';
   /** Danh sách mã cha theo bộ lọc. Có từ khóa thì tìm trong mọi mã cha (kể cả đủ hàng), không thì chỉ lấy mã cần nhập. */
   const baseOf = (R, qSet) => (qSet ? R.list.filter((p) => qSet.has(p.code)) : needOf(R))
     .filter((p) => (fAbc === 'all' || p._class === fAbc) && (fCov === 'all' || bucketOf(p) === fCov) && (fMinVal === '' || p.sugValue >= Number(fMinVal) * 1e6));
-  const gName = (p) => p.group || '(không nhóm)';
 
   /** Tên biến thể: phần màu / size trong tên */
   function variantLabel(k, p) {

@@ -6,18 +6,8 @@
   const C = SD.calc;
   const V = SD.vc;
 
-  const ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
-  const ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
-  const NEED = ['out', 'crit', 'warn', 'part'];
+  const { ST_ORDER, ST_COL, NEED, BUCKETS, stTag, coverTxt, bucketOf, gName } = V;
   const IDLE = ['over', 'slow'];
-  const BUCKETS = [
-    ['out', 'Hết hàng', '#f0527a'], ['d15', '< 15 ngày', '#f97316'], ['d30', '15–30 ngày', '#e6b800'], ['d60', '30–60 ngày', '#84cc16'],
-    ['d90', '60–90 ngày', '#22c55e'], ['d180', '90–180 ngày', '#6366f1'], ['dmax', '> 180 ngày', '#8b5cf6'], ['nosale', 'Không bán', '#a3a8c7'],
-  ];
-  const gName = (p) => p.group || '(không nhóm)';
-  const coverTxt = (v) => (v === null || v === undefined ? '' : v === Infinity ? '∞' : U.int(v));
-  const stTag = (s) => h('span', { class: 'tg ' + C.STATUS[s].cls }, C.STATUS[s].label);
-  const bucketOf = (p) => (p.stock <= 0 ? 'out' : !(p.v > 0) ? 'nosale' : p.cover < 15 ? 'd15' : p.cover < 30 ? 'd30' : p.cover < 60 ? 'd60' : p.cover < 90 ? 'd90' : p.cover < 180 ? 'd180' : 'dmax');
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
 
   /* trạng thái bộ lọc (giữ khi đổi trang rồi quay lại) */

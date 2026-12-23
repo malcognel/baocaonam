@@ -105,6 +105,42 @@
 
   V.clearBtn = (onClick) => h('button', { class: 'btn', onclick: onClick }, U.ico('close'), ' Bỏ lọc');
 
+  /* ---------- tồn kho: trạng thái, độ đủ bán, nhóm ---------- */
+  V.ST_ORDER = ['out', 'crit', 'warn', 'part', 'ok', 'over', 'slow', 'low'];
+  V.ST_COL = { out: '#f0527a', crit: '#f97316', warn: '#e6b800', part: '#7fb4e8', ok: '#22c55e', over: '#6366f1', slow: '#a3a8c7', low: '#cbd5e1' };
+  V.NEED = ['out', 'crit', 'warn', 'part'];
+  V.stTag = (s) => h('span', { class: 'tg ' + C.STATUS[s].cls }, C.STATUS[s].label);
+  V.coverTxt = (v) => (v === null || v === undefined ? '' : v === Infinity ? '∞' : U.int(v));
+  V.BUCKETS = [
+    ['out', 'Hết hàng', '#f0527a'], ['d15', '< 15 ngày', '#f97316'], ['d30', '15–30 ngày', '#e6b800'], ['d60', '30–60 ngày', '#84cc16'],
+    ['d90', '60–90 ngày', '#22c55e'], ['d180', '90–180 ngày', '#6366f1'], ['dmax', '> 180 ngày', '#8b5cf6'], ['nosale', 'Không bán', '#a3a8c7'],
+  ];
+  V.bucketOf = (p) => (p.stock <= 0 ? 'out' : !(p.v > 0) ? 'nosale' : p.cover < 15 ? 'd15' : p.cover < 30 ? 'd30' : p.cover < 60 ? 'd60' : p.cover < 90 ? 'd90' : p.cover < 180 ? 'd180' : 'dmax');
+  V.gName = (p) => p.group || '(không nhóm)';
+
+  /* ---------- bảng nhiệt và đường so sánh theo tháng × năm (SUNDAY, moments) ---------- */
+  V.MON = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+  V.YCOL = ['#a3a8c7', '#3fc1c9', '#ffb26b', '#7a6cff', '#ec5fb4', '#a78bfa'];
+  V.mval = (s, m) => (m === 'r' ? s.r : m === 'q' ? s.q : s.perDay);
+  /** màu ô nhiệt, đậm dần theo v / max */
+  V.heatBg = (mx) => (v) => `rgba(37,99,235,${(0.06 + 0.5 * Math.min(1, v / (mx || 1))).toFixed(3)})`;
+  V.heatHead = (metric) => h('tr', null, h('th', null, 'Năm'), V.MON.map((m) => h('th', { class: 'num' }, m)), h('th', { class: 'num' }, metric === 'd' ? 'TB/ngày' : 'Cả năm'), h('th', { class: 'num' }, 'So với năm trước'));
+  /** gộp nhiều tháng thành một số theo chỉ số r | d | q */
+  V.heatAgg = (metric) => (list) => { const a = list.reduce((x, s) => ({ r: x.r + s.r, q: x.q + s.q, d: x.d + s.days }), { r: 0, q: 0, d: 0 }); return metric === 'r' ? a.r : metric === 'q' ? a.q : a.d ? a.r / a.d : 0; };
+  /** đường so sánh các năm; mt = [tên, định dạng tooltip, định dạng trục] */
+  V.yearChart = (datasets, mt) => U.chart({ type: 'line', data: { labels: V.MON, datasets }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${mt[1](c.parsed.y)}` } } }, scales: { y: { ticks: { callback: mt[2] } } } } });
+
+  /* ---------- biến động: tăng, giảm, mới bán, ngừng bán (a = kỳ này, b = kỳ trước, d = a - b) ---------- */
+  V.movers = (all) => ({
+    up: all.filter((x) => x.b > 0 && x.a > 0 && x.d > 0).sort((a, b) => b.d - a.d),
+    down: all.filter((x) => x.b > 0 && x.d < 0 && x.a > 0).sort((a, b) => a.d - b.d),
+    nw: all.filter((x) => x.b <= 0 && x.a > 0).sort((a, b) => b.a - a.a),
+    stop: all.filter((x) => x.a <= 0 && x.b > 0).sort((a, b) => b.b - a.b),
+  });
+
+  /** ngày moments có chi tiết món không */
+  V.hasItems = (day) => Object.values(day.b || {}).some((b) => b.it && Object.keys(b.it).length);
+
   /** Cảnh báo kỳ chưa đủ dữ liệu */
   V.periodNotes = (S) => {
     const M = S.M, f = S.flt, out = [];
