@@ -113,7 +113,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `U.formRow` | Dòng nhập "nhãn bên trái" trong popup | `U.formRow(nhãn, ô, bắt buộc)` | popup sản phẩm, popup đơn hàng |
 | `SD.products.variantEditor` | Ô Màu sắc, Size và bảng biến thể | `variantEditor({ p, readOnly, touch })` | popup sản phẩm |
 | `SD.products.importDialog` | Nhập khẩu hàng hóa từ Excel (nút trên thanh công cụ, ẩn với vai chỉ xem) | `importDialog({ items(), commit(changes, câu báo) })` | Sản phẩm |
-| `SD.products.openXlsx` | Mở file Excel mã hóa bằng khóa mặc định (mshopkeeper xuất kiểu này); file đặt mật khẩu riêng trả `null` | `openXlsx(XLSX, bytes)` | popup Nhập khẩu |
+| `SD.products.openXlsx`, `SD.products.readSheet` | Mở file Excel mã hóa bằng khóa mặc định (mshopkeeper xuất kiểu này); file đặt mật khẩu riêng trả `null` | `openXlsx(XLSX, bytes)`, `readSheet(XLSX, file)` trả các dòng của sheet đầu | popup Nhập khẩu hàng hóa, khách hàng |
 | `SD.products.importer` | Nhận cột, gộp mã biến thể, trộn với danh sách (có test) | `guess`, `readRows`, `group`, `plan` | Sản phẩm |
 | `SD.orders.section` | Danh sách đơn hàng | `section({ may, redraw })` rồi `setKeys(Set khóa đơn)`; `may`: `{ add, edit, remove, export, import, pii }` | Doanh số Online · Đơn hàng |
 | `SD.orders.tags` (`orders/tags-model.js`, `orders/tags.js`) | Tag theo dõi đơn: ô trong bảng, popup gắn, tạo, sửa chữ và màu, xóa (có test) | `cell(tags, mở)`, `popup({ row, edits, write, noun, title })`, `chip(tag)`; dữ liệu ở `store.edits` khóa `tag:` và `tags:`; class `.otag`, `.otags`, `.swatch` | Đơn hàng; khách hàng (tag riêng trong `customers.json`) |
@@ -126,6 +126,8 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.orders.analysis` (`orders/analysis.js`) | Số liệu gom nhóm: số đơn, SL, giảm giá, % giảm giá, % khách mới/cũ (có test) | `measure(dòng, kindOf)`, `group(dòng, keyFn, kindOf)`, `top`, `byWeekday` | Doanh số Online · Tổng quan |
 | `SD.orders.analysis.cards` (`orders/analysis-cards.js`) | Bảng theo ngày, kênh, phân loại khách, thứ, top khách, top sản phẩm, khuyến mại; vai không được xem người nhận thì ẩn phần khách | `cards({ list, may, csv, open, gap })` | Doanh số Online · Tổng quan |
 | `SD.customers` (`customers/model.js`) | Hồ sơ khách và chỉ số tính từ đơn, khóa là số điện thoại (có test). Chỉ lưu thứ nhập tay vào `customers.json` | `build(đơn, bản ghi, hôm nay)`, `metrics`, `topGoods`, `record`, `validate` | Khách hàng |
+| `C.readImport`, `C.importPlan` (`customers/import.js`), `C.importDialog` (`customers/import-dialog.js`) | Nhập file danh mục khách: chỉ khách đã có đơn, không đè chỗ sửa tay (`profile.file`), ghép địa chỉ với phường, quận, tỉnh (có test) | `importDialog({ plan(parsed), commit })`; chỉ vai xóa được hồ sơ có nút "Nhập khẩu" | Khách hàng |
+| `C.savedAddresses(sđt)` (`customers/page.js`) | Địa chỉ trong hồ sơ khách, dùng khi đơn không ghi địa chỉ | trả `Promise<string[]>` | phiếu "Chi tiết hóa đơn" |
 | `SD.views['d-customers']` (`customers/page.js`) | Danh sách khách | route `d-customers`; quyền `SD.perms.customersOf` | Doanh số Online · Khách hàng |
 | `SD.customers.detail` (`customers/detail.js`) | Popup 360°: hồ sơ, KPI, tab đơn hàng, hàng hay mua, ghi chú, nhật ký (giai đoạn 2); class `.c360`, `.cinfo`, `.cmain` | `detail(khách, { canExport, onEdit, onRemove })` | Khách hàng |
 | `SD.customers.form` (`customers/form.js`) | Thêm, sửa hồ sơ khách; địa chỉ và trường tự thêm bỏ được, có Hoàn tác; class `.clist`, `.crow`, `.cnote` | `form({ customer, taken, sources, labels, tags, onSave })` | Khách hàng |

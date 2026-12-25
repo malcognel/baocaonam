@@ -96,6 +96,7 @@
     const fields = (form.fields || []).map((f) => ({ label: String(f.label || '').trim(), value: String(f.value || '').trim() })).filter((f) => f.label && f.value);
     if (fields.length) out.fields = fields;
     if ((form.tags || []).length) out.tags = [...form.tags];
+    if (old && old.file) out.file = old.file; // mốc của lần nhập file, để nhập lại không đè chỗ đã sửa tay
     return out;
   }
 

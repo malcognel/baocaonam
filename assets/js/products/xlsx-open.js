@@ -7,6 +7,7 @@
   const M = SD.products || (SD.products = {});
   const DEFAULT_KEY = 'VelvetSweatshop';
   const SPIN = 50000;
+  const LOCKED = 'File đang đặt mật khẩu nên không đọc được. Mở bằng Excel: File → Info → Protect Workbook → Encrypt with Password → xóa trống → OK → lưu, rồi chọn lại.';
 
   const join = (...parts) => {
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
@@ -85,6 +86,17 @@
     const pack = XLSX.CFB.find(box, '/EncryptedPackage');
     if (!info || !pack) return bytes; // .xls đời cũ
     return M.decryptDefault(Uint8Array.from(info.content), Uint8Array.from(pack.content));
+  };
+
+  /* file người dùng chọn → mảng dòng của sheet đầu; lỗi thì ném câu nói được cho người dùng */
+  M.readSheet = async (XLSX, file) => {
+    let wb;
+    try {
+      const bytes = await M.openXlsx(XLSX, new Uint8Array(await file.arrayBuffer()));
+      if (!bytes) throw new Error('password');
+      wb = XLSX.read(bytes, { type: 'array' });
+    } catch (e) { throw new Error(/password|encrypt/i.test(e.message) ? LOCKED : 'Không đọc được file: ' + e.message); }
+    return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false });
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

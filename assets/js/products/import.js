@@ -2,17 +2,10 @@
 (function () {
   'use strict';
   const M = SD.products;
-  const LOCKED = 'File đang đặt mật khẩu nên không đọc được. Mở bằng Excel: File → Info → Protect Workbook → Encrypt with Password → xóa trống → OK → lưu, rồi chọn lại.';
   const PREVIEW = 8;
 
   async function readFile(file) {
-    let wb;
-    try {
-      const bytes = await M.openXlsx(XLSX, new Uint8Array(await file.arrayBuffer()));
-      if (!bytes) throw new Error('password');
-      wb = XLSX.read(bytes, { type: 'array' });
-    } catch (e) { throw new Error(/password|encrypt/i.test(e.message) ? LOCKED : 'Không đọc được file: ' + e.message); }
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false });
+    const rows = await M.readSheet(XLSX, file);
     if (rows.length < 2) throw new Error('File không có dòng hàng hóa nào.');
     return rows;
   }

@@ -9,6 +9,14 @@
   const detail = { open: false, values: {} }; // bộ lọc chi tiết
   let undo = null; // { message, changes }
 
+  /* địa chỉ trong hồ sơ của một số điện thoại, cho phiếu đơn hàng; lần đầu mỗi phiên thì đọc Drive */
+  C.savedAddresses = async (tel) => {
+    const key = C.keyOf(tel);
+    if (!key) return [];
+    if (!SD.cloudStore.seen.customers) await store().pull().catch(() => {});
+    return ((await store().cached()).items[C.PROFILE + key] || {}).addresses || [];
+  };
+
   (SD.views = SD.views || {})['d-customers'] = (S) => {
     const U = SD.u;
     const h = U.h;
@@ -84,6 +92,13 @@
       return undefined;
     }
 
+    /* đọc lại Drive trước khi ghi, để không đè hồ sơ máy khác vừa sửa */
+    async function importPlan(parsed) {
+      doc = await store().pull();
+      draw();
+      return C.importPlan(parsed, doc.items, data.list, new Date().toISOString());
+    }
+
     const picked = () => data.list.filter((c) => selected.has(c.key));
     const bar = U.toolbar({
       readOnly,
@@ -91,6 +106,8 @@
       edit: () => picked().length === 1 && (readOnly ? view(picked()[0]) : openForm(picked()[0])),
       remove: may.remove ? () => removeProfiles(picked()) : null,
       reload,
+      // chỉ vai xóa được hồ sơ mới nhập: Hoàn tác một lần nhập là xóa hồ sơ vừa tạo
+      import: may.edit && may.remove ? () => C.importDialog({ plan: importPlan, commit }) : null,
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
     });

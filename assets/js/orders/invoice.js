@@ -21,6 +21,11 @@
       tagBox.replaceChildren(act.onTag || list.length ? NS.tags.cell(list, act.onTag ? () => act.onTag(drawTags) : null) : '—');
     };
     drawTags();
+    /* đơn không ghi địa chỉ thì hiện địa chỉ trong hồ sơ khách, nói rõ nguồn; không ghi vào đơn */
+    const address = h('span', null, row.addr || '—');
+    if (!row.addr && SD.customers.savedAddresses) {
+      SD.customers.savedAddresses(row.tel).then((list) => { if (list.length) address.textContent = `${list.join(' · ')} (theo hồ sơ khách)`; }).catch(() => {});
+    }
     const kind = NS.customer.classifier(NS.customer.allRows())(row);
     const kindName = (k) => D.KINDS[k] || '';
     const off = (l) => [money(l.disc), D.lineKind(l) ? h('small', { class: 'dk' }, kindName(D.lineKind(l))) : null];
@@ -41,7 +46,7 @@
         info('Thu ngân', row.by), info('Điện thoại', row.tel),
         info('Phân loại khách', kind && row.ck ? kind + ' (chọn tay)' : kind), info('NV bán hàng', row.seller),
         info('Khách hàng', row.cust), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
-        info('Địa chỉ', row.addr), info('Kênh bán hàng', row.ch),
+        info('Địa chỉ', address), info('Kênh bán hàng', row.ch),
         info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`),
         info('Tag', tagBox)),
       lines,
