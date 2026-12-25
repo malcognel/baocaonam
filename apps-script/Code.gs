@@ -23,8 +23,8 @@
  * Sửa file này xong phải "Triển khai → Quản lý triển khai → Sửa → Phiên bản mới" thì mới có hiệu lực.
  */
 
-const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json', customers: 'customers.json', marketing: 'marketing.json', targets: 'targets.json' };
-const RECORDS = ['products', 'orders', 'customers', 'targets']; // tệp dạng { items: { id: bản ghi } }, ghi từng bản ghi bằng "patch"
+const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json', customers: 'customers.json', marketing: 'marketing.json', targets: 'targets.json', adtags: 'ad-tags.json' };
+const RECORDS = ['products', 'orders', 'customers', 'targets', 'adtags']; // tệp dạng { items: { id: bản ghi } }, ghi từng bản ghi bằng "patch"
 
 /** áp changes { id: bản ghi | null (xóa) } lên tệp bản ghi */
 function applyPatch_(doc, changes, now) {

@@ -154,4 +154,6 @@ test('mục tiêu tháng: quản lý ghi; chỉ xem và marketing đọc; sales 
   assert.deepEqual(roles.map((r) => R.canRead(perms(r), 'targets')), [true, true, true, false]);
   const change = { '2026-12': { revenue: 1 } };
   assert.deepEqual(roles.map((r) => R.allowed(perms(r), 'targets', change, {}) !== null), [true, false, false, false]);
+  assert.deepEqual(['manager', 'marketing', 'view', 'sales', 'sales,marketing'].map((r) => [R.canRead(perms(r), 'adtags'), R.allowed(perms(r), 'adtags', change, {}) !== null]),
+    [[true, true], [true, true], [true, false], [false, false], [true, true]]);
 });

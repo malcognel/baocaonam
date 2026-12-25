@@ -62,6 +62,7 @@ function canRead_(perms, what) {
   if (what === 'customers') return perms.customers.view;
   if (what === 'marketing') return perms.data || perms.pages.indexOf('d-marketing') >= 0;
   if (what === 'targets') return !perms.pages || perms.pages.indexOf('d-hub') >= 0; // mục tiêu tháng của Executive Ads Hub
+  if (what === 'adtags') return canRead_(perms, 'marketing'); // sản phẩm gắn tay cho bài quảng cáo
   return what === 'orders' || what === 'products' || perms.data;
 }
 
@@ -115,6 +116,9 @@ function allowed_(perms, what, changes, items) {
     return { changes: kept, skipped: dropped };
   }
   if (what === 'targets') return perms.manageData ? { changes: changes, skipped: 0 } : null;
+  if (what === 'adtags') { // Quản lý và Marketing (pages null của link chỉ xem không tính)
+    return perms.manageData || (!!perms.pages && perms.pages.indexOf('d-marketing') >= 0) ? { changes: changes, skipped: 0 } : null;
+  }
   var p = perms.orders;
   if (what !== 'orders' || !(p.add || p.edit || p.import)) return null;
   var out = {};
