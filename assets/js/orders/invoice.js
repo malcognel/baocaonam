@@ -51,6 +51,7 @@
           sum('Tiền hàng', money(row.gross)),
           sum('Khuyến mại theo mặt hàng', money(row.disc)),
           row.voucher ? sum(`Giảm giá trên phiếu (${kindName(D.voucherKind(row))})`, money(row.voucher)) : null,
+          row.other ? sum('Thu khác', money(row.other)) : null,
           row.shipOff ? sum('Giảm phí giao hàng cho khách', money(row.shipOff)) : null,
           row.fee ? sum('Phí giao hàng trả đối tác', money(row.fee)) : null),
         h('dl', null,

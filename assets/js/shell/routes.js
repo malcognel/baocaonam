@@ -18,6 +18,7 @@
     data: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3',
     receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+    people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.7 3.5 2.5 3.5 5.2',
   };
   SD.icon = (k) => h('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>` });
 
@@ -37,12 +38,13 @@
     { id: 'channels', parent: 'overview', label: 'Kênh bán', ic: 'channel', filters: true, sub: 'Offline Hội An · Ký gửi · Online' },
     { id: 'movers', parent: 'overview', label: 'Biến động', ic: 'move', filters: true, sub: 'Mã tăng, giảm mạnh, hàng mới, hàng ngừng bán' },
     { id: 'stockrep', parent: 'overview', label: 'Báo cáo tồn kho', ic: 'stock', filters: false, sub: 'Dashboard tồn kho tổng quan' },
-    { id: 'inventory', parent: 'overview', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha', badge: true },
+    { id: 'inventory', parent: 'overview', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha' },
     { id: 'data', parent: 'overview', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },
     { line: true },
     { id: 'daily', label: 'Doanh số Online', ic: 'bed', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
     { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Danh sách hàng hóa dùng chung mọi cửa hàng, kèm số bán trong kỳ' },
     { id: 'd-orders', parent: 'daily', label: 'Đơn hàng', title: 'Doanh số Online · Đơn hàng', ic: 'receipt', filters: false, sub: 'Mỗi dòng một đơn, bấm vào để xem phiếu hóa đơn' },
+    { id: 'd-customers', parent: 'daily', label: 'Khách hàng', title: 'Doanh số Online · Khách hàng', ic: 'people', filters: false, sub: 'Khách gom theo số điện thoại, chỉ số tính từ đơn hàng' },
     { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
     { sep: 'Hệ thống' },
     { id: 'accounts', label: 'Tài khoản', ic: 'user', filters: false, sub: 'Tạo, khóa tài khoản nhân viên và đặt lại mật khẩu' },

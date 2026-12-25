@@ -14,8 +14,7 @@
 
   function nav(S) {
     const box = h('div', { class: 'nav' });
-    const alertN = S.perms.data && S.M && S.inv && S.inv.rows.length ? (() => { try { const k = S.getR().kpi.byStatus; return (k.out || 0) + (k.crit || 0); } catch (e) { return 0; } })() : 0;
-    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, SD.icon(r.ic), r.label, r.badge && alertN ? h('span', { class: 'badge', title: 'Mã cha hết hàng / cần nhập gấp' }, alertN) : null);
+    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, SD.icon(r.ic), r.label);
     const list = SD.perms.menu(S.perms, SD.ROUTES);
     for (const r of list) {
       if (r.sep) { box.append(h('div', { class: 'sep' }, r.sep)); continue; }
@@ -26,7 +25,7 @@
       /* mục cha thu gọn được: mặc định chỉ mở phần đang xem */
       const open = S.navOpen[r.id] !== undefined ? S.navOpen[r.id] : S.route === r.id || kids.some((k) => k.id === S.route);
       const grp = h('div', { class: 'grp' + (open ? ' open' : '') });
-      grp.append(h('div', { class: 'grp-head' }, link(Object.assign({}, r, { badge: kids.some((k) => k.badge) })),
+      grp.append(h('div', { class: 'grp-head' }, link(r),
         h('button', { class: 'chev', type: 'button', 'aria-label': 'Mở hoặc đóng mục con của ' + r.label, onclick: () => { S.navOpen[r.id] = grp.classList.toggle('open'); } }, '›')),
         h('div', { class: 'kids' }, kids.map(link)));
       box.append(grp);

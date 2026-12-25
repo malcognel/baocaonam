@@ -16,8 +16,9 @@
   };
 
   /* open({ row, edits(): store.edits, write(changes, thông báo) → Promise<bool>, draft })
-     draft = { ids, onDone(ids) }: chọn trong popup sửa đơn, tag chỉ được gắn khi lưu đơn */
-  T.popup = ({ row, edits, write, draft }) => {
+     draft = { ids, onDone(ids) }: chọn trong popup sửa đơn, tag chỉ được gắn khi lưu đơn.
+     Dùng cho bản ghi khác (khách hàng): truyền noun (tên bản ghi) và title */
+  T.popup = ({ row, edits, write, draft, noun = 'đơn', title }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -61,14 +62,14 @@
         const error = T.nameError(form.name, T.list(edits()), tag && tag.id);
         if (error) return U.toast(error);
         const label = form.name.trim();
-        if (!confirm(tag ? `Sửa tag "${tag.name}"? Mọi đơn đang gắn tag này đổi theo.` : `Tạo tag "${label}"?`)) return undefined;
+        if (!confirm(tag ? `Sửa tag "${tag.name}"? Mọi ${noun} đang gắn tag này đổi theo.` : `Tạo tag "${label}"?`)) return undefined;
         const id = tag ? tag.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         if (!(await write(T.saveChanges(id, label, form.color), `${tag ? 'Đã sửa' : 'Đã tạo'} tag ${label}`))) return undefined;
         if (!tag) picked.add(id); // tag vừa tạo được chọn sẵn cho đơn này
         return chooser();
       };
       const remove = async () => {
-        if (!confirm(`Xóa tag "${tag.name}"? Tag bị gỡ khỏi mọi đơn, trên mọi máy. Ngay sau đó có thể Hoàn tác.`)) return;
+        if (!confirm(`Xóa tag "${tag.name}"? Tag bị gỡ khỏi mọi ${noun}, trên mọi máy. Ngay sau đó có thể Hoàn tác.`)) return;
         if (!(await write(T.removeChanges(tag.id), `Đã xóa tag ${tag.name}`))) return;
         picked.delete(tag.id);
         chooser();
@@ -84,6 +85,6 @@
     }
 
     chooser();
-    box = U.modal(row.id ? `Tag · đơn ${row.id}` : 'Tag · đơn mới', body, { width: '520px', guard: () => !changed() || confirm('Bỏ thay đổi chưa lưu?') });
+    box = U.modal(title || (row.id ? `Tag · đơn ${row.id}` : 'Tag · đơn mới'), body, { width: '520px', guard: () => !changed() || confirm('Bỏ thay đổi chưa lưu?') });
   };
 })();

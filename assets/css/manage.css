@@ -43,6 +43,20 @@ table.t.sheet td .link,.link{color:var(--brand);font-weight:550}
 button.otags{cursor:pointer}
 .otag{display:inline-block;padding:2px 9px;border-radius:var(--radius-xs);font-size:12px;font-weight:650;line-height:18px;white-space:nowrap}
 .otag.add{border:1px dashed var(--line);color:var(--ink3);font-weight:550}
+/* khách hàng: hồ sơ bên trái, chỉ số và tab bên phải */
+.c360{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+.cmain{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.cinfo dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0 0 14px}
+.cinfo dt{color:var(--ink3)}
+.cinfo dd{margin:0;overflow-wrap:anywhere}
+.cinfo h4{margin:0 0 6px}
+.cinfo ul{margin:0;padding-left:18px}
+.cnote-view{white-space:pre-wrap}
+.clist{display:grid;gap:8px;justify-items:start}
+.crow{display:flex;gap:8px;width:100%}
+.crow>.inp,.crow>.combo{flex:1;min-width:0}
+textarea.cnote{width:100%;min-height:90px;border-radius:var(--radius-s);resize:vertical}
+@media (max-width:800px){.c360{grid-template-columns:minmax(0,1fr)}.crow{flex-wrap:wrap}}
 .taglist{display:grid;gap:8px;justify-items:start}
 .taglist>div{display:flex;gap:8px;align-items:center}
 .swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

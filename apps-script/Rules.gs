@@ -36,6 +36,7 @@ function permsOf_(role) {
     return {
       pages: union_(a.pages, b.pages), data: union_(a.data, b.data), manageData: union_(a.manageData, b.manageData),
       accounts: union_(a.accounts, b.accounts), orders: union_(a.orders, b.orders), products: union_(a.products, b.products),
+      customers: union_(a.customers, b.customers),
     };
   });
   return Object.assign({ role: role }, out);
@@ -46,16 +47,19 @@ function oneRole_(role) {
   var view = role === 'view';
   var sales = role === 'sales';
   return {
-    pages: boss || view ? null : STAFF_PAGES.concat(sales ? ['d-import'] : []), // null = mọi trang
+    pages: boss || view ? null : STAFF_PAGES.concat(sales ? ['d-customers', 'd-import'] : []), // null = mọi trang
     data: boss || view, // SUNDAY, moments, Tổng quan chung
     manageData: boss, // trang Dữ liệu & Import, ghi đè cả tệp
     accounts: boss,
     orders: { add: boss || sales, edit: boss || sales, remove: boss, export: boss || view, import: boss || sales, pii: role !== 'marketing' },
     products: { edit: boss, export: boss || view, cost: boss || view },
+    // hồ sơ khách ghi theo số điện thoại nên che từng ô không đủ: không được xem người nhận thì không nhận tệp này
+    customers: { view: role !== 'marketing', edit: boss || sales, remove: boss, export: boss || view },
   };
 }
 
 function canRead_(perms, what) {
+  if (what === 'customers') return perms.customers.view;
   return what === 'orders' || what === 'products' || perms.data;
 }
 
@@ -98,6 +102,16 @@ function orderChangeOk_(p, id, next, old) {
 /** phần thay đổi được phép ghi: { changes, skipped }. null = vai này không ghi được tệp đó */
 function allowed_(perms, what, changes, items) {
   if (what === 'products') return perms.products.edit ? { changes: changes, skipped: 0 } : null;
+  if (what === 'customers') {
+    if (!perms.customers.edit) return null;
+    var kept = {};
+    var dropped = 0;
+    Object.keys(changes).forEach(function (id) {
+      if (changes[id] !== null || perms.customers.remove) kept[id] = changes[id]; // không được xóa thì bỏ lệnh xóa
+      else dropped++;
+    });
+    return { changes: kept, skipped: dropped };
+  }
   var p = perms.orders;
   if (what !== 'orders' || !(p.add || p.edit || p.import)) return null;
   var out = {};

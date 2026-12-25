@@ -29,6 +29,7 @@
       multi('by', 'Thu ngân'),
       multi('partner', 'Đối tác giao hàng'),
       range('net', 'Tổng thanh toán (đ)', (r) => Math.round(r.net)),
+      range('other', 'Thu khác (đ)', (r) => Math.round(r.other || 0)),
       range('qty', 'Số lượng', (r) => r.q),
       range('off', 'Giảm giá (đ)', (r) => Math.round(r.disc + (r.voucher || 0))),
       multi('kinds', 'Loại giảm giá'),

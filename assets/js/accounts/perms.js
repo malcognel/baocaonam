@@ -7,15 +7,20 @@
   const flags = (value, keys) => Object.fromEntries(keys.map((k) => [k, value]));
   const ORDER = ['add', 'edit', 'remove', 'export', 'import', 'pii'];
   const GOODS = ['edit', 'export', 'cost'];
-  const BOSS = { pages: null, data: true, manageData: true, accounts: true, orders: flags(true, ORDER), products: flags(true, GOODS) };
-  const VIEW = { pages: null, data: true, manageData: false, accounts: false, orders: Object.assign(flags(false, ORDER), { export: true, pii: true }), products: { edit: false, export: true, cost: true } };
+  const CUSTOMER = ['view', 'edit', 'remove', 'export'];
+  const BOSS = { pages: null, data: true, manageData: true, accounts: true, orders: flags(true, ORDER), products: flags(true, GOODS), customers: flags(true, CUSTOMER) };
+  const VIEW = { pages: null, data: true, manageData: false, accounts: false, orders: Object.assign(flags(false, ORDER), { export: true, pii: true }), products: { edit: false, export: true, cost: true }, customers: Object.assign(flags(false, CUSTOMER), { view: true, export: true }) };
   /* tài khoản nhân viên khi chưa hỏi được máy chủ: ít quyền nhất */
-  const STAFF = { pages: ['daily', 'd-products', 'd-orders'], data: false, manageData: false, accounts: false, orders: flags(false, ORDER), products: flags(false, GOODS) };
+  const STAFF = { pages: ['daily', 'd-products', 'd-orders'], data: false, manageData: false, accounts: false, orders: flags(false, ORDER), products: flags(false, GOODS), customers: flags(false, CUSTOMER) };
 
   /* role: 'write' | 'manager' | 'view' | 'sales' | 'marketing' | null; sent: bảng máy chủ gửi */
   const of = (role, sent) => sent || (!role || role === 'write' || role === 'manager' ? BOSS : role === 'view' ? VIEW : STAFF);
 
+  /* máy chủ bản cũ chưa gửi quyền khách hàng: quản lý vẫn xem được, vai khác chờ máy chủ cập nhật */
+  const customersOf = (p) => p.customers || (p.accounts ? BOSS.customers : flags(false, CUSTOMER));
+
   function canSee(p, id) {
+    if (id === 'd-customers') return customersOf(p).view;
     if (id === 'data') return p.manageData;
     if (id === 'accounts') return p.accounts;
     if (id === 'd-import') return p.orders.import;
@@ -49,6 +54,6 @@
     return PICKS.filter((r) => r !== 'manager' && (r === picked || has.includes(r))).join(',');
   }
 
-  SD.perms = { of, canSee, menu, home, ROLE_NAMES, PICKS, rolesOf, roleName, toggleRole };
+  SD.perms = { of, customersOf, canSee, menu, home, ROLE_NAMES, PICKS, rolesOf, roleName, toggleRole };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.perms;
 })(typeof window !== 'undefined' ? window : globalThis);

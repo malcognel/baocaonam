@@ -15,7 +15,8 @@
     let sortDir = st.dir || (opt.sort ? opt.sort.dir : 'desc');
     let q = (st.text || '').trim().toLowerCase();
     let page = st.page || 0;
-    let pageSize = st.size || opt.pageSize || 25;
+    /* bảng báo cáo (không phải sheet): cuộn trong khung, quá 50 dòng mới sang trang */
+    let pageSize = st.size || (opt.sheet ? opt.pageSize || 25 : Math.max(opt.pageSize || 0, 50));
     const cols = opt.cols;
     const sel = opt.selected || null;
     const extra = (opt.expand ? 1 : 0) + (sel ? 1 : 0);

@@ -32,7 +32,7 @@
 
     const total = h('b', null, '');
     const goodsSum = () => o.lines.reduce((a, l) => a + (l.price * l.q - l.disc || 0), 0);
-    const showTotal = () => { voucher.sync(); total.textContent = U.vnd(goodsSum() - (o.voucher || 0)) + ' đ'; };
+    const showTotal = () => { voucher.sync(); total.textContent = U.vnd(goodsSum() - (o.voucher || 0) + (o.other || 0)) + ' đ'; };
     const voucher = NS.voucherDiscount(o, { sum: goodsSum, touch, onChange: () => showTotal() });
 
     /* tag: cùng ô và cùng popup với cột Tag, chỉ ghi khi lưu đơn */
@@ -87,6 +87,7 @@
       if (o.lines.some((l) => ![l.q, l.price, l.disc].every((v) => Number.isFinite(v) && v >= 0))) return U.toast('Số lượng, đơn giá, khuyến mại phải là số từ 0 trở lên.');
       if (o.lines.some((l) => l.disc > l.price * l.q)) return U.toast('Khuyến mại đang lớn hơn tiền hàng.');
       if (!(o.voucher >= 0) || !((o.shipOff || 0) >= 0)) return U.toast('Giảm giá phải là số từ 0 trở lên.');
+      if (!((o.other || 0) >= 0)) return U.toast('Thu khác phải là số từ 0 trở lên.');
       if (!confirm(['Lưu đơn hàng này?', warn].filter(Boolean).join(' '))) return undefined;
       modal.close();
       return onSave(o, mode, tagged().map((t) => t.id));
@@ -120,7 +121,7 @@
       undo.el,
       U.sheet.table(['STT', 'Mã SKU', 'Tên hàng hóa', 'ĐVT', 'Số lượng', 'Đơn giá', 'Loại KM', 'Tiền KM', 'Thành tiền', ''].map((x) => [x]), rows, null, 'vt ol'),
       h('div', { style: { marginTop: '8px' } }, U.btn('plus', 'Thêm dòng', () => { o.lines.push(newLine()); touch(); drawLines(o.lines.length - 1); })),
-      h('div', { class: 'binfo', style: { marginTop: '14px' } }, h('div', { class: 'frow' }, h('span', null, 'Giảm giá trên phiếu'), h('div', { class: 'dpair' }, voucher.select, voucher.box)), U.formRow('Tổng thanh toán', total), U.formRow('Giảm phí giao hàng', money('shipOff'))),
+      h('div', { class: 'binfo', style: { marginTop: '14px' } }, h('div', { class: 'frow' }, h('span', null, 'Giảm giá trên phiếu'), h('div', { class: 'dpair' }, voucher.select, voucher.box)), U.formRow('Thu khác', money('other')), U.formRow('Tổng thanh toán', total), U.formRow('Giảm phí giao hàng', money('shipOff'))),
       U.saveFoot({ save, leave: modal.leave }));
     showTotal();
     modal.open(body);

@@ -20,7 +20,7 @@
     return d.length >= 9 ? d : '';
   };
 
-  const bought = (r) => !SD.daily.isCancel(r.st);
+  const bought = (r) => !SD.daily.dropped(r) && !(r.q < 0);
   /* a mua trước b. Cùng giờ thì xét theo khóa đơn; đơn chưa lưu (không khóa) đứng sau cùng */
   const before = (a, b) => a.t < b.t || (a.t === b.t && (!b.key || a.key < b.key));
 

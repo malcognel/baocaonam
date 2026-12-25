@@ -124,7 +124,7 @@
           if (!list) return null;
           const last = list.reduce((a, l) => (l.d > a ? l.d : a), '');
           const part = m === newest && Number(last.slice(8)) < C.dIM(m);
-          return { cls: part ? 'part' : '', title: `${list.length} dòng`, value: U.short(list.reduce((a, l) => a + (Y.isCancel(l.st) ? 0 : l.net), 0)), note: 'đến ' + U.dateS(last) };
+          return { cls: part ? 'part' : '', title: `${list.length} dòng`, value: U.short(list.reduce((a, l) => a + (Y.dropped(l) ? 0 : l.net), 0)), note: 'đến ' + U.dateS(last) };
         })));
 
       root.append(h('div', { style: { marginTop: '16px' } }, h('div', { class: 'card' }, h('h3', null, 'Nhật ký import'), U.dataTable({

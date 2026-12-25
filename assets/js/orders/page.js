@@ -48,7 +48,7 @@
 
     const blank = () => ({ t: nowStamp(), ch: 'Facebook', st: 'Lưu tạm', voucher: 0, lines: [] });
     const copyOf = (row) => {
-      const out = Object.assign(blank(), { ch: row.ch, voucher: row.voucher || 0, vk: row.vk, shipOff: row.shipOff, cust: row.cust, tel: row.tel, addr: row.addr, note: row.note, cod: row.cod });
+      const out = Object.assign(blank(), { ch: row.ch, voucher: row.voucher || 0, other: row.other || 0, vk: row.vk, shipOff: row.shipOff, cust: row.cust, tel: row.tel, addr: row.addr, note: row.note, cod: row.cod });
       out.lines = row.lines.map((l) => ({ sku: l.sku, name: l.name, unitName: l.unitName, q: l.q, price: l.price, disc: l.disc, dk: l.dk }));
       return out;
     };
@@ -150,6 +150,7 @@
           word('by', 'Thu ngân'),
           { k: 'q', label: 'SL', num: true, filter: 'num', get: (r) => r.q, fmt: U.int },
           { k: 'kinds', label: 'Loại giảm giá', filter: 'text', get: (r) => r.kinds.join(', ') },
+          { k: 'other', label: 'Thu khác', num: true, filter: 'num', get: (r) => Math.round(r.other || 0), fmt: U.vnd },
           { k: 'net', label: 'Tổng thanh toán', num: true, filter: 'num', get: (r) => Math.round(r.net), fmt: U.vnd },
           pickOf('src', 'Nguồn'),
         ].map((c) => Object.assign(c, { edit: cells[c.k] })),

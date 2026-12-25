@@ -27,11 +27,23 @@
   /* bỏ ô trống để dữ liệu lưu gọn */
   const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== 0 && v !== false && v !== null && v !== undefined));
   const day = (v) => stamp(v).slice(0, 10);
+  /* bản xuất mshopkeeper đặt tên cột địa chỉ mỗi nơi một kiểu: nhận theo chữ trong tiêu đề, ưu tiên cột của người nhận,
+     nối thêm phường/quận/tỉnh nếu tách cột. File không có cột nào thì bỏ trống */
+  const isAddr = (c) => /địa chỉ|^đ\/c|dia chi|address/i.test(c) && !/lấy hàng|cửa hàng|chi nhánh|e-?mail/i.test(c);
+  const isArea = (c) => /^(phường|xã|quận|huyện|tỉnh|thành phố|khu vực)/i.test(c);
+  function address(r, head) {
+    const named = head.map((c) => [c, c.normalize('NFC')]);
+    const cols = named.filter(([, n]) => isAddr(n)).sort((a, b) => /người nhận|giao/i.test(b[1]) - /người nhận|giao/i.test(a[1]));
+    const main = cols.map(([c]) => clean(r(c))).find(Boolean);
+    if (!main) return '';
+    return [main, ...named.filter(([, n]) => isArea(n)).map(([c]) => clean(r(c))).filter((v) => v && !main.includes(v))].join(', ');
+  }
 
   const FORMATS = [
     { src: 'KiotViet', need: ['Mã đặt hàng', 'Thời gian', 'Đối tác giao hàng', 'Mã hàng', 'Tên hàng', 'Số lượng', 'Đơn giá', 'Giảm giá', 'Giá bán', 'Thành tiền'],
       id: 'Mã đặt hàng',
       order: (r) => Object.assign({ t: stamp(r('Thời gian')), ch: channel(r('Đối tác giao hàng')), st: clean(r('Trạng thái')), voucher: num(r('Giảm giá phiếu đặt')) }, compact({
+        other: num(r('Thu khác')),
         cust: clean(r('Người nhận')) || clean(r('Tên khách hàng')), tel: clean(r('Điện thoại (Người nhận)')) || clean(r('Điện thoại')),
         addr: [clean(r('Địa chỉ (Người nhận)')), clean(r('Khu vực (Người nhận)'))].filter(Boolean).join(', ') || clean(r('Địa chỉ (Khách hàng)')),
         note: clean(r('Ghi chú')), by: clean(r('Người tạo')), seller: clean(r('Người nhận đặt')), ship: day(r('Thời gian giao hàng')),
@@ -41,8 +53,8 @@
       line: (r) => { const q = num(r('Số lượng')), price = num(r('Đơn giá')); return Object.assign({ sku: clean(r('Mã hàng')), name: clean(r('Tên hàng')), q, price, gross: price * q, disc: num(r('Giảm giá')) * q, unit: num(r('Giá bán')), total: num(r('Thành tiền')) }, compact({ unitName: clean(r('ĐVT')) })); } },
     { src: 'mshopkeeper', need: ['Ngày', 'Số HĐ', 'Mã SKU', 'Tên hàng hóa', 'Số lượng', 'Đơn giá', 'Tiền hàng', 'Khuyến mại', 'Tổng', 'Kênh bán hàng'],
       id: 'Số HĐ',
-      order: (r) => Object.assign({ t: stamp(r('Ngày')), ch: channel(r('Kênh bán hàng')), st: clean(r('Trạng thái')), voucher: 0 }, compact({
-        cust: clean(r('Người nhận')), tel: clean(r('SĐT')), note: clean(r('Ghi chú')), by: clean(r('Thu ngân')), seller: clean(r('NV bán hàng')),
+      order: (r, head) => Object.assign({ t: stamp(r('Ngày')), ch: channel(r('Kênh bán hàng')), st: clean(r('Trạng thái')), voucher: 0 }, compact({
+        cust: clean(r('Người nhận')), tel: clean(r('SĐT')), addr: address(r, head), note: clean(r('Ghi chú')), by: clean(r('Thu ngân')), seller: clean(r('NV bán hàng')),
         ship: day(r('Ngày giao hàng')), partner: clean(r('Đối tác giao hàng')), fee: num(r('Phí GH trả đối tác')), cod: clean(r('Thu hộ')) === 'Có',
       })),
       /* mshopkeeper ghi khuyến mại cho cả dòng */
@@ -65,7 +77,7 @@
         const sku = clean(r(f.src === 'KiotViet' ? 'Mã hàng' : 'Mã SKU'));
         if (!id || !sku) continue; // dòng tổng cuối file
         const key = f.src + ':' + id;
-        const o = orders[key] || (orders[key] = Object.assign({ src: f.src, id, lines: [] }, f.order(r)));
+        const o = orders[key] || (orders[key] = Object.assign({ src: f.src, id, lines: [] }, f.order(r, head)));
         if (!o.t) continue;
         o.lines.push(f.line(r));
         nLines++;
@@ -82,12 +94,17 @@
       const sum = o.lines.reduce((a, l) => a + l.total, 0);
       o.lines.forEach((l) => {
         const share = sum ? (o.voucher * l.total) / sum : 0;
-        out.push(Object.assign({ key, id: o.id, src: o.src, d: o.t.slice(0, 10), time: o.t.slice(11), ch: o.ch, st: o.st, voucher: share, net: l.total - share }, l));
+        const extra = sum ? ((o.other || 0) * l.total) / sum : 0;
+        out.push(Object.assign({ key, id: o.id, src: o.src, d: o.t.slice(0, 10), time: o.t.slice(11), ch: o.ch, st: o.st, voucher: share, net: l.total - share + extra }, l));
       });
     }
     return out;
   }
-  const isCancel = (st) => /hủy|huỷ|hoàn trả|trả hàng/i.test(st);
+  const isCancel = (st) => /hủy|huỷ|hoàn trả|trả hàng|thất bại/i.test(st);
+  /* mshopkeeper: hàng chuyển hoàn là một phiếu riêng số âm, cộng vào thì trừ đúng doanh thu. Đơn số dương mang trạng thái này coi như đã hủy.
+     x: dòng hàng hoặc đơn (cần st, q) */
+  const isReturn = (st) => /chuyển hoàn/i.test(st);
+  const dropped = (x) => isCancel(x.st) || (isReturn(x.st) && !(x.q < 0));
   const isDraft = (st) => /tạm/i.test(st);
 
   /* File xuất mỗi lần là của cả tháng: bỏ hết đơn cùng nguồn trong (các) tháng có trong file rồi nhận đơn của file,
@@ -123,7 +140,7 @@
         const list = flatten(pick, edits);
         return {
           n: Object.keys(pick).length, lines: list.length,
-          rev: list.reduce((a, l) => a + (isCancel(l.st) ? 0 : l.net), 0),
+          rev: list.reduce((a, l) => a + (dropped(l) ? 0 : l.net), 0),
           last: Object.values(pick).reduce((a, o) => (o.t.slice(0, 10) > a ? o.t.slice(0, 10) : a), ''),
         };
       };
@@ -145,7 +162,7 @@
       const sum = (k) => o.lines.reduce((a, l) => a + l[k], 0);
       return Object.assign({}, o, {
         key, d: o.t.slice(0, 10), time: o.t.slice(11), type: orderType(o),
-        q: sum('q'), gross: sum('gross'), disc: sum('disc'), net: sum('total') - (o.voucher || 0),
+        q: sum('q'), gross: sum('gross'), disc: sum('disc'), net: sum('total') - (o.voucher || 0) + (o.other || 0),
         edited: o.lines.some((l) => l.edited),
       });
     });
@@ -155,7 +172,7 @@
   const STATUSES = ['Hoàn thành', 'Lưu tạm', 'Chờ giao hàng', 'Đang giao hàng', 'Chờ thu COD', 'Đã hủy'];
   const CHANNELS = ['Facebook', 'Instagram', 'Zalo', 'Website', 'Shopee', 'TikTok', 'Lazada'];
 
-  SD.daily = { MANUAL, STATUSES, CHANNELS, parse, flatten, orderRows, replaceMonths, plan, stamp, isCancel, isDraft };
+  SD.daily = { MANUAL, STATUSES, CHANNELS, parse, flatten, orderRows, replaceMonths, plan, stamp, isCancel, isReturn, dropped, isDraft };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.daily;
 })(typeof window !== 'undefined' ? window : globalThis);
 

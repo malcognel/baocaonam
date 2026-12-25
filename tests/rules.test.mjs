@@ -11,7 +11,7 @@ test('bảng quyền ba vai đúng như đã duyệt', () => {
   const m = perms('manager'), s = perms('sales'), k = perms('marketing');
   assert.deepEqual([m.data, m.manageData, m.accounts], [true, true, true]);
   assert.deepEqual([s.data, s.manageData, s.accounts], [false, false, false]);
-  assert.deepEqual(s.pages, ['daily', 'd-products', 'd-orders', 'd-import']);
+  assert.deepEqual(s.pages, ['daily', 'd-products', 'd-orders', 'd-customers', 'd-import']);
   assert.deepEqual(k.pages, ['daily', 'd-products', 'd-orders']);
   assert.deepEqual(s.orders, { add: true, edit: true, remove: false, export: false, import: true, pii: true });
   assert.deepEqual(k.orders, { add: false, edit: false, remove: false, export: false, import: false, pii: false });
@@ -134,4 +134,15 @@ test('nhiều vai: quyền gộp lại, lưu theo thứ tự chuẩn, có Quản
   assert.equal(role('sales,manager').record.role, 'manager');
   assert.match(role('sales,view').error, /Vai/);
   assert.match(role('').error, /Vai/);
+});
+
+test('khách hàng: sales xem và sửa, không xóa; marketing không đọc được tệp', () => {
+  const s = perms('sales'), k = perms('marketing');
+  assert.deepEqual(s.customers, { view: true, edit: true, remove: false, export: false });
+  assert.equal(R.canRead(k, 'customers'), false);
+  assert.equal(R.allowed(k, 'customers', { 'kh:900000000': {} }, {}), null);
+  assert.deepEqual(R.allowed(s, 'customers', { 'kh:1': null, 'kh:2': { name: 'A' } }, {}), { changes: { 'kh:2': { name: 'A' } }, skipped: 1 });
+  assert.equal(R.allowed(perms('manager'), 'customers', { 'kh:1': null }, {}).skipped, 0);
+  assert.equal(R.allowed(perms('view'), 'customers', { 'kh:1': {} }, {}), null);
+  assert.equal(perms('sales,marketing').customers.edit, true);
 });

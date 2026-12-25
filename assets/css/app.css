@@ -69,9 +69,7 @@ a{color:var(--brand)}
 .nav .grp.open .chev{transform:rotate(90deg)}
 .nav .kids{display:none;flex-direction:column;margin-left:16px;border-left:1px solid var(--line);padding-left:8px}
 .nav .grp.open .kids{display:flex}
-.nav .grp.open .grp-head .badge{display:none}
 .nav .kids a{padding-top:8px;padding-bottom:8px;font-size:13px}
-.nav .badge{margin-left:auto;background:#ef4468;color:#fff;border-radius:var(--pill);font-size:11px;padding:1px 8px;font-weight:700}
 .side .foot{margin-top:auto;padding:14px 10px 0;font-size:11.5px;color:var(--ink3);line-height:1.55}
 .side .foot b{color:var(--ink);font-weight:650}
 /* main */

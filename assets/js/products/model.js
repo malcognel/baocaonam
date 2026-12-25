@@ -72,7 +72,7 @@
 
   const parentOf = (sku) => (SD.parse && SD.parse.parentOf ? SD.parse.parentOf(sku) : String(sku).split('-')[0]);
   const addSale = (to, l) => {
-    to.keys.add(l.key);
+    if (!(l.q < 0)) to.keys.add(l.key); // phiếu chuyển hoàn (số âm) không phải một đơn
     to.orders = to.keys.size;
     to.q += l.q; to.gross += l.gross; to.disc += l.disc + l.voucher; to.net += l.net;
   };
