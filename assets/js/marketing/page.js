@@ -3,7 +3,9 @@
   'use strict';
   const SD = window.SD;
   const M = SD.marketing;
-  const flt = { month: null, block: 'all' };
+  const H = SD.hub;
+  const G = H.goals;
+  const flt = { month: null, block: 'all', view: 'month' };
   const table = {}; // giữ thứ tự bảng chiến dịch khi vẽ lại
   let doc = null;
   let problem = null;
@@ -31,35 +33,48 @@
         return;
       }
       root.append(h('div', { style: { marginBottom: '14px' } }, M.todayCard(doc, draw)));
+      const tab = ([id, name]) => V.chip(name, { on: flt.view === id, onClick: () => { flt.view = id; draw(); } });
+      root.append(h('div', { style: { marginBottom: '10px' } }, V.chipRow('Xem', [['month', 'Cả tháng'], ['day', 'Theo ngày']].map(tab))));
+      const chip = ([id, name]) => V.chip(name, { on: flt.block === id, onClick: () => { flt.block = id; draw(); } });
+      if (flt.view === 'day') { root.append(...M.dayView({ doc, lines, block: flt.block, blockRow: V.chipRow('Khối', M.BLOCKS.map(chip), sync), redraw: draw })); return; }
       const months = M.months(doc.days, lines);
       if (!months.includes(flt.month)) flt.month = months[0];
       const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });
-      const past = M.monthly({ history: doc.history, days: doc.days, lines, block: flt.block, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock, end: view.end });
+      const past = M.monthly({ history: G.withShopee(doc.history), days: doc.days, lines, block: flt.block, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock, end: view.end });
       const old = past.find((r) => r.m === flt.month && !r.daily); // tháng trước khi có số Meta theo ngày
-      const chip = ([id, name]) => V.chip(name, { on: flt.block === id, onClick: () => { flt.block = id; draw(); } });
       root.append(V.filterCard(
         V.fields(V.field('Tháng', V.select(months.map((m) => [m, U.monthVN(m)]), flt.month, (v) => { flt.month = v; draw(); }))),
-        V.chipRow('Khối', M.BLOCKS.map(chip), sync),
+        V.chipRow('Khối', M.BLOCKS.map(chip), sync, G.button(flt.month, draw)),
         V.filterSum(old ? `Số cả tháng ${U.monthVN(flt.month)} · chi phí quảng cáo lấy theo tháng từ file báo cáo` : `MTD tính đến ${U.dateVN(view.end)} · quảng cáo đến ${U.dateVN(view.adsEnd)} · đơn đến ${U.dateVN(view.salesEnd)} · kéo lúc ${U.dtVN(doc.updatedAt)}`)));
 
+      const history = past.length ? h('div', { style: gap }, M.historyCard(past)) : null;
+      /* khối Tất cả: hàng thẻ và bảng Theo kênh có mục tiêu tháng; chọn một khối thì chỉ còn số của khối đó */
+      const all = flt.block === 'all';
+      if (all) {
+        const r = H.report({ days: doc.days, history: doc.history || {}, lines, targets: G.items(), m: flt.month, mode: 'prev', noDouble: false, fee: false, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock });
+        const undo = G.undoBanner(draw);
+        if (undo) root.append(undo);
+        root.append(...H.notes(r, { problem: G.problem(), noDouble: false, mayEdit: !!S.perms.manageData }), H.kpis(r, { mode: 'prev', style: gap }), h('div', { style: gap }, H.channelCard(r)));
+      }
       if (old) {
+        if (all) { root.append(V.kpiGrid(gap, V.kpi({ title: 'Số đơn', value: U.int(old.orders) }), V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) }))); if (history) root.append(history); return; }
         root.append(V.kpiGrid(gap,
           V.kpi({ hero: true, title: 'Chi phí quảng cáo', value: U.short(old.spend), sub: U.vnd(old.spend) + ' đ, chưa gồm thuế và phí' }),
           V.kpi({ title: 'Doanh thu', value: U.short(old.sale), sub: U.vnd(old.sale) + ' đ' }),
           V.kpi({ title: 'CIR (chi tiêu / doanh thu)', value: U.pct0(old.cir, 2), sub: old.missing ? 'thiếu số Shopee Ads' : '' }),
           V.kpi({ title: 'Số đơn', value: U.int(old.orders) }),
-          V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) })));
+          V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) })), history);
         return;
       }
       const t = view.total;
       root.append(V.kpiGrid(gap,
-        V.kpi({ hero: true, title: 'Chi tiêu Meta', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }),
+        all ? null : [V.kpi({ hero: true, title: 'Chi tiêu Meta', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }),
         V.kpi({ title: 'Doanh thu', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }),
-        V.kpi({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'all' || flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' }),
+        V.kpi({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' })],
         V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
         V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
         V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' })));
-      if (!view.rows.length) return;
+      if (!view.rows.length) { if (history) root.append(history); return; }
 
       const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });
       root.append(h('div', { style: gap }, V.card('Doanh thu và chi Meta theo ngày', 'Đường là CIR%, trục bên phải', U.chart({
@@ -92,6 +107,7 @@
           { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },
           { k: 'ctr', label: 'CTR', num: true, sum: false, get: (r) => r.ctr, fmt: (v) => U.pct0(v, 2) },
         ] }).el)));
+      if (history) root.append(history);
     };
 
     /* get: M.api.pull hoặc M.api.sync. Lỗi thì giữ số đang có và báo ở đầu trang */
@@ -103,10 +119,12 @@
     }
 
     draw();
-    Promise.all([M.api.cached(), SD.daily.load()]).then(([kept]) => {
+    Promise.all([M.api.cached(), SD.daily.load(), G.cached()]).then(([kept]) => {
       doc = doc || kept;
       draw();
       load(M.api.pull);
+      G.pull().then(() => { if (root.isConnected) draw(); });
+      G.watch(root, draw);
       SD.daily.watch(root, () => { if (root.isConnected) draw(); });
     });
     return root;

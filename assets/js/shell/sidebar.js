@@ -15,7 +15,7 @@
   function nav(S) {
     const box = h('div', { class: 'nav' });
     const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, SD.icon(r.ic), r.label);
-    const list = SD.perms.menu(S.perms, SD.ROUTES);
+    const list = SD.perms.menu(S.perms, SD.ROUTES).filter((r) => !r.hidden); // trang tạm ẩn vẫn mở được bằng đường dẫn
     for (const r of list) {
       if (r.sep) { box.append(h('div', { class: 'sep' }, r.sep)); continue; }
       if (r.line) { box.append(h('div', { class: 'line' })); continue; }

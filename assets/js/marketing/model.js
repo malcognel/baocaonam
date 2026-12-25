@@ -9,6 +9,7 @@
   const campBlock = (name) => (/shopee|cpas|(^|[_\s-])shp([_\s-]|$)/i.test(name) ? 'shopee' : 'social');
   /* kênh bán của đơn thuộc khối nào; kênh khác (Zalo, TikTok…) chỉ tính vào Tất cả, như báo cáo agency */
   const SALE_BLOCK = { Shopee: 'shopee', Facebook: 'social', Instagram: 'social', Website: 'website' };
+  const saleBlock = (ch) => SALE_BLOCK[ch] || 'other';
   const inBlock = (block, b) => block === 'all' || block === b;
   const ratio = (a, b) => (b ? a / b : null);
   const latest = (list) => list.reduce((a, d) => (d > a ? d : a), '');
@@ -41,7 +42,7 @@
 
   /* MTD và tỷ lệ chỉ tính đến ngày cả hai nguồn đều có (end), để đơn nhập trễ không làm CIR phình lên */
   function build({ days, lines, month, block, orderKeys }) {
-    const mine = lines.filter((l) => inBlock(block, SALE_BLOCK[l.ch] || 'other'));
+    const mine = lines.filter((l) => inBlock(block, saleBlock(l.ch)));
     const adsEnd = latest(Object.keys(days)), salesEnd = latest(lines.map((l) => l.d));
     const end = adsEnd && salesEnd ? (adsEnd < salesEnd ? adsEnd : salesEnd) : adsEnd || salesEnd;
     const all = [...new Set([...Object.keys(days), ...mine.map((l) => l.d)])].filter((d) => d.startsWith(month)).sort();
@@ -68,6 +69,6 @@
       .sort((a, b) => b.spend - a.spend);
   }
 
-  SD.marketing = Object.assign(SD.marketing || {}, { BLOCKS, campBlock, months, build, campaigns });
+  SD.marketing = Object.assign(SD.marketing || {}, { BLOCKS, campBlock, saleBlock, months, build, campaigns });
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.marketing;
 })(typeof window !== 'undefined' ? window : globalThis);

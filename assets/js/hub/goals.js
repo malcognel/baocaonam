@@ -1,0 +1,51 @@
+/* Mục tiêu tháng (targets.json trên Drive): đọc, lưu kèm Hoàn tác, nút mở popup. Dùng chung cho các trang có chấm đèn.
+   Máy chủ chỉ cho tài khoản có quyền trang d-hub đọc, nên tài khoản khác không đọc và không báo lỗi. */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const H = SD.hub;
+  let doc = null;
+  let problem = null;
+  let undo = null; // { message, changes }
+
+  const store = () => SD.cloudStore.store('targets');
+  const mayRead = () => SD.perms.canSee(SD.state.perms, 'd-hub');
+
+  async function commit(changes, message, redraw) {
+    const back = SD.cloudStore.inverse(doc || SD.cloudStore.empty(), changes);
+    try {
+      doc = await store().save(changes);
+      undo = message ? { message, changes: back } : null;
+    } catch (e) { SD.u.toast('Chưa lưu được: ' + e.message, 7000); }
+    redraw();
+  }
+
+  H.goals = {
+    items: () => (doc ? doc.items : {}),
+    /* lịch sử theo tháng kèm số Shopee Ads đã nhập ở Mục tiêu tháng */
+    withShopee(history) {
+      const out = Object.assign({}, history);
+      for (const [m, t] of Object.entries(H.goals.items())) if (t.shopee !== undefined) out[m] = Object.assign({}, out[m], { shopee: t.shopee });
+      return out;
+    },
+    problem: () => problem,
+    cached: async () => { if (mayRead() && !doc) doc = await store().cached(); },
+    async pull() {
+      if (!mayRead()) return;
+      try { doc = await store().pull(); problem = null; } catch (e) { problem = 'Chưa lấy được mục tiêu tháng: ' + e.message; }
+    },
+    watch: (root, redraw) => { if (mayRead()) SD.live.watch('targets', root, async () => { doc = await store().pull(); redraw(); }); },
+    /* nút "Mục tiêu tháng"; null nếu không được sửa */
+    button(month, redraw) {
+      if (!SD.state.perms.manageData) return null;
+      return SD.u.btn('edit', 'Mục tiêu tháng', () => H.form({
+        month, value: H.goals.items()[month],
+        onSave: (record) => commit({ [month]: record }, 'Đã lưu mục tiêu tháng ' + SD.u.monthVN(month), redraw),
+      }));
+    },
+    undoBanner(redraw) {
+      if (!undo) return null;
+      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw); });
+    },
+  };
+})();

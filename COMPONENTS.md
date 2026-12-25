@@ -171,10 +171,14 @@ Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thê
 | `SD.marketing` (`marketing/model.js`) | Gộp quảng cáo với đơn theo ngày, khối, chiến dịch (có test) | `build`, `campaigns`, `months` | Marketing |
 | `SD.marketing.api` (`marketing/api.js`) | Đọc `marketing.json`, gọi kéo mới từ Meta (có test) | `cached`, `pull`, `sync` | Marketing |
 | biến thể: bảng chỉ số × ngày | Bảng tĩnh cuộn ngang, ghim cột đầu | `U.sheet.table(cột, hàng, null, 'matrix')` | Marketing |
-| `SD.marketing.monthly`, `historyCard` (`marketing/history.js`) | Lịch sử quảng cáo theo tháng: số cũ từ file báo cáo nối với số Meta, bảng so sánh doanh thu, chi phí, CIR (có test) | `monthly({history, days, lines, block, orderKeys, campBlock})`, `historyCard(rows)` | Executive Ads Hub (Marketing chỉ dùng `monthly` cho tháng cũ) |
+| `SD.marketing.monthly`, `historyCard` (`marketing/history.js`) | Lịch sử quảng cáo theo tháng: số cũ từ file báo cáo nối với số Meta, bảng so sánh doanh thu, chi phí, CIR (có test) | `monthly({history, days, lines, block, orderKeys, campBlock})`, `historyCard(rows)` | Marketing, Executive Ads Hub (tạm ẩn) |
 | `SD.hub.report`, `months`, `endOf`, `light` (`hub/model.js`) | Doanh thu thuần, chi, MER, CIR theo tháng, so kỳ, đèn theo mục tiêu (có test) | `report({days, history, lines, targets, m, mode, noDouble, fee, orderKeys, campBlock})` | Executive Ads Hub |
 | `SD.hub.form` (`hub/form.js`) | Popup mục tiêu tháng: doanh thu, ngân sách, CIR trần, Shopee Ads, % thuế phí | `form({month, value, onSave})` | Executive Ads Hub |
+| `SD.hub.kpis`, `channelCard`, `notes` (`hub/cards.js`) | Hàng thẻ Doanh thu, Chi, MER, CIR; bảng Theo kênh; lời nhắc thiếu số | `kpis(report, {mode, style})`, `channelCard(report)`, `notes(report, {problem, noDouble, mayEdit})` | Marketing (khối Tất cả), Executive Ads Hub (tạm ẩn) |
+| `SD.hub.goals` (`hub/goals.js`) | Đọc, lưu kèm Hoàn tác mục tiêu tháng; nút Mục tiêu tháng | `goals.button(month, redraw)`, `goals.items()`, `goals.pull()` | Marketing, Executive Ads Hub |
 | `.dl.near` (`manage.css`) | Đèn vàng, cùng họ với `.dl.up`, `.dl.down`, `.dl.flat` | | Executive Ads Hub |
+| `SD.marketing.day.report`, `match`, `productName` (`marketing/day-model.js`) | Ghép bài quảng cáo với sản phẩm bán được theo 1, 3, 7 ngày (có test). Không gắn được đơn với bài | `report({ads, lines, day, len, block, orderKeys})` | Marketing › Theo ngày |
+| `SD.marketing.dayView` (`marketing/day.js`) | Màn Theo ngày: thẻ số, bảng theo sản phẩm, biểu đồ, bảng theo bài | `dayView({doc, lines, block, blockRow, redraw})` trả danh sách khối | Marketing |
 | `SD.marketing.todayCard` (`marketing/today.js`) | Việc hôm nay: ngày gần nhất so với tuần, gợi ý tắt, tăng, giảm, làm content, copy tin nhắn agency. Mặc định khép (còn số việc chờ và cảnh báo), nút Mở ra / Thu gọn | `todayCard(doc, redraw)` | Marketing |
 | `SD.marketing.suggest`, `pulse` (`marketing/rules.js`) | Luật gợi ý theo số từng bài, ngưỡng ở `LIMITS` (có test) | `suggest(doc.ads, today)` | Việc hôm nay |
 | `.todo-*` | Việc hôm nay: dòng số ngày, chip lọc theo nhóm, mỗi việc một dòng mở ra được, mục Đã xử lý | `manage.css` | Việc hôm nay |

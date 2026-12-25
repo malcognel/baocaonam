@@ -114,6 +114,6 @@
     return { d: last, spend: one.spend, msgs: one.msgs, cpmsg: ratio(one.spend, one.msgs), avgSpend: many.spend / n, avgMsgs: many.msgs / n, avgCpmsg: ratio(many.spend, many.msgs) };
   }
 
-  SD.marketing = Object.assign(SD.marketing || {}, { LIMITS, TYPES, suggest, pulse, expired });
+  SD.marketing = Object.assign(SD.marketing || {}, { LIMITS, TYPES, goalOf, suggest, pulse, expired });
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.marketing;
 })(typeof window !== 'undefined' ? window : globalThis);
