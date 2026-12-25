@@ -26,14 +26,17 @@
     box.style.top = top + 'px';
   }
 
-  SD.u.tip = (text, info) => {
-    if (!info) return text;
-    const el = h('span', { class: 'tip ' + info.level, tabindex: '0' }, text);
+  /* onOpen: chữ này còn là chỗ bấm để mở popup; rê chuột vẫn hiện nhận xét, bấm thì mở */
+  SD.u.tip = (text, info, onOpen) => {
+    if (!info) return onOpen ? h('button', { class: 'linkbtn', onclick: (e) => { e.stopPropagation(); hide(); onOpen(); } }, text) : text;
+    const el = h('span', { class: 'tip ' + info.level + (onOpen ? ' open' : ''), tabindex: '0', role: onOpen ? 'button' : null }, text);
+    const press = (e) => { e.stopPropagation(); if (!onOpen) return show(el, info); e.preventDefault(); hide(); return onOpen(); };
     el.addEventListener('mouseenter', () => show(el, info));
     el.addEventListener('mouseleave', hide);
     el.addEventListener('focus', () => show(el, info));
     el.addEventListener('blur', hide);
-    el.addEventListener('click', (e) => { e.stopPropagation(); show(el, info); });
+    el.addEventListener('click', press);
+    if (onOpen) el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); });
     return el;
   };
 

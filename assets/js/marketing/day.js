@@ -40,13 +40,12 @@
     const today = SD.periods.today();
     if (!dates.includes(st.day)) st.day = dates.filter((d) => d < today).pop() || dates[dates.length - 1]; // mặc định ngày trọn gần nhất
     const r = M.day.report({ ads, lines, day: st.day, len: st.len, block, orderKeys: SD.orders.analysis.orderKeys, tags: M.tags.items() });
-    const mayTag = M.tags.mayEdit();
-    const period = st.len > 1 ? `${st.len} ngày này` : 'ngày này';
-    const tagCell = (v, x) => {
+    const when = st.len > 1 ? `trong ${st.len} ngày ${U.dateS(r.from)}–${U.dateS(r.to)}` : `ngày ${U.dateVN(r.to)}`;
+    const open = (x) => M.adPopup({ ad: x, advice: A.ad(x, avg), options: M.tags.options(M.day.catalog(lines)), stats: (key) => r.products.find((p) => p.key === key), when, redraw });
+    const productText = (v, x) => {
       if (!x || !x.id) return v;
-      const text = x.parts.length > 1 ? `${x.parts.length} sản phẩm · bán được ${x.soldKinds}` : x.parts.length ? x.parts[0].name : '';
-      if (!mayTag) return text || '–';
-      return h('button', { class: 'linkbtn', title: x.parts.length > 1 ? v : null, onclick: () => M.tags.edit({ ad: x, options: M.tags.options(M.day.catalog(lines)), period, redraw }) }, text || '+ Gắn sản phẩm');
+      if (!x.parts.length) return h('span', { class: 'mute' }, 'Chưa gắn');
+      return x.parts.length > 1 ? h('span', { title: v }, `${x.parts.length} sản phẩm · bán được ${x.soldKinds}`) : v;
     };
     const opt = (fmt) => (v) => (v === null || v === undefined ? '–' : fmt(v));
     const num = (k, label, fmt, extra) => Object.assign({ k, label, num: true, get: (x) => x[k], fmt: opt(fmt) }, extra);
@@ -92,10 +91,10 @@
     }));
 
     const change = (v) => (v === null || v === undefined ? '–' : U.delta(v, { invert: true }));
-    const perAd = V.card('Theo bài', 'Xanh là tốt, vàng cần để ý, đỏ cần xử lý; rê chuột hoặc chạm để xem đề xuất. Bấm ô Sản phẩm để gắn hoặc sửa sản phẩm và tỷ trọng của bài. "Giá so 7 ngày" là giá mỗi tin nhắn (hoặc mỗi lượt bấm) so với 7 ngày trước đó, xanh là rẻ hơn. "Bán cùng màu" đếm sản phẩm đúng màu ghi trong tên bài', U.dataTable({
+    const perAd = V.card('Theo bài', 'Xanh là tốt, vàng cần để ý, đỏ cần xử lý; rê chuột hoặc chạm để xem đề xuất. Bấm tên bài để xem chỉ số chi tiết, sản phẩm trong bài và tỷ trọng. "Giá so 7 ngày" là giá mỗi tin nhắn (hoặc mỗi lượt bấm) so với 7 ngày trước đó, xanh là rẻ hơn. "Bán cùng màu" đếm sản phẩm đúng màu ghi trong tên bài', U.dataTable({
       rows: r.ads, state: tables.ads, cols: [
-        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, A.ad(x, avg)) : v) },
-        { k: 'product', label: 'Sản phẩm', get: (x) => x.product || '–', cls: 'wrap', fmt: tagCell },
+        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, A.ad(x, avg), () => open(x)) : v) },
+        { k: 'product', label: 'Sản phẩm', get: (x) => x.product || '–', cls: 'wrap', fmt: productText },
         num('spend', 'Chi Meta', U.vnd), num('impr', 'Hiển thị', U.int), marked(rate('ctr', 'CTR', (v) => U.pct0(v, 2))),
         num('msgs', 'Tin nhắn', U.int), marked(rate('cpmsg', 'Chi mỗi tin', U.vnd)), num('clicks', 'Bấm link', U.int), marked(rate('cpc', 'Chi mỗi bấm', U.vnd)),
         marked({ k: 'change', label: 'Giá so 7 ngày', num: true, sum: false, get: (x) => x.change, fmt: change }),

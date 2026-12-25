@@ -1,6 +1,6 @@
 /* Sản phẩm gắn tay cho từng bài quảng cáo, kèm tỷ trọng (ad-tags.json trên Drive).
    Bản ghi: { id bài: { parts: [{ key, name, pct }], at } }. Gắn một lần, dùng cho mọi ngày bài chạy.
-   Phần đầu không đụng DOM (chạy test được); phần sau là kho bản ghi và popup. */
+   Phần đầu không đụng DOM (chạy test được); phần sau là kho bản ghi. Popup ở ad-popup.js. */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
@@ -77,49 +77,11 @@
       return out;
     },
 
-    /* popup gắn sản phẩm. ad: một dòng bảng Theo bài (có parts đang dùng); period: chữ chỉ khoảng ngày */
-    edit({ ad, options, period, redraw }) {
-      const U = SD.u;
-      const h = U.h;
-      const manual = !!M.tags.items()[ad.id];
-      const byName = new Map(options.map((o) => [SD.combo.norm(o.name), o]));
-      let parts = ad.parts.map((p) => ({ key: p.key, name: p.name, pct: Math.round(p.share * 10000) / 100, sold: p.sold }));
-      const modal = U.editModal('Sản phẩm trong bài');
-      const list = h('div');
-      const total = h('div', { class: 'mute', role: 'status' });
-      const tally = () => { total.textContent = parts.length ? 'Tổng: ' + Math.round(parts.reduce((a, p) => a + (Number(p.pct) || 0), 0) * 100) / 100 + '%' : 'Chưa gắn sản phẩm nào.'; };
-      const touch = () => { modal.touch(); tally(); };
-      const draw = () => {
-        list.replaceChildren(...parts.map((p, i) => {
-          const pick = (name) => { const o = byName.get(SD.combo.norm(name)); p.name = name; p.key = o ? o.key : ''; if (o) p.name = o.name; p.sold = undefined; touch(); };
-          return h('div', { class: 'adprod' },
-            U.combo({ value: p.name, options: options.map((o) => ({ value: o.name, sub: o.sub })), free: false, label: 'Sản phẩm ' + (i + 1), placeholder: 'Gõ để tìm sản phẩm', onPick: (o) => pick(o.value), onChange: pick }),
-            h('input', { class: 'inp', type: 'number', min: '0', max: '100', inputmode: 'decimal', value: p.pct, 'aria-label': 'Tỷ trọng % của sản phẩm ' + (i + 1), placeholder: '%', oninput: (e) => { p.pct = e.target.value; touch(); } }),
-            U.btn('close', 'Bỏ', () => { parts.splice(i, 1); touch(); draw(); }),
-            p.sold === undefined ? null : h('small', { class: 'mute' }, p.sold ? `Đã bán ${U.int(p.sold)} trong ${period}` : `Chưa bán được trong ${period}`));
-        }));
-        tally();
-      };
-
-      const save = () => {
-        const wrong = problem(parts);
-        if (wrong) return U.toast(wrong);
-        if (!confirm(parts.length ? 'Lưu sản phẩm cho bài này?' : 'Bỏ sản phẩm đã gắn, để web tự nhận theo tên bài?')) return undefined;
-        modal.close();
-        const record = parts.length ? { parts: parts.map((p) => ({ key: p.key, name: p.name, pct: Number(p.pct) })), at: new Date().toISOString() } : null;
-        return commit({ [ad.id]: record }, 'Đã lưu sản phẩm cho bài ' + ad.name, redraw);
-      };
-
-      draw();
-      modal.open(h('div', null,
-        h('p', null, h('b', null, ad.name)),
-        fault ? SD.vc.banner('err', 'Chưa lấy được sản phẩm đã gắn: ' + fault) : null,
-        h('p', { class: 'mute' }, manual ? 'Đang dùng sản phẩm gắn tay.' : ad.parts.length ? 'Web tự nhận theo tên bài. Sửa và lưu thì dùng bản gắn tay.' : 'Tên bài không ghi sản phẩm.', ' Tiền chi và tin nhắn được chia theo tỷ trọng; doanh thu vẫn là đơn thật của từng sản phẩm.'),
-        list,
-        h('div', { class: 'adprod-bar' },
-          U.btn('plus', 'Thêm sản phẩm', () => { parts.push({ key: '', name: '', pct: '' }); touch(); draw(); }),
-          U.btn('copy', 'Chia đều phần còn lại', () => { parts = spread(parts); touch(); draw(); }), total),
-        U.saveFoot({ single: true, save, leave: modal.leave })));
+    fault: () => fault,
+    /* parts đã kiểm bằng problem(); trống = bỏ gắn */
+    save(adId, parts, name, redraw) {
+      const record = parts.length ? { parts: parts.map((p) => ({ key: p.key, name: p.name, pct: Number(p.pct) })), at: new Date().toISOString() } : null;
+      return commit({ [adId]: record }, 'Đã lưu sản phẩm cho bài ' + name, redraw);
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);
