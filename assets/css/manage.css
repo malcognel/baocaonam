@@ -124,6 +124,7 @@ table.t.matrix td:first-child,table.t.matrix th:first-child{position:sticky;left
 table.t.matrix th:first-child{z-index:3}
 table.t.matrix td:first-child{z-index:1}
 /* Marketing: khối Việc hôm nay */
+.card>.head:last-child{margin-bottom:0} /* thẻ đang khép */
 .todo-wrap{display:flex;flex-direction:column;gap:12px}
 .todo-pulse{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--ink2)}
 .todo-pulse b{color:var(--ink)}

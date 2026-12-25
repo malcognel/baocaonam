@@ -172,6 +172,6 @@ Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thê
 | `SD.marketing.api` (`marketing/api.js`) | Đọc `marketing.json`, gọi kéo mới từ Meta (có test) | `cached`, `pull`, `sync` | Marketing |
 | biến thể: bảng chỉ số × ngày | Bảng tĩnh cuộn ngang, ghim cột đầu | `U.sheet.table(cột, hàng, null, 'matrix')` | Marketing |
 | `SD.marketing.monthly`, `historyCard` (`marketing/history.js`) | Lịch sử quảng cáo theo tháng: số cũ từ file báo cáo nối với số Meta, bảng so sánh doanh thu, chi phí, CIR (có test) | `monthly({history, days, lines, block, orderKeys, campBlock})`, `historyCard(rows)` | Marketing |
-| `SD.marketing.todayCard` (`marketing/today.js`) | Việc hôm nay: ngày gần nhất so với tuần, gợi ý tắt, tăng, giảm, làm content, copy tin nhắn agency | `todayCard(doc, redraw)` | Marketing |
+| `SD.marketing.todayCard` (`marketing/today.js`) | Việc hôm nay: ngày gần nhất so với tuần, gợi ý tắt, tăng, giảm, làm content, copy tin nhắn agency. Mặc định khép (còn số việc chờ và cảnh báo), nút Mở ra / Thu gọn | `todayCard(doc, redraw)` | Marketing |
 | `SD.marketing.suggest`, `pulse` (`marketing/rules.js`) | Luật gợi ý theo số từng bài, ngưỡng ở `LIMITS` (có test) | `suggest(doc.ads, today)` | Việc hôm nay |
 | `.todo-*` | Việc hôm nay: dòng số ngày, chip lọc theo nhóm, mỗi việc một dòng mở ra được, mục Đã xử lý | `manage.css` | Việc hôm nay |
