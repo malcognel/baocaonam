@@ -19,4 +19,5 @@ test('dãy theo ngày và phần trăm thay đổi', () => {
   const s = K.series([{ d: '2026-12-01', ch: 'a', net: 5 }, { d: '2026-12-03', ch: 'a', net: 2 }, { d: '2026-11-01', ch: 'a', net: 9 }], (l) => l.ch, '2026-12-03', 3);
   assert.deepEqual(s.get('a'), [5, 0, 2]);
   assert.deepEqual([K.change(12, 10), K.change(5, 0), K.change(0, 0), K.change(5, undefined)], [0.2, null, 0, undefined]);
+  assert.equal(K.change(null, 0.2), undefined); // kỳ này không tính được thì không phải giảm 100%
 });

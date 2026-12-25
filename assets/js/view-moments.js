@@ -237,12 +237,12 @@
       const parts = [
         V.kpiGrid({ marginBottom: '14px' },
           V.kpi({ hero: true, title: 'Doanh thu gồm VAT', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước', spark: T.spark(two, (x) => x.r, '#fff') }),
-          V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước', spark: T.spark(two, (x) => x.x) }),
+          V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
           V.kpi({ title: 'Cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? wdOf(wk) + ' ' + U.dateVN(wk) : 'Chưa có dữ liệu', delta: d1(A.r, W, 'r'), cmpText: 'ngày này so với đó' }),
           V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: d1(A.n, P, 'n'), cmpText: 'vs hôm trước', spark: T.spark(two, (x) => x.n) }),
           V.kpi({ title: 'Giá trị TB / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước', spark: T.spark(two, T.bill) }),
           V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: A.cov && P && P.cov ? C.pct(A.q, P.q) : undefined, cmpText: 'vs hôm trước', spark: T.spark(two, (x) => x.q) }),
-          V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: 'vs hôm trước', invert: true, spark: T.spark(two, (x) => x.disc) })),
+          V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: 'vs hôm trước', invert: true })),
       ];
       const hcP = hourCard(j, [d], false, '');
       if (hcP) parts.push(h('div', { style: gap }, hcP));
@@ -287,19 +287,19 @@
       const cover = same && A.cov === A.days && same.cov === same.days;
 
       root.append(V.kpiGrid({ marginBottom: '14px' },
-        V.kpi({ hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '', spark: sp((x) => x.r, '#fff') }),
-        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '', spark: sp((x) => x.x) }),
+        V.kpi({ hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '' }),
+        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }),
         forecast !== null
           ? V.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp })
           : null,
-        V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp, spark: sp((x) => x.r) }),
+        V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }),
         V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }),
         V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp, spark: sp(T.bill) }),
         V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(A.q, same.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }),
-        V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true, spark: sp((x) => x.disc) }),
+        V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true }),
         V.kpi({ title: 'Ngày cao nhất', value: A.hi ? U.short(A.hi.r) : '–', sub: A.hi ? `${wdOf(A.hi.d)} ${U.dateVN(A.hi.d)}` : '' }),
         V.kpi({ title: 'Ngày thấp nhất', value: A.lo ? U.short(A.lo.r) : '–', sub: A.lo ? `${wdOf(A.lo.d)} ${U.dateVN(A.lo.d)}` : '' }),
-        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR, spark: U.spark(own.map(T.itemCount)) })));
+        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR })));
 
       /* hàng 1: theo ngày + lũy kế */
       const labels = A.rows.map((x) => dom(x.d));
@@ -409,16 +409,16 @@
       else if (!A.cov) root.append(V.banner('info', 'Ngày này mới có tổng doanh thu, chưa có chi tiết từng món.'));
 
       root.append(V.kpiGrid({ marginBottom: '14px' },
-        V.kpi({ hero: true, title: `Doanh thu gồm VAT ${wdOf(selD)} ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước', spark: sp((x) => x.r, '#fff') }),
-        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước', spark: sp((x) => x.x) }),
+        V.kpi({ hero: true, title: `Doanh thu gồm VAT ${wdOf(selD)} ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }),
+        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
         V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${wdOf(wk)} ${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: d1(A.r, W, 'r'), cmpText: 'ngày này so với đó' }),
         V.kpi({ title: `Bình quân ${wdOf(selD)} (${four.length} tuần trước)`, value: avg4 === null ? '–' : U.short(avg4), delta: avg4 ? C.pct(A.r, avg4) : undefined, cmpText: 'ngày này so với bình quân' }),
         V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: d1(A.n, P, 'n'), cmpText: 'vs hôm trước', spark: sp((x) => x.n) }),
         V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước', spark: sp(T.bill) }),
         V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: A.cov && P && P.cov ? C.pct(A.q, P.q) : undefined, cmpText: 'vs hôm trước', spark: sp((x) => x.q) }),
-        V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: dayCmp, invert: true, spark: sp((x) => x.disc) }),
+        V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: dayCmp, invert: true }),
         V.kpi({ title: `Lũy kế ${U.monthVN(selD.slice(0, 7))}`, value: U.short(mtd), sub: `đến ${U.dateVN(selD)}, ${mkeys.length} ngày có dữ liệu` }),
-        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: A.cov && P && P.cov ? C.pct(A.items.length, P.items.length) : undefined, cmpText: dayCmp, spark: U.spark(two.map(T.itemCount)) })));
+        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: A.cov && P && P.cov ? C.pct(A.items.length, P.items.length) : undefined, cmpText: dayCmp })));
 
       const win = []; for (let i = 13; i >= 0; i--) win.push(C.addDays(selD, -i));
       const wk8 = []; for (let i = 7; i >= 0; i--) wk8.push(C.addDays(selD, -7 * i));

@@ -110,6 +110,7 @@
     const tot = [0, 1, 2].map((i) => sum((r) => r.s[i]));
     const monthly = ser.map((o) => o.r[0] + o.r[1] + o.r[2]);
     const total = (list) => list.reduce((a, v) => a + v, 0);
+    const full = monthly.filter((v, i) => i < monthly.length - 1 || !ser[i].partial); // bỏ tháng cuối nếu chưa đủ ngày
     const tr = V.trendOf(M, tot);
     const ips = rows.filter((r) => r.ip).map((r) => r.ip);
     const stock = ips.reduce((a, p) => a + p.stock, 0), value = ips.reduce((a, p) => a + p.value, 0), vel = ips.reduce((a, p) => a + p.v, 0);
@@ -123,9 +124,9 @@
       V.chip('Từ khóa: ' + q + (only ? ' · ' + only.size + ' sản phẩm đã chọn' : ''), { on: true }),
       h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
     body.append(V.kpiGrid({ marginBottom: '14px' },
-      V.kpi(Object.assign({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true, spark: U.spark(monthly.slice(-12), { color: '#fff' }) },
+      V.kpi(Object.assign({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true },
         /* đủ 24 tháng mới so được hai quãng 12 tháng */
-        monthly.length >= 24 ? { delta: C.pct(total(monthly.slice(-12)), total(monthly.slice(-24, -12))), cmpText: 'so 12 tháng trước đó' } : {})),
+        full.length >= 24 ? { delta: C.pct(total(full.slice(-12)), total(full.slice(-24, -12))), cmpText: '12 tháng đủ so 12 tháng liền trước' } : {})),
       V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: tot.map(U.int).join(' · '), unit: tr ? tr.t : '', sub: (tr && tr.tip ? tr.tip + '. ' : '') + 'Số cái bán tháng mới nhất / 3 / 6 tháng gần nhất.' }),
       ips.length ? V.kpi({ title: 'Tồn hiện tại', value: U.int(stock), unit: 'cái', sub: `${U.short(value)} giá vốn · ${coverV ? 'đủ ~' + U.int(coverV) + ' ngày bán' : 'không có tốc độ bán'}` }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
       ips.length ? V.kpi({ title: 'Tình trạng', value: U.int(nNeed), unit: 'mã cần nhập', sub: `${U.int(nIdle)} mã tồn dư / không bán · ${U.int(ips.length)} mã có tồn` }) : null,

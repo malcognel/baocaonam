@@ -49,12 +49,11 @@
     const share = (total) => num('share', '% Tổng', (v) => (v === null ? '—' : U.pct0(v)), { sum: false, get: (r) => (total ? r.net / total : null) });
     const total = A.measure(list).net;
 
-    /* từng ngày: so hôm trước, so cùng ngày tháng trước, 30 ngày tính đến ngày đó */
+    /* từng ngày: so hôm trước, so cùng ngày tháng trước */
     const byDay = new Map(A.group(counted, (l) => l.d).map((r) => [r.key, r.net]));
     const against = (r, d) => (d && d >= first ? (byDay.get(d) ? K.change(r.net, byDay.get(d)) : undefined) : undefined);
     const dayCols = [K.deltaCol('d1', 'Δ hôm trước', (r) => against(r, K.addDays(r.key, -1))),
-      K.deltaCol('m1', 'Δ tháng trước', (r) => against(r, K.monthBack(r.key))), mix,
-      K.sparkCol('30 ngày', (r) => K.daysOf(K.addDays(r.key, -29), r.key).map((d) => byDay.get(d) || 0))];
+      K.deltaCol('m1', 'Δ tháng trước', (r) => against(r, K.monthBack(r.key))), mix];
 
     const days = card('Theo ngày', note + click, A.group(list, (l) => l.d, kindOf), [{ k: 'key', label: 'Ngày', get: (r) => r.key, fmt: U.dateVN }, ...money, ...dayCols, ...who],
       { sort: { k: 'key', dir: 'desc' }, file: 'ban-hang-theo-ngay', title: (r) => 'Đơn ngày ' + U.dateVN(r.key) });
@@ -68,8 +67,7 @@
     /* theo thứ: so trung bình một ngày; biểu đồ là 8 tuần gần nhất của thứ đó */
     const wdBefore = prev ? new Map(A.byWeekday(prev).map((r) => [r.key, r.perDay])) : null;
     const wdLine = K.series(counted, (l) => l.d, end, 56);
-    const wdDates = K.daysOf(K.addDays(end, -55), end);
-    const wdSpark = (r) => { const total8 = new Array(8).fill(0); for (const [d, values] of wdLine) if ((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7 === r.key) values.forEach((v, i) => { if (v) total8[Math.floor(i / 7)] += v; }); return wdDates.length ? total8 : []; };
+    const wdSpark = (r) => { const total8 = new Array(8).fill(0); for (const [d, values] of wdLine) if ((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7 === r.key) values.forEach((v, i) => { if (v) total8[Math.floor(i / 7)] += v; }); return total8; };
     const weekdays = card('Theo thứ trong tuần', click, A.byWeekday(list, kindOf),
       [text('Thứ', (r) => r.label), num('days', 'Số ngày bán'), num('orders', 'Số đơn'), num('net', 'Doanh thu', U.vnd), num('perDay', 'Trung bình một ngày', (v) => U.vnd(Math.round(v)), { sum: false }),
         ...(wdBefore ? [K.deltaCol('chg', 'Δ kỳ trước', (r) => K.change(r.perDay, wdBefore.get(r.key) || 0))] : []), mix, K.sparkCol('8 tuần', wdSpark), aov],

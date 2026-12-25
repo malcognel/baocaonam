@@ -182,20 +182,17 @@
       if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- chỉ số --- */
-      /* biểu đồ nhỏ trên thẻ: bình quân/ngày của tối đa 12 kỳ tính đến kỳ đang chọn (để kỳ chưa hết không tụt giả) */
-      const trail = periods.filter((k) => k <= flt.to).slice(-12).map(periodRow);
-      const line = (k, f, hero) => U.spark(trail.map((r) => daily(r, k, f)), hero ? { color: '#fff' } : undefined);
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
       const kpiRow = (f, vat) => {
         const kpi = (title, k, hero) => {
           const v = tot[k], d = change(tot, prev, k, f);
-          return V.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu', spark: line(k, f, hero) });
+          return V.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' });
         };
         const dayNow = daily(tot, 'all', f);
         const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
         return V.kpiGrid({ marginTop: '14px' },
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
-          V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName, spark: line('all', f) }));
+          V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
       };
       root.append(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 

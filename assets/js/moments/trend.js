@@ -12,7 +12,6 @@
     const days = (end, n) => K.daysOf(K.addDays(end, 1 - n), end);
     const bill = (x) => (x.n ? x.r / x.n : 0);
     const spark = (dates, f, color) => U.spark(dates.map((d) => val(d, f)), { color });
-    const itemCount = (d) => new Set(branches(d).flatMap((b) => Object.keys(b.it || {}))).size;
 
     /* bảng mặt hàng: before = mặt hàng của kỳ để so (null = không so), end = ngày cuối đang xem */
     const itemCols = (end, before) => {
@@ -28,13 +27,12 @@
         { k: 'spark', label: '30 ngày', nosort: true, noCsv: true, get: (o) => o.code, fmt: (v, o) => U.spark(line.get(o.code) || []) }];
     };
 
-    /* bảng từng ngày: so hôm trước, cùng thứ tuần trước, 30 ngày tính đến ngày đó */
+    /* bảng từng ngày: so hôm trước, cùng thứ tuần trước */
     const dayCols = () => {
       const against = (x, n) => { const d = x && x.d && K.addDays(x.d, -n); return d && val(d, (p) => p.r) ? K.change(x.r, val(d, (p) => p.r)) : undefined; };
-      return [K.deltaCol('d1', 'Δ hôm trước', (x) => against(x, 1)), K.deltaCol('w1', 'Δ tuần trước', (x) => against(x, 7)),
-        { k: 'spark', label: '30 ngày', nosort: true, noCsv: true, get: (x) => x.d, fmt: (v, x) => spark(days(x.d, 30), (p) => p.r) }];
+      return [K.deltaCol('d1', 'Δ hôm trước', (x) => against(x, 1)), K.deltaCol('w1', 'Δ tuần trước', (x) => against(x, 7))];
     };
 
-    return { days, spark, bill, itemCount, itemCols, dayCols };
+    return { days, spark, bill, itemCols, dayCols };
   };
 })();

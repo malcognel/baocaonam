@@ -92,15 +92,16 @@
       const perDay = new Map(A.group(counted.filter((l) => l.d >= sparkDays[0] && l.d <= end), (l) => l.d).map((r) => [r.key, r]));
       const measured = prev && A.measure(prev);
       const vs = range ? `vs ${U.dateS(range.from)}–${U.dateS(range.to)}` : '';
-      const trend = (cur, base, pick, more) => Object.assign(
+      /* pick: có thì kèm biểu đồ nhỏ; ô trùng biểu đồ lớn bên dưới hoặc đường không nói thêm gì thì chỉ có % */
+      const trend = (cur, base, pick) => Object.assign(
         measured ? { delta: K.change(cur, base), cmpText: vs } : {},
-        { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0)), more) });
+        pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
       rootEl.append(V.kpiGrid(gap,
-        V.kpi(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net, (r) => r.net, { color: '#fff' }))),
+        V.kpi(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net))),
         V.kpi(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders))),
-        V.kpi(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : 0, measured && measured.aov, (r) => r.aov))),
-        V.kpi(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc, (r) => r.disc))),
+        V.kpi(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : null, measured && measured.aov, (r) => r.aov))),
+        V.kpi(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc))),
         V.kpi({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng'),
           delta: prev ? K.change(A.orderKeys(draft).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true })));
       if (!list.length) { empty(); return; }

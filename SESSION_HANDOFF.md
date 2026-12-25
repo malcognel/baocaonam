@@ -3,10 +3,12 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261225104947`, đã đẩy `main`. 172/172 test đạt, mọi file JS qua `node --check`.
+- Bản đang chạy: `20261225105941`, đã đẩy `main`. 172/172 test đạt, mọi file JS qua `node --check`.
 - Apps Script: Version 18. File CukCuk trên dự án Apps Script tên `Untitled.gs`, khác bản trong repo: không ghi đè.
 - Mới trong bản này: số trên đỉnh mọi biểu đồ cột (`common/bar-values.js`); icon Marketing thành biểu đồ cột; bấm lại mục menu đang mở thì tải lại trang; nhập file đơn báo đơn có tag/sửa sắp biến mất; hàng và hồ sơ khách xóa trên web (từ bản này trở đi) không bị file dựng lại. Không cần deploy Apps Script.
 - So kỳ và biểu đồ nhỏ: ô chỉ số và bảng chi tiết ở Doanh số Online, Marketing, Khách hàng, Sản phẩm, Tổng quan chung, SUNDAY, moments, Biến động, Tồn kho, Tìm sản phẩm. Kỳ so: từ ngày 01 thì cùng những ngày tháng trước, còn lại là khoảng liền trước (`SD.compare`).
+- Đã sửa lỗi so kỳ: ô nào kỳ này không tính được (chưa có đơn, chưa có chi) thì không hiện giảm 100% nữa; Tìm sản phẩm so 12 tháng đủ ngày với 12 tháng liền trước.
+- Đã gỡ biểu đồ nhỏ thừa (người dùng duyệt). Quy tắc: % so kỳ giữ ở mọi ô; biểu đồ nhỏ chỉ khi không trùng biểu đồ lớn trên trang, đường có ý nghĩa, và các dòng trong bảng khác hình nhau.
 - Chưa commit: `SPEC.md`, `DASHBOARD_SPEC.md` (chỉ commit khi người dùng bảo).
 
 ## Đã làm trong ngày

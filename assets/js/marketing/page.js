@@ -56,7 +56,7 @@
         const undo = G.undoBanner(draw);
         if (undo) root.append(undo);
         const inMonth = view.rows.filter((x) => x.d <= view.end);
-        const spark = { sales: inMonth.map((x) => x.sale), spend: inMonth.map((x) => x.spend), mer: inMonth.map((x) => (x.spend ? x.sale / x.spend : 0)), cir: inMonth.map((x) => x.cir || 0) };
+        const spark = { spend: inMonth.map((x) => x.spend), cir: inMonth.map((x) => x.cir || 0) }; // doanh thu đã có biểu đồ theo ngày bên dưới
         root.append(H.kpis(r, { mode: 'prev', style: gap, spark }), h('div', { style: gap }, H.notes(r, { problem: G.problem(), noDouble: false, mayEdit: !!S.perms.manageData })), h('div', { style: gap }, H.channelCard(r)));
       }
       if (old) {
@@ -77,18 +77,17 @@
       const before = range && M.between({ days: doc.days, lines, block: flt.block, orderKeys: SD.orders.analysis.orderKeys }, range.from, range.to);
       const vs = range ? `vs ${U.dateS(range.from)}–${U.dateS(range.to)}` : '';
       const soFar = view.rows.filter((r) => r.d <= view.end);
-      const cmp = (key, invert, value = (x) => x[key]) => Object.assign(
-        before ? { delta: K.change(value(t), value(before)), invert, cmpText: vs } : {},
-        { spark: U.spark(soFar.map((r) => value(r) || 0)) });
-      const perSpend = (x) => (x.spend ? x.sale / x.spend : 0);
+      const cmp = (key, invert, value = (x) => x[key]) => (before ? { delta: K.change(value(t), value(before)), invert, cmpText: vs } : {});
+      const line = (key) => ({ spark: U.spark(soFar.map((r) => r[key] || 0)) });
+      const perSpend = (x) => (x.spend ? x.sale / x.spend : null);
       root.append(V.kpiGrid(gap,
-        all ? null : [V.kpi(Object.assign({ hero: true, title: 'Doanh thu thuần', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }, cmp('sale'), { spark: U.spark(soFar.map((r) => r.sale || 0), { color: '#fff' }) })),
-        V.kpi(Object.assign({ title: 'Chi quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }, cmp('spend', true))),
+        all ? null : [V.kpi(Object.assign({ hero: true, title: 'Doanh thu thuần', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }, cmp('sale'))),
+        V.kpi(Object.assign({ title: 'Chi quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }, cmp('spend', true), line('spend'))),
         V.kpi(Object.assign({ title: 'MER (doanh thu / chi)', value: mer(t.sale, t.spend) }, cmp('mer', false, perSpend))),
-        V.kpi(Object.assign({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' }, cmp('cir', true)))],
-        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }, cmp('orders'))),
-        V.kpi(Object.assign({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }, cmp('cpo', true))),
-        V.kpi(Object.assign({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' }, cmp('msgs')))));
+        V.kpi(Object.assign({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' }, cmp('cir', true), line('cir')))],
+        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }, cmp('orders'), line('orders'))),
+        V.kpi(Object.assign({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }, cmp('cpo', true), line('cpo'))),
+        V.kpi(Object.assign({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' }, cmp('msgs'), line('msgs')))));
       if (!view.rows.length) { if (history) root.append(history); return; }
 
       const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });

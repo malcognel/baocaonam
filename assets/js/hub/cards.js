@@ -22,7 +22,7 @@
     return V.kpiGrid(style,
       card('Doanh thu thuần', U.short(cur.sales), delta.sales, sub(lights.revenue, goal.revenue ? 'mục tiêu ' + U.short(goal.revenue) : U.int(cur.orders) + ' đơn', 'revenue'), { hero: true, spark: spark.sales && U.spark(spark.sales, { color: '#fff' }) }),
       card('Chi quảng cáo', cur.spend === null ? '–' : U.short(cur.spend), delta.spend, sub(lights.budget, goal.budget ? 'ngân sách ' + U.short(goal.budget) : ''), { invert: true, spark: spark.spend && U.spark(spark.spend) }),
-      card('MER (doanh thu / chi)', r.mer === null ? '–' : U.dec1(r.mer) + ' lần', typeof delta.cir === 'number' && delta.cir > -1 ? 1 / (1 + delta.cir) - 1 : undefined, undefined, { spark: spark.mer && U.spark(spark.mer) }),
+      card('MER (doanh thu / chi)', r.mer === null ? '–' : U.dec1(r.mer) + ' lần', typeof delta.cir === 'number' && delta.cir > -1 ? 1 / (1 + delta.cir) - 1 : undefined, undefined),
       card('CIR (chi / doanh thu)', r.cir === null ? '–' : U.pct0(r.cir, 2), delta.cir, sub(lights.cir, goal.cir ? 'trần ' + goal.cir + '%' : ''), { invert: true, spark: spark.cir && U.spark(spark.cir) }));
   };
 

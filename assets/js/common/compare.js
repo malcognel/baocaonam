@@ -41,8 +41,9 @@
     return out;
   }
 
-  /* % thay đổi; null = kỳ trước bằng 0 (mới), undefined = không có kỳ để so */
-  const change = (cur, base) => (base === undefined || base === null ? undefined : base ? (cur - base) / Math.abs(base) : cur ? null : 0);
+  /* % thay đổi; null = kỳ trước bằng 0 (mới), undefined = một trong hai kỳ không tính được */
+  const none = (v) => v === undefined || v === null;
+  const change = (cur, base) => (none(cur) || none(base) ? undefined : base ? (cur - base) / Math.abs(base) : cur ? null : 0);
 
   /* thanh chia phần: parts = [{ name, value, color }], giữ đúng thứ tự truyền vào để các dòng so được với nhau */
   function mixBar(parts) {

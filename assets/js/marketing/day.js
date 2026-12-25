@@ -63,7 +63,7 @@
     const vs = (k, invert) => ({ delta: r.delta[k], invert, cmpText: r.delta[k] === undefined ? '' : 'so TB 7 ngày trước' });
     const upTo = r.series.filter((x) => x.d <= r.to).slice(-30);
     const series = (key) => U.spark(upTo.map((x) => x[key]));
-    const spark = { sales: upTo.map((x) => x.sale), spend: upTo.map((x) => x.spend), mer: upTo.map((x) => (x.spend ? x.sale / x.spend : 0)), cir: upTo.map((x) => (x.sale ? x.spend / x.sale : 0)) };
+    const spark = { sales: upTo.map((x) => x.sale), spend: upTo.map((x) => x.spend), cir: upTo.map((x) => (x.sale ? x.spend / x.sale : 0)) };
     /* 30 ngày tính đến ngày cuối đang xem: số bán theo sản phẩm, số chi theo bài */
     const month = K.daysOf(K.addDays(r.to, -29), r.to);
     const goods = M.day.catalog(lines);
@@ -75,7 +75,7 @@
     const kpis = h('div', null,
       SD.hub.kpis(dayFigures(r, goals, block), { style: gap, cmpText: 'so TB 7 ngày trước', spark }),
       V.kpiGrid(gap,
-        V.kpi({ title: 'Bài có chạy', value: U.int(t.running), spark: series('running') }),
+        V.kpi({ title: 'Bài có chạy', value: U.int(t.running) }),
         V.kpi(Object.assign({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), spark: series('msgs') }, vs('msgs'))),
         V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders), spark: series('orders') }, vs('orders')))));
 
