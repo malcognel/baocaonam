@@ -171,7 +171,7 @@ Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thê
 | `SD.marketing` (`marketing/model.js`) | Gộp quảng cáo với đơn theo ngày, khối, chiến dịch (có test) | `build`, `campaigns`, `months` | Marketing |
 | `SD.marketing.api` (`marketing/api.js`) | Đọc `marketing.json`, gọi kéo mới từ Meta (có test) | `cached`, `pull`, `sync` | Marketing |
 | biến thể: bảng chỉ số × ngày | Bảng tĩnh cuộn ngang, ghim cột đầu | `U.sheet.table(cột, hàng, null, 'matrix')` | Marketing |
-| `SD.marketing.monthly`, `historyCard` (`marketing/history.js`) | Lịch sử quảng cáo theo tháng: số cũ từ file báo cáo nối với số Meta, bảng so sánh doanh thu, chi phí, CIR (có test) | `monthly({history, days, lines, block, orderKeys, campBlock})`, `historyCard(rows)` | Marketing |
+| `SD.marketing.monthly`, `historyCard` (`marketing/history.js`) | Lịch sử quảng cáo theo tháng: số cũ từ file báo cáo nối với số Meta, bảng so sánh doanh thu, chi phí, CIR (có test) | `monthly({history, days, lines, block, orderKeys, campBlock})`, `historyCard(rows)` | Executive Ads Hub (Marketing chỉ dùng `monthly` cho tháng cũ) |
 | `SD.hub.report`, `months`, `endOf`, `light` (`hub/model.js`) | Doanh thu thuần, chi, MER, CIR theo tháng, so kỳ, đèn theo mục tiêu (có test) | `report({days, history, lines, targets, m, mode, noDouble, fee, orderKeys, campBlock})` | Executive Ads Hub |
 | `SD.hub.form` (`hub/form.js`) | Popup mục tiêu tháng: doanh thu, ngân sách, CIR trần, Shopee Ads, % thuế phí | `form({month, value, onSave})` | Executive Ads Hub |
 | `.dl.near` (`manage.css`) | Đèn vàng, cùng họ với `.dl.up`, `.dl.down`, `.dl.flat` | | Executive Ads Hub |

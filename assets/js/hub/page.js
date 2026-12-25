@@ -103,7 +103,6 @@
         V.filterSum(`Tính đến ngày ${r.upto}/${flt.month.slice(5, 7)} (${r.upto}/${H.dim(flt.month)} ngày) · doanh thu sau giảm giá, trừ hoàn, gồm đơn tạm`)));
       if (undo) root.append(V.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, ''); }));
       root.append(...notes(r), kpis(r), h('div', { style: gap }, channelCard(r)));
-      if (M.todayCard && ads.ads) root.append(h('div', { style: gap }, M.todayCard(ads, redraw)));
       const merged = Object.assign({}, history); // bảng lịch sử cũng tính số Shopee Ads đã nhập ở Mục tiêu tháng
       for (const [m, t] of Object.entries(targets)) if (t.shopee !== undefined) merged[m] = Object.assign({}, merged[m], { shopee: t.shopee });
       const past = M.monthly({ history: merged, days: ads.days, lines, block: 'all', orderKeys, campBlock: M.campBlock, end });

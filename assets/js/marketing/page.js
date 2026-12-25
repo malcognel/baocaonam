@@ -42,14 +42,13 @@
         V.chipRow('Khối', M.BLOCKS.map(chip), sync),
         V.filterSum(old ? `Số cả tháng ${U.monthVN(flt.month)} · chi phí quảng cáo lấy theo tháng từ file báo cáo` : `MTD tính đến ${U.dateVN(view.end)} · quảng cáo đến ${U.dateVN(view.adsEnd)} · đơn đến ${U.dateVN(view.salesEnd)} · kéo lúc ${U.dtVN(doc.updatedAt)}`)));
 
-      const history = past.length ? h('div', { style: gap }, M.historyCard(past)) : null;
       if (old) {
         root.append(V.kpiGrid(gap,
           V.kpi({ hero: true, title: 'Chi phí quảng cáo', value: U.short(old.spend), sub: U.vnd(old.spend) + ' đ, chưa gồm thuế và phí' }),
           V.kpi({ title: 'Doanh thu', value: U.short(old.sale), sub: U.vnd(old.sale) + ' đ' }),
           V.kpi({ title: 'CIR (chi tiêu / doanh thu)', value: U.pct0(old.cir, 2), sub: old.missing ? 'thiếu số Shopee Ads' : '' }),
           V.kpi({ title: 'Số đơn', value: U.int(old.orders) }),
-          V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) })), history);
+          V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) })));
         return;
       }
       const t = view.total;
@@ -60,7 +59,7 @@
         V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
         V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
         V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' })));
-      if (!view.rows.length) { if (history) root.append(history); return; }
+      if (!view.rows.length) return;
 
       const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });
       root.append(h('div', { style: gap }, V.card('Doanh thu và chi Meta theo ngày', 'Đường là CIR%, trục bên phải', U.chart({
@@ -93,7 +92,6 @@
           { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },
           { k: 'ctr', label: 'CTR', num: true, sum: false, get: (r) => r.ctr, fmt: (v) => U.pct0(v, 2) },
         ] }).el)));
-      if (history) root.append(history);
     };
 
     /* get: M.api.pull hoặc M.api.sync. Lỗi thì giữ số đang có và báo ở đầu trang */
