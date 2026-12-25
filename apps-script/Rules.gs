@@ -47,7 +47,7 @@ function oneRole_(role) {
   var view = role === 'view';
   var sales = role === 'sales';
   return {
-    pages: boss || view ? null : STAFF_PAGES.concat(sales ? ['d-customers', 'd-import'] : [], role === 'marketing' ? ['d-marketing'] : []), // null = mọi trang
+    pages: boss || view ? null : STAFF_PAGES.concat(sales ? ['d-customers', 'd-import'] : [], role === 'marketing' ? ['d-marketing', 'd-hub'] : []), // null = mọi trang
     data: boss || view, // SUNDAY, moments, Tổng quan chung
     manageData: boss, // trang Dữ liệu & Import, ghi đè cả tệp
     accounts: boss,
@@ -61,6 +61,7 @@ function oneRole_(role) {
 function canRead_(perms, what) {
   if (what === 'customers') return perms.customers.view;
   if (what === 'marketing') return perms.data || perms.pages.indexOf('d-marketing') >= 0;
+  if (what === 'targets') return !perms.pages || perms.pages.indexOf('d-hub') >= 0; // mục tiêu tháng của Executive Ads Hub
   return what === 'orders' || what === 'products' || perms.data;
 }
 
@@ -113,6 +114,7 @@ function allowed_(perms, what, changes, items) {
     });
     return { changes: kept, skipped: dropped };
   }
+  if (what === 'targets') return perms.manageData ? { changes: changes, skipped: 0 } : null;
   var p = perms.orders;
   if (what !== 'orders' || !(p.add || p.edit || p.import)) return null;
   var out = {};

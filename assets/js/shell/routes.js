@@ -46,6 +46,7 @@
     { id: 'd-orders', parent: 'daily', label: 'Đơn hàng', title: 'Doanh số Online · Đơn hàng', ic: 'receipt', filters: false, sub: 'Mỗi dòng một đơn, bấm vào để xem phiếu hóa đơn' },
     { id: 'd-customers', parent: 'daily', label: 'Khách hàng', title: 'Doanh số Online · Khách hàng', ic: 'people', filters: false, sub: 'Khách gom theo số điện thoại, chỉ số tính từ đơn hàng' },
     { id: 'd-marketing', parent: 'daily', label: 'Marketing', title: 'Doanh số Online · Marketing', ic: 'trend', filters: false, sub: 'Chi tiêu quảng cáo Meta so với doanh thu đơn hàng' },
+    { id: 'd-hub', parent: 'daily', label: 'Executive Ads Hub', title: 'Doanh số Online · Executive Ads Hub', ic: 'group', filters: false, sub: 'Doanh thu thuần, chi quảng cáo, MER, CIR và mục tiêu tháng' },
     { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
     { sep: 'Hệ thống' },
     { id: 'accounts', label: 'Tài khoản', ic: 'user', filters: false, sub: 'Tạo, khóa tài khoản nhân viên và đặt lại mật khẩu' },

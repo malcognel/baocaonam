@@ -12,7 +12,7 @@ test('bảng quyền ba vai đúng như đã duyệt', () => {
   assert.deepEqual([m.data, m.manageData, m.accounts], [true, true, true]);
   assert.deepEqual([s.data, s.manageData, s.accounts], [false, false, false]);
   assert.deepEqual(s.pages, ['daily', 'd-products', 'd-orders', 'd-customers', 'd-import']);
-  assert.deepEqual(k.pages, ['daily', 'd-products', 'd-orders', 'd-marketing']);
+  assert.deepEqual(k.pages, ['daily', 'd-products', 'd-orders', 'd-marketing', 'd-hub']);
   assert.deepEqual(['manager', 'view', 'marketing', 'sales'].map((r) => R.canRead(perms(r), 'marketing')), [true, true, true, false]);
   assert.deepEqual(s.orders, { add: true, edit: true, remove: false, export: false, import: true, pii: true });
   assert.deepEqual(k.orders, { add: false, edit: false, remove: false, export: false, import: false, pii: false });
@@ -125,7 +125,7 @@ test('đọc thẻ đăng nhập', () => {
 
 test('nhiều vai: quyền gộp lại, lưu theo thứ tự chuẩn, có Quản lý thì chỉ còn Quản lý', () => {
   const both = perms('sales,marketing'), sales = perms('sales');
-  assert.deepEqual(both.pages, sales.pages.concat('d-marketing')); // Marketing thêm trang quảng cáo
+  assert.deepEqual(both.pages, sales.pages.concat('d-marketing', 'd-hub')); // Marketing thêm trang quảng cáo
   for (const k of ['data', 'manageData', 'accounts', 'orders', 'products']) assert.deepEqual(both[k], sales[k], k);
   assert.equal(perms('marketing,manager').accounts, true);
   assert.equal(perms('sales,view'), null);
@@ -147,4 +147,11 @@ test('khách hàng: sales xem và sửa, không xóa; marketing không đọc đ
   assert.equal(R.allowed(perms('manager'), 'customers', { 'kh:1': null }, {}).skipped, 0);
   assert.equal(R.allowed(perms('view'), 'customers', { 'kh:1': {} }, {}), null);
   assert.equal(perms('sales,marketing').customers.edit, true);
+});
+
+test('mục tiêu tháng: quản lý ghi; chỉ xem và marketing đọc; sales không đọc, không ghi', () => {
+  const roles = ['manager', 'view', 'marketing', 'sales'];
+  assert.deepEqual(roles.map((r) => R.canRead(perms(r), 'targets')), [true, true, true, false]);
+  const change = { '2026-12': { revenue: 1 } };
+  assert.deepEqual(roles.map((r) => R.allowed(perms(r), 'targets', change, {}) !== null), [true, false, false, false]);
 });
