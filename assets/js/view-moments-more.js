@@ -211,7 +211,7 @@
       cols: [
         { k: 'key', label: 'Nhóm hàng', get: (r) => r.key },
         { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
-        { k: 'sh', label: '% tổng', num: true, get: (r) => r.r / T, fmt: (v) => U.pct0(v) },
+        { k: 'sh', label: '% Tổng', num: true, get: (r) => r.r / T, fmt: (v) => U.pct0(v) },
         { k: 'p', label: 'Kỳ so sánh', num: true, get: (r) => (base ? r.p : null), fmt: (v) => (v === null ? '' : U.vnd(v)) },
         { k: 'dAbs', label: 'Chênh lệch', num: true, get: (r) => (base ? r.dAbs : null), fmt: (v) => (v === null ? '' : signed(v)) },
         { k: 'chg', label: 'Δ %', num: true, get: (r) => (base ? C.pct(r.r, r.p) : null), fmt: (v) => (v === null ? '' : U.delta(v)) },
@@ -254,7 +254,7 @@
       { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
       { k: 'g', label: 'Nhóm', get: (o) => o.group },
       { k: 'r', label: 'Doanh thu', num: true, get: (o) => o.x, fmt: U.vnd },
-      { k: 'sh', label: '% tổng', num: true, get: (o) => o.x / total, fmt: (v) => U.pct0(v, 2) },
+      { k: 'sh', label: '% Tổng', num: true, get: (o) => o.x / total, fmt: (v) => U.pct0(v, 2) },
       { k: 'cum', label: 'Lũy kế', num: true, get: (o) => o._cum, fmt: (v) => U.pct0(v, 0), title: 'Tỷ lệ lũy kế theo thứ hạng (Pareto)' },
       { k: 'abc', label: 'ABC', get: (o) => o._class, fmt: (v) => h('span', { class: 'tg abc-' + v }, v) },
       { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },

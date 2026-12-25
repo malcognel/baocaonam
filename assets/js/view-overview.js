@@ -129,7 +129,7 @@
         { k: 'name', label: 'Tên', get: (r) => M.parents[r.key].name, cls: 'wrap' },
         { k: 'g', label: 'Nhóm', get: (r) => M.parents[r.key].group },
         { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
-        { k: 'sh', label: '% tổng', num: true, get: (r) => r.r / tot, fmt: (v) => U.pct0(v) },
+        { k: 'sh', label: '% Tổng', num: true, get: (r) => r.r / tot, fmt: (v) => U.pct0(v) },
         { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
         { k: 'chg', label: 'Δ DT', num: true, get: (r) => (par0 ? C.pct(r.r, (par0.get(r.key) || { r: 0 }).r) : null), fmt: (v) => (v === null ? '' : U.delta(v)) },
         { k: 'ch', label: 'Kênh', nosort: true, get: (r) => r.ch, fmt: (v) => V.chBar(v), noCsv: true },

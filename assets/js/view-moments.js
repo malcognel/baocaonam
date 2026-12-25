@@ -156,7 +156,7 @@
         { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
         { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
         { k: 'r', label: 'Doanh thu (chưa VAT)', num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
-        { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
+        { k: 'sh', label: '% Tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
       ],
       footer: (rs) => ['Tổng', '', U.int(rs.reduce((a, o) => a + o.q, 0)), U.vnd(rs.reduce((a, o) => a + o.r, 0)), ''],
     }).el);
@@ -171,7 +171,7 @@
         cols: [
           { k: 'name', label: 'Chi nhánh', get: (o) => o.name },
           { k: 'r', label: 'Gồm VAT', num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
-          { k: 'sh', label: '% tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
+          { k: 'sh', label: '% Tổng', num: true, get: (o) => o.r / tot, fmt: (v) => U.pct0(v, 1) },
           { k: 'n', label: 'Hóa đơn', num: true, get: (o) => o.n, fmt: U.int },
           { k: 'b', label: 'TB/hóa đơn', num: true, get: (o) => (o.n ? o.r / o.n : 0), fmt: (v) => U.vnd(v) },
         ],
