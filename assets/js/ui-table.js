@@ -1,7 +1,8 @@
 /* U.dataTable: sắp xếp, tìm, phân trang, xuất CSV, dòng tổng; tùy chọn lọc theo cột và ô chọn dòng.
    opt: rows, cols, sort, pageSize, search, csv, onRow, expand, footer, state,
         selected (Set id) + rowId (hiện ô chọn) + onSelect() + canSelect(dòng), cols[].filter: 'text' | 'num' | 'date' | [[giá trị, nhãn]],
-        toolbar (ô chọn đặt trên bảng), sheet (bảng quản lý: kẻ ô, phân trang đủ nút, không có nút CSV riêng vì thanh công cụ gọi exportCsv) */
+        toolbar (ô chọn đặt trên bảng), sheet (bảng quản lý: kẻ ô, phân trang đủ nút, không có nút CSV riêng vì thanh công cụ gọi exportCsv),
+        openKey (cột mang link mở chi tiết; có nó thì bấm dòng không mở), cols[].edit (sửa trong ô, xem common/cell-edit.js), id (tên để nhớ cách xếp cột) */
 (function (root) {
   'use strict';
   const U = root.SD.u;
@@ -22,11 +23,14 @@
     const hasFilter = cols.some((c) => c.filter);
     const open = new Set();
     const wrap = h('div');
+    const view = U.columns({ id: opt.id || [root.SD.state && root.SD.state.route, cols[0].k, cols[1] && cols[1].k, opt.csv].join('|'), cols, keep: opt.openKey,
+      onChange: (hidden) => { if (hidden) delete colF[hidden]; page = 0; draw(); } }); // cột ẩn thì bỏ luôn ô lọc của nó
     const info = h('span', { class: 'mute' });
     const search = opt.search
       ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', value: st.text || '', style: { minWidth: '220px' }, oninput: (e) => { st.text = e.target.value; q = st.text.trim().toLowerCase(); page = 0; draw(true); } })
       : null;
-    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
+    const colBtn = h('button', { class: 'btn', onclick: () => view.panel(colBtn) }, ico('sliders'), ' Cột');
+    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, colBtn, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
     const body = h('div');
     const pager = h('div', { class: 'pg' });
     wrap.append(...[opt.sheet ? null : tbar, body, pager].filter(Boolean));
@@ -57,9 +61,9 @@
     }
     /* dòng tổng cộng tự động: cộng các cột số trên toàn bộ dòng đang lọc (trừ cột tỷ lệ, trung bình, số ngày) */
     const NOSUM = /%|ngày|giá tb|giá bán|đơn giá|bình quân|tỷ trọng|xu hướng|hạng|Δ|chênh|yoy|so với|stt|^#$/i;
-    function autoFoot(rs) {
-      const first = cols.findIndex((c) => !c.num);
-      return cols.map((c, i) => {
+    function autoFoot(rs, list) {
+      const first = list.findIndex((c) => !c.num);
+      return list.map((c, i) => {
         if (i === first) return 'Tổng cộng' + (rs.length > pageSize ? ` (${rs.length.toLocaleString('vi-VN')} dòng)` : '');
         if (!c.num || c.sum === false || (c.sum === undefined && NOSUM.test(c.label || ''))) return '';
         let t = 0, n = 0;
@@ -75,20 +79,25 @@
       download((opt.csv || 'bang') + '.csv', csv, 'text/csv;charset=utf-8');
     }
 
-    const sortBy = (c) => { if (c.nosort) return; if (sortK === c.k) sortDir = sortDir === 'asc' ? 'desc' : 'asc'; else { sortK = c.k; sortDir = c.num ? 'desc' : 'asc'; } draw(); };
+    const sortBy = (c) => { if (c.nosort || view.dragged()) return; if (sortK === c.k) sortDir = sortDir === 'asc' ? 'desc' : 'asc'; else { sortK = c.k; sortDir = c.num ? 'desc' : 'asc'; } draw(); };
     const refilter = () => { page = 0; draw(true); };
     const rowId = (r) => (opt.rowId ? opt.rowId(r) : r);
     const can = (r) => !opt.canSelect || opt.canSelect(r);
     let allBox = null; // ô "chọn tất cả dòng đang lọc"
     function head() {
+      const list = view.list();
       allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().filter(can).forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
       const top = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null, sel ? h('th', { class: 'pick' }, allBox) : null,
-        cols.map((c) => h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null)));
-      return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, cols.map((c) => U.sheet.filterCell(c, colF, refilter))) : null);
+        list.map((c) => {
+          const th = h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null);
+          view.wire(th, c);
+          return th;
+        }));
+      return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, list.map((c) => U.sheet.filterCell(c, colF, refilter))) : null);
     }
 
     function rowNodes(r) {
-      const tr = h('tr', { class: (opt.onRow ? 'click ' : '') + (sel && sel.has(rowId(r)) ? 'sel ' : '') + (opt.rowClass ? opt.rowClass(r) || '' : '') });
+      const tr = h('tr', { class: (opt.onRow && !opt.openKey ? 'click ' : '') + (sel && sel.has(rowId(r)) ? 'sel ' : '') + (opt.rowClass ? opt.rowClass(r) || '' : '') });
       const id = rowId(r);
       if (opt.expand) {
         const can = opt.canExpand ? opt.canExpand(r) : true;
@@ -99,15 +108,19 @@
         tr.append(h('td', { class: 'pick', onclick: (e) => { e.stopPropagation(); if (e.target.tagName !== 'INPUT') e.currentTarget.firstChild.click(); } },
           h('input', { type: 'checkbox', 'aria-label': 'Chọn dòng', checked: sel.has(id), onchange: (e) => { e.target.checked ? sel.add(id) : sel.delete(id); tr.classList.toggle('sel', e.target.checked); syncAll(filtered()); if (opt.onSelect) opt.onSelect(); } })));
       }
-      for (const c of cols) {
+      for (const c of view.list()) {
         const raw = c.get ? c.get(r) : r[c.k];
-        const f = c.fmt ? c.fmt(raw, r) : raw === null || raw === undefined ? '' : raw;
-        tr.append(h('td', { class: (c.num ? 'num ' : '') + (c.cls || '') + tone(c), title: c.tip ? c.tip(r) : null }, f));
+        let f = c.fmt ? c.fmt(raw, r) : raw === null || raw === undefined ? '' : raw;
+        if (c.k === opt.openKey) f = h('button', { type: 'button', class: 'linkbtn', onclick: (e) => { e.stopPropagation(); opt.onRow(r); } }, f);
+        const can = c.edit && (!c.edit.can || c.edit.can(r));
+        const td = h('td', { class: (c.num ? 'num ' : '') + (can ? 'ed ' : '') + (c.cls || '') + tone(c), title: c.tip ? c.tip(r) : null }, f);
+        if (can) td.addEventListener('click', (e) => { if (!e.target.closest('button,a')) U.editCell(td, r, c.edit); });
+        tr.append(td);
       }
-      if (opt.onRow) tr.addEventListener('click', () => opt.onRow(r));
+      if (opt.onRow && !opt.openKey) tr.addEventListener('click', () => opt.onRow(r));
       if (!opt.expand || !open.has(id)) return [tr];
       const node = opt.expand(r);
-      return node ? [tr, h('tr', { class: 'exp' }, h('td', { colspan: cols.length + extra }, node))] : [tr];
+      return node ? [tr, h('tr', { class: 'exp' }, h('td', { colspan: view.list().length + extra }, node))] : [tr];
     }
     function syncAll(rs) {
       if (!allBox) return;
@@ -115,6 +128,15 @@
       const n = own.filter((r) => sel.has(rowId(r))).length;
       allBox.checked = n > 0 && n === own.length;
       allBox.indeterminate = n > 0 && n < own.length;
+    }
+
+    /* độ rộng cột đã chỉnh, và chỗ đang cuộn (lưu trong state để vẽ lại sau khi sửa không nhảy về đầu) */
+    function keepScroll() {
+      const box = body.querySelector('.tw');
+      view.size(box.firstChild);
+      const at = st.scroll;
+      box.addEventListener('scroll', () => { st.scroll = [box.scrollLeft, box.scrollTop]; });
+      if (at) requestAnimationFrame(() => { box.scrollLeft = at[0]; box.scrollTop = at[1]; });
     }
 
     /* keepHead: giữ nguyên phần đầu bảng để ô lọc không mất con trỏ khi đang gõ */
@@ -126,8 +148,11 @@
       const slice = rs.slice(page * pageSize, page * pageSize + pageSize);
       info.textContent = rs.length.toLocaleString('vi-VN') + ' dòng';
       const tb = h('tbody', null, slice.flatMap(rowNodes));
-      const fcells = opt.footer === false || !rs.length ? null : opt.footer ? opt.footer(rs) : autoFoot(rs);
-      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, sel ? h('td') : null, fcells.map((x, i) => h('td', { class: (cols[i] && cols[i].num ? 'num' : '') + tone(cols[i]) }, x === null || x === undefined ? '' : x)))) : null;
+      const shownCols = view.list();
+      /* dòng tổng tự viết theo thứ tự cột gốc: xếp lại theo cột đang hiện */
+      const own = opt.footer && rs.length ? opt.footer(rs) : null;
+      const fcells = opt.footer === false || !rs.length ? null : own ? shownCols.map((c, i) => own[cols.indexOf(c)] || (i === 0 && !shownCols.includes(cols[0]) ? own[0] : '')) : autoFoot(rs, shownCols);
+      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, sel ? h('td') : null, fcells.map((x, i) => h('td', { class: (shownCols[i] && shownCols[i].num ? 'num' : '') + tone(shownCols[i]) }, x === null || x === undefined ? '' : x)))) : null;
       const old = body.querySelector('table');
       if (keepHead && old) {
         old.querySelectorAll(':scope > tbody, :scope > tfoot').forEach((el) => el.remove());
@@ -136,6 +161,7 @@
         body.replaceChildren(h('div', { class: 'tw', style: opt.maxH ? { maxHeight: opt.maxH } : null }, h('table', { class: opt.sheet ? 't sheet' : 't' }, head(), tb, tfoot)));
       }
       syncAll(rs);
+      keepScroll();
       if (opt.sheet) {
         pager.replaceChildren(...U.sheet.pager({ page, pages, size: pageSize, total: rs.length, go: (n) => { page = n; draw(); }, resize: (n) => { pageSize = st.size = n; page = 0; draw(); } }));
         return;
@@ -146,6 +172,6 @@
         h('button', { class: 'btn', disabled: page >= pages - 1, onclick: () => { page++; draw(); } }, '›')] : []));
     }
     draw();
-    return { el: wrap, setRows(r) { rows = r; page = 0; draw(); }, redraw: draw, exportCsv };
+    return { el: wrap, setRows(r) { rows = r; page = 0; draw(); }, redraw: draw, exportCsv, columns: view.panel };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

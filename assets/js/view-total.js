@@ -127,6 +127,10 @@
       const periods = [...new Set(months.map(unit.key))];
       if (flt.preset === 'last') { flt.from = flt.to = periods[periods.length - 1]; }
       if (flt.preset === 'lastfull') { flt.from = flt.to = [...periods].reverse().find((k) => !periodRow(k).partial) || periods[periods.length - 1]; }
+      /* kỳ chọn nhanh: chỉ những kỳ không nhỏ hơn đơn vị đang xem và đang có dữ liệu */
+      const fits = { month: SD.periods.MONTHLY, quarter: ['quarter', 'lastquarter', 'year', 'lyear'], year: ['year', 'lyear'] };
+      const quickKeys = fits[flt.unit].filter((k) => SD.periods.monthsIn(k, months).length);
+      if (quickKeys.includes(flt.preset)) { const q = SD.periods.monthsIn(flt.preset, months); flt.from = unit.key(q[0]); flt.to = unit.key(q[q.length - 1]); }
 
       const selKeys = periods.filter((k) => k >= flt.from && k <= flt.to);
       const shift = flt.cmp === 'prev' ? -selKeys.length * unit.len : flt.cmp === 'yoy' ? -12 : 0;
@@ -161,8 +165,8 @@
 
       root.append(V.filterCard(
         V.fields(
-          V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset === 'custom') flt.preset = 'last'; draw(); })),
-          V.field('Kỳ', V.periodSelect(['last', 'lastfull', 'custom'], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); }, { last: unit.name + ' mới nhất', lastfull: unit.name + ' đủ gần nhất' })),
+          V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset !== 'lastfull') flt.preset = 'last'; draw(); })),
+          V.field('Kỳ', V.periodSelect(['last', ...quickKeys, 'lastfull', 'custom'], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); }, { last: unit.name + ' mới nhất', lastfull: unit.name + ' đủ gần nhất' })),
           V.field('Từ ' + unit.low, periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
           V.field('Đến ' + unit.low, periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
           V.field('So với', V.select(V.CMP, flt.cmp, (v) => { flt.cmp = v; draw(); }))),

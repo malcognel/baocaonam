@@ -46,10 +46,12 @@
       add: () => open(null),
       edit: () => picked().length === 1 && open(picked()[0]),
       reload,
+      columns: (at) => shownGrid && shownGrid.columns(at),
     });
+    let shownGrid = null;
     const onSelect = () => bar.set(picked().length);
 
-    const grid = () => U.dataTable({
+    const grid = () => (shownGrid = U.dataTable({
       rows: list, state: table, sheet: true, pageSize: 50, selected, rowId: (a) => a.id, onSelect, onRow: open,
       sort: { k: 'id', dir: 'asc' },
       cols: [
@@ -59,7 +61,7 @@
         { k: 'active', label: 'Trạng thái', get: (a) => (a.active ? 'Đang dùng' : 'Đã khóa') },
         { k: 'createdAt', label: 'Ngày tạo', get: (a) => a.createdAt, fmt: (v) => U.dtVN(v) },
       ],
-    }).el;
+    })).el;
 
     function draw() {
       onSelect();

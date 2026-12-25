@@ -4,9 +4,9 @@
   const SD = window.SD;
   const NS = (SD.orders = SD.orders || {});
 
-  /* open({ title, order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận),
+  /* open({ title, key (null = đơn mới), order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận),
      tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, onSave(đơn, 'save'|'copy'|'new', mã tag) }) */
-  NS.form = ({ title, order, catalog, sold, channels, statuses, warn, tags, onSave }) => {
+  NS.form = ({ title, key, order, catalog, sold, channels, statuses, warn, tags, onSave }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -25,8 +25,8 @@
 
     /* ô chọn có tìm kiếm cho một ô của đơn; vẫn gõ được giá trị mới. onPick: điền thêm ô liên quan */
     const inputs = {};
-    const choose = (k, options, onPick) => (inputs[k] = U.combo({ value: o[k], options, onType: (v) => { o[k] = v; touch(); }, onPick }));
-    const fill = (values) => Object.entries(values).forEach(([k, v]) => { if (v) { o[k] = v; inputs[k].input.value = v; } });
+    const choose = (k, options, onPick) => (inputs[k] = U.combo({ value: o[k], options, onType: (v) => { o[k] = v; touch(); if (k === 'tel') buyer.sync(); }, onPick }));
+    const fill = (values) => { Object.entries(values).forEach(([k, v]) => { if (v) { o[k] = v; inputs[k].input.value = v; } }); buyer.sync(); };
     const money = (k) => h('input', { class: 'inp', type: 'number', min: '0', inputmode: 'numeric', value: o[k] || 0, oninput: (e) => { o[k] = e.target.value === '' ? 0 : Number(e.target.value); touch(); showTotal(); } });
     const pick = (k, values) => V.select([...new Set([o[k], ...values].filter(Boolean))].map((v) => [v, v]), o[k], (v) => { o[k] = v; touch(); });
 
@@ -41,6 +41,8 @@
     const tagged = () => tags.list().filter((t) => tagIds.includes(t.id));
     const drawTags = () => tagBox.replaceChildren(NS.tags.cell(tagged(), () => tags.pick(tagIds, (ids) => { tagIds = ids; touch(); drawTags(); }, drawTags)));
     drawTags();
+
+    const buyer = NS.customerField(o, { key, touch });
 
     const rows = h('tbody');
     const undo = U.undoStack();
@@ -97,14 +99,15 @@
         h('div', null,
           U.formRow('Khách hàng', choose('cust', people, (c) => fill({ tel: c.tel, addr: c.addr }))),
           U.formRow('Điện thoại', choose('tel', O.phones(people), (c) => fill({ cust: c.cust, addr: c.addr }))),
+          h('div', { class: 'frow' }, h('span', null, 'Phân loại khách'), buyer.el),
           U.formRow('Địa chỉ', choose('addr', O.distinct(sold, 'addr'))),
           U.formRow('Ghi chú', h('textarea', { class: 'inp', oninput: (e) => { o.note = e.target.value; touch(); } }, o.note || '')),
           U.formRow('Thu ngân', choose('by', O.distinct(sold, 'by'))),
           U.formRow('NV bán hàng', choose('seller', O.distinct(sold, 'seller')))),
         h('div', null,
           U.formRow('Ngày tạo đơn', h('div', { class: 'dtime' },
-            V.dateInput(o.t.slice(0, 10), (v) => { o.t = v + o.t.slice(10); touch(); }),
-            h('input', { class: 'inp', type: 'time', 'aria-label': 'Giờ tạo đơn', value: o.t.slice(11, 16), onchange: (e) => { if (e.target.value) { o.t = o.t.slice(0, 10) + 'T' + e.target.value; touch(); } } })), true),
+            V.dateInput(o.t.slice(0, 10), (v) => { o.t = v + o.t.slice(10); touch(); buyer.sync(); }),
+            h('input', { class: 'inp', type: 'text', inputmode: 'numeric', placeholder: 'giờ:phút', 'aria-label': 'Giờ tạo đơn', value: o.t.slice(11, 16), onchange: (e) => { const t = SD.time.readTime(e.target.value); if (t) { o.t = o.t.slice(0, 10) + 'T' + t; touch(); buyer.sync(); } e.target.value = o.t.slice(11, 16); } })), true),
           U.formRow('Ngày giao hàng', V.dateInput(o.ship || '', (v) => { o.ship = v; touch(); }, { clearable: true })),
           U.formRow('Trạng thái', pick('st', statuses)),
           h('div', { class: 'frow' }, h('span', null, 'Tag'), tagBox),

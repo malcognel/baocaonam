@@ -11,7 +11,7 @@
   const last = {}; // sales, inv: mốc ở lần hỏi trước
 
   /* đang gõ trong trang hoặc đang mở popup thì chờ, vẽ lại lúc đó sẽ mất chỗ đang làm */
-  const typing = (el) => !!document.querySelector('.mask') || (el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox');
+  const typing = (el) => !!document.querySelector('.mask,.dpick,.colpop') || (el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox');
 
   async function tick(S) {
     const s = SD.cloud.cfg();

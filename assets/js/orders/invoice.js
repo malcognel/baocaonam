@@ -21,6 +21,7 @@
       tagBox.replaceChildren(act.onTag || list.length ? NS.tags.cell(list, act.onTag ? () => act.onTag(drawTags) : null) : '—');
     };
     drawTags();
+    const kind = NS.customer.classifier(NS.customer.allRows())(row);
     const kindName = (k) => D.KINDS[k] || '';
     const off = (l) => [money(l.disc), D.lineKind(l) ? h('small', { class: 'dk' }, kindName(D.lineKind(l))) : null];
     const cells = (l, i) => [i + 1, l.sku, l.name, l.unitName || '', U.int(l.q), money(l.price), money(l.gross), off(l), money(l.total)];
@@ -38,6 +39,7 @@
       h('div', { class: 'binfo' },
         info('Số', row.id), info('Ngày', `${U.dateVN(row.d)} ${row.time}`),
         info('Thu ngân', row.by), info('Điện thoại', row.tel),
+        info('Phân loại khách', kind && row.ck ? kind + ' (chọn tay)' : kind), info('NV bán hàng', row.seller),
         info('Khách hàng', row.cust), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
         info('Địa chỉ', row.addr), info('Kênh bán hàng', row.ch),
         info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`),

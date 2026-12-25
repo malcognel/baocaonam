@@ -192,6 +192,9 @@
   const catalogFlt = { preset: 'last', from: null, to: null, cmp: 'prev' };
   const moverFlt = { preset: 'd14', from: null, to: null, cmp: 'prev' };
 
+  /* kỳ đếm theo ngày → số ngày của kỳ; kỳ khác xem theo tháng */
+  const DAYS = { d7: 7, d14: 14, today: 1, yesterday: 1, week: 7, lastweek: 7 };
+
   /* từ bộ lọc ra: các ngày của kỳ này và kỳ so sánh, chỉ lấy ngày có chi tiết món, không tính hôm nay */
   function resolve(j, f) {
     const have = itemDays(j).filter((k) => k !== today());
@@ -200,14 +203,18 @@
     const range = (list) => (list.length ? (list.length === 1 ? U.dateVN(list[0]) : U.dateVN(list[0]) + '–' + U.dateVN(list[list.length - 1])) : '');
     const names = (list) => (list.length > 3 ? U.monthVN(list[0]) + ' → ' + U.monthVN(list[list.length - 1]) : list.map(U.monthVN).join(', '));
     let cur, prev = [], name, prevName = '';
-    if (f.preset === 'd7' || f.preset === 'd14') {
-      const n = Number(f.preset.slice(1)), cut = C.addDays(have[have.length - 1], -n);
-      cur = have.filter((k) => k > cut);
+    const n = DAYS[f.preset];
+    if (n) {
+      const q = SD.periods.range(f.preset);
+      const to = q ? q.to : have[have.length - 1], from = q ? q.from : C.addDays(to, 1 - n);
+      cur = have.filter((k) => k >= from && k <= to);
       name = range(cur);
-      if (f.cmp === 'prev') prev = have.filter((k) => k <= cut && k > C.addDays(cut, -n));
+      if (f.cmp === 'prev') prev = have.filter((k) => k >= C.addDays(from, -n) && k < from);
       if (f.cmp === 'yoy') { const set = new Set(cur.map((k) => (Number(k.slice(0, 4)) - 1) + k.slice(4))); prev = have.filter((k) => set.has(k)); }
       prevName = range(prev);
     } else {
+      const quick = SD.periods.monthsIn(f.preset, months);
+      if (quick.length) { f.from = quick[0]; f.to = quick[quick.length - 1]; }
       if (f.preset === 'last') { f.from = f.to = months[months.length - 1]; }
       if (f.preset === 'all') { f.from = months[0]; f.to = months[months.length - 1]; }
       if (!months.includes(f.from)) f.from = months[months.length - 1];
@@ -227,11 +234,14 @@
 
   function filterBar(j, f, p, draw) {
     const monthSel = (val, onPick) => V.select(p.months.slice().reverse().map((m) => [m, U.monthVN(m)]), val, (v) => { f.preset = 'custom'; onPick(v); draw(); });
-    const byMonth = f.preset !== 'd7' && f.preset !== 'd14';
+    const byMonth = !DAYS[f.preset];
+    /* chỉ đưa ra kỳ chọn nhanh đang có ngày bán (hôm nay không tính nên không hiện) */
+    const has = (k) => { const q = SD.periods.range(k); return p.have.some((d) => d >= q.from && d <= q.to); };
+    const quick = [...SD.periods.DAILY.filter(has), ...SD.periods.MONTHLY.filter((k) => SD.periods.monthsIn(k, p.months).length)];
     const home = f === moverFlt ? 'd14' : 'last'; // kỳ mặc định của trang
     return V.filterCard(
       V.fields(
-        V.field('Kỳ', V.periodSelect(['d7', 'd14', 'last', 'all', 'custom'], f.preset, (v) => { f.preset = v; draw(); })),
+        V.field('Kỳ', V.periodSelect(['last', ...quick, 'd7', 'd14', 'all', 'custom'], f.preset, (v) => { f.preset = v; draw(); })),
         byMonth ? V.field('Từ tháng', monthSel(f.from, (v) => { f.from = v; if (f.to < v) f.to = v; })) : null,
         byMonth ? V.field('Đến tháng', monthSel(f.to, (v) => { f.to = v; if (f.from > v) f.from = v; })) : null,
         V.field('So với', V.select(V.CMP, f.cmp, (v) => { f.cmp = v; draw(); }))),

@@ -23,8 +23,8 @@ Kênh bán luôn theo thứ tự Offline Hội An, Ký gửi, Online. Ngày luô
 | `V.chip` | Chọn một giá trị bằng một lần bấm, hoặc nhãn tĩnh | `V.chip(chữ, { on, onClick, dot, tag, title })` | `on` đang chọn; `dot` chấm màu; không `onClick` = nhãn tĩnh | `.chip`, `.chip.on`, `--brand`, `--pill` | thẻ lọc, cửa sổ sản phẩm, cửa sổ tìm kiếm |
 | `V.toggle` | Ô bật/tắt | `V.toggle(chữ, on, flip, title?)` | là `label.chip` | như `V.chip` | Mã cha & mã hàng, Dữ liệu & Import |
 | `V.select` | Ô chọn | `V.select([[giá trị, nhãn]], giá trị, onPick, attrs?)` | `attrs` thêm `title` | `.sel`, `--glass2`, `--pill` | mọi thẻ lọc, thanh công cụ bảng |
-| `V.periodSelect` | Ô "Kỳ" | `V.periodSelect(khóa, giá trị, onPick, nhãn?)` | khóa lấy từ `V.PERIODS`: `day d7 d14 last lastfull qtd ytd l12 lyear all custom`; `nhãn` đổi tên theo quý, năm | như `V.select` | mọi trang có "Kỳ" |
-| `V.dateInput` | Ô chọn ngày | `V.dateInput('YYYY-MM-DD', onPick, { min, max })` | hiện dd/mm/yy, bấm mở lịch của máy | `.datebox` | Doanh số Online, moments (xem theo ngày), Dữ liệu & Import |
+| `V.periodSelect` + `SD.periods` | Ô "Kỳ" | `V.periodSelect(khóa, giá trị, onPick, nhãn?)` | khóa lấy từ `V.PERIODS`: `last`, kỳ chọn nhanh `today yesterday week lastweek month lastmonth quarter lastquarter year lyear m1…m12` (`SD.periods.LIST`, tính theo ngày hôm nay), `day d7 d14 lastfull l12 all custom`; trang theo tháng chỉ đưa `SD.periods.MONTHLY` có dữ liệu (`monthsIn`) | như `V.select` | mọi trang có "Kỳ" |
+| `V.dateInput` + `SD.u.datePicker` (`common/datepicker.js`) | Ô chọn ngày, lịch theo theme (không dùng lịch của trình duyệt) | `V.dateInput('YYYY-MM-DD', onPick, { min, max, clearable })`; `U.datePicker(nút, { value, min, max, clearable, onPick })` | hiện dd/mm/yy, tuần bắt đầu thứ Hai, Esc chỉ đóng lịch | `.datebox`, `.dpick` | bộ lọc, lọc cột, sửa trong ô, popup đơn, Dữ liệu, moments |
 | `V.CMP` | Ba kiểu so sánh kỳ | `V.select(V.CMP, …)` | | | thẻ lọc có "So với" |
 | `V.lbl` | Nhãn trước ô lọc | `V.lbl(chữ, style?)` | `style` để thêm lề | `.lbl`, `--ink3` | `V.field`, `V.chipRow`, `V.metricBar`, Dữ liệu & Import |
 | `V.metricBar` | Chọn chỉ số ở trang xu hướng | `V.metricBar(METRICS, đang chọn, onPick, ghi chú)` | | `.tb`, `.chip` | Xu hướng & mùa vụ (SUNDAY, moments) |
@@ -48,7 +48,10 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
 | biến thể: cột tiền thu về | Cột số có nhãn "Doanh thu…" hoặc "Tổng thanh toán…" tự in đậm, màu chuỗi (SUNDAY xanh dương, moments cam), cả dòng tổng | không cần khai báo | mọi trang dùng `U.dataTable` (`td.rev`, `.c-sd`, `.c-mo`) |
-| `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang | `U.dataTable({ rows, cols, …, onRow, state })` | mọi trang |
+| `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang, chỗ cuộn | `U.dataTable({ rows, cols, …, onRow, openKey, state, id })`; có `openKey` thì chỉ link ở cột đó mở chi tiết | mọi trang |
+| `U.columns` (`common/columns.js`) | Dời (kéo tiêu đề hoặc mũi tên), co kéo, ẩn hiện cột; nhớ theo từng bảng trên máy (`sd_cols`) | tự có trong `U.dataTable`; nút "Cột": `grid.columns(nút)` | mọi bảng `U.dataTable` |
+| `U.editCell` (`common/cell-edit.js`) | Sửa ngay trong ô (chữ, danh sách, ngày); Enter/bấm ra ngoài lưu, Esc bỏ | `cols[].edit = { type, label, value, options, can, save }`; khai báo ở `orders/cells.js`, `products/cells.js` | Đơn hàng, Sản phẩm |
+| Điều khiển trình duyệt (`assets/css/controls.css`) | Ô chọn, ô tích, ô tròn, ô số, ô tìm theo token theme | chỉ cần `class="sel"` cho ô chọn | mọi trang |
 | biến thể: lọc theo cột | Ô lọc dưới tiêu đề cột | `cols[].filter: 'text' \| 'num' \| 'date' \| [[giá trị, nhãn]]` | Sản phẩm, Đơn hàng |
 | biến thể: chọn dòng | Ô chọn từng dòng và chọn tất cả dòng đang lọc | `selected: Set`, `rowId`, `onSelect` | Sản phẩm |
 | `SD.dailyEdits.apply`, `.diff`, `.lineOf` | Áp chỉnh sửa lên đơn, tính phần khác so với file (`daily-edits.js`) | `apply(orders, edits)`, `diff(đơnFile, đơnMuốnCó)` | mọi trang Doanh số Online |
@@ -115,6 +118,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.orders.tags` (`orders/tags-model.js`, `orders/tags.js`) | Tag theo dõi đơn: ô trong bảng, popup gắn, tạo, sửa chữ và màu, xóa (có test) | `cell(tags, mở)`, `popup({ row, edits, write })`, `chip(tag)`; dữ liệu ở `store.edits` khóa `tag:` và `tags:`; class `.otag`, `.otags`, `.swatch` | Đơn hàng |
 | `SD.orders.discount` (`orders/discount.js`), `SD.orders.lineDiscount` / `voucherDiscount` (`orders/form-discount.js`) | Phân loại giảm giá: Giảm %, Giảm tiền, Mua nhiều ưu đãi, Tặng kèm, Giảm phí giao; đơn từ file thì đoán (có test) | `names(đơn)`, `lineKind(dòng)`, `voucherKind(đơn)`; lưu `dk` (dòng), `vk`, `shipOff` (đơn); `shipOff` chỉ ghi nhận, không trừ vào tổng | popup, phiếu, cột và bộ lọc Đơn hàng |
 | `SD.orders.tags.popup` | Gắn, tạo, sửa, xóa tag; cùng một popup cho cột Tag, phiếu hóa đơn và popup sửa đơn (`draft`: chỉ ghi khi lưu đơn) | `T.popup({ row, edits, write, draft })`, ô hiển thị `T.cell(tags, onOpen)` | Đơn hàng |
+| `SD.orders.customer` + `SD.orders.customerField` | Phân loại khách theo SĐT (Khách mới, Khách cũ, Khách Shopee); ô chọn tay + nút Kiểm tra | `classifier(rows)(đơn)`, `check(rows, đơn)`; lưu tay ở `ck` | Đơn hàng: cột, lọc, phiếu, popup sửa, popup danh sách |
 | `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { canExport, onEdit, onCopy, onRemove, onRevert })`, nút chỉ hiện khi truyền hàm | Đơn hàng, popup danh sách đơn |
 | `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, warn, onSave })`, `warn` thêm vào câu xác nhận | Đơn hàng |
 | `SD.orders.listPopup` (`orders/list-popup.js`) | Bấm một dòng báo cáo, xem các đơn trong dòng đó (chỉ xem) | `listPopup({ title, rows, may })` | Doanh số Online · Theo ngày, Theo kênh |

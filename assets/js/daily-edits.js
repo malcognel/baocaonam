@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
-  const ORDER_KEYS = ['t', 'ch', 'st', 'voucher', 'cust', 'tel', 'addr', 'note', 'by', 'seller', 'ship', 'partner', 'fee', 'paid', 'cod', 'inv', 'vk', 'shipOff'];
+  const ORDER_KEYS = ['t', 'ch', 'st', 'voucher', 'cust', 'tel', 'addr', 'note', 'by', 'seller', 'ship', 'partner', 'fee', 'paid', 'cod', 'inv', 'vk', 'shipOff', 'ck'];
   const LINE_KEYS = ['sku', 'name', 'unitName', 'q', 'price', 'disc', 'dk'];
 
   /* dòng hàng nhập hoặc sửa tay: tự tính tiền hàng, thành tiền, giá bán */

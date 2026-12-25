@@ -51,6 +51,8 @@
       if (flt.preset === 'd7' || flt.preset === 'd14') { flt.to = last; flt.from = new Date(Date.parse(last + 'T12:00:00Z') - (Number(flt.preset.slice(1)) - 1) * 86400000).toISOString().slice(0, 10); }
       if (flt.preset === 'last') { flt.from = last.slice(0, 8) + '01'; flt.to = last; }
       if (flt.preset === 'all') { flt.from = days[0]; flt.to = last; }
+      const quick = SD.periods.range(flt.preset);
+      if (quick) { flt.from = quick.from; flt.to = quick.to; }
       const channels = group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
       if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
       const ch = goods ? 'all' : flt.ch; // hàng hóa dùng chung mọi kênh: trang Sản phẩm không lọc kênh
@@ -63,7 +65,7 @@
       const clear = dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.st = 'live'; if (!goods) flt.ch = 'all'; draw(); }) : null;
       rootEl.append(V.filterCard(
         V.fields(
-          V.field('Kỳ', V.periodSelect(['day', 'd7', 'd14', 'last', 'all', 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
+          V.field('Kỳ', V.periodSelect(['last', ...SD.periods.LIST.map(([k]) => k), 'day', 'd7', 'd14', 'all', 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
           V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
           V.field('Đến ngày', dateInput('to'), { tag: 'div' }),
           V.field('Trạng thái', V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))),

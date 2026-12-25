@@ -83,6 +83,7 @@
       reload,
       import: () => M.importDialog({ items: () => doc.items, commit }),
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
+      columns: (at) => grid && grid.columns(at),
     });
     const onSelect = () => bar.set(picked().length);
 
@@ -108,9 +109,10 @@
       const money = (k, label) => ({ k, label, num: true, sum: false, filter: 'num', get: (r) => price(r, k), fmt: U.vnd });
       const sold = (k, label, fmt) => ({ k, label, num: true, filter: 'num', get: (r) => r.sale[k], fmt: (v) => (v ? fmt(v) : '') });
       const yes = (r) => (r.unlisted ? '' : r.show ? 'Có' : 'Không');
+      const cells = readOnly ? {} : M.cells({ cost: may.cost, items: () => doc.items, commit });
       grid = U.dataTable({
         rows: shown, state: table, sheet: true, pageSize: 50, csv: 'san-pham', selected, rowId: (r) => r.id, canSelect: (r) => !r.unlisted, onSelect,
-        sort: { k: 'name', dir: 'asc' }, onRow: openRow,
+        sort: { k: 'name', dir: 'asc' }, onRow: openRow, openKey: 'name',
         cols: [
           word('sku', 'Mã SKU'),
           word('barcode', 'Mã vạch'),
@@ -128,7 +130,7 @@
           sold('orders', 'Số đơn', U.int),
           sold('gross', 'Tiền hàng', U.vnd),
           sold('disc', 'Giảm giá', U.vnd),
-        ],
+        ].map((c) => Object.assign(c, { edit: cells[c.k] })),
       });
       return grid.el;
     }

@@ -1,0 +1,90 @@
+/* Điều khiển mà trình duyệt tự vẽ: ô chọn, lịch, ô tích, ô tròn, ô số, ô tìm. Tất cả đi theo token của theme. */
+
+/* ---------- ô chọn: danh sách xổ xuống cùng kiểu với ô có tìm kiếm (.combo-list) ----------
+   Cần appearance:base-select (Chrome, Edge). Trình duyệt khác giữ danh sách của máy, chỉ đổi màu. */
+select option{color:var(--ink);background:var(--bg)}
+
+@supports (appearance:base-select){
+  select.sel,select.fop,select.sel::picker(select),.fc select.fop::picker(select){appearance:base-select}
+
+  select.sel{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;line-height:1.5;cursor:pointer}
+  .fc select.fop{appearance:base-select;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  select.sel::picker-icon{content:"▾";margin-inline-start:auto;color:var(--ink3);font-size:11px;transition:rotate .15s}
+  select.sel:open::picker-icon{rotate:180deg}
+  select.fop::picker-icon{display:none}
+
+  select.sel::picker(select),select.fop::picker(select){
+    min-width:anchor-size(width);max-height:min(340px,60vh);overflow-y:auto;margin-block:4px;padding:4px;
+    background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-xs);box-shadow:var(--gshadow)}
+
+  select.sel option,select.fop option{display:flex;align-items:center;min-height:34px;padding:6px 12px;border-radius:var(--radius-xs);
+    background:transparent;color:var(--ink);font-size:13.5px;font-weight:400;white-space:nowrap;cursor:pointer;outline:0}
+  select.sel option::checkmark,select.fop option::checkmark{display:none}
+  select.sel option:hover,select.fop option:hover,select.sel option:focus-visible,select.fop option:focus-visible{background:var(--brand-soft)}
+  select.sel option:checked,select.fop option:checked{background:var(--brand-soft);color:var(--brand);font-weight:650}
+}
+
+/* bảng: ô lọc hẹp, chữ không bị cắt */
+table.t tr.flt select.sel{min-width:92px;padding-inline:10px}
+
+/* ---------- lịch chọn ngày (SD.u.datePicker) ---------- */
+button.sel{text-align:left;cursor:pointer}
+.dpick{position:fixed;z-index:75;width:284px;max-width:calc(100vw - 16px);padding:10px;background:var(--bg);color:var(--ink);
+  border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:var(--gshadow)}
+.dpick-head{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.dpick-head .sel{flex:1;min-width:0;border-color:var(--line)}
+.dpick-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dpick-grid b{font-size:11px;color:var(--ink3);padding:4px 0}
+.dpick button.dpick-nav,.dpick-grid button{border:1px solid transparent;background:transparent;border-radius:var(--radius-xs);cursor:pointer;min-height:34px}
+.dpick button.dpick-nav{width:34px;flex:none;font-size:18px;color:var(--ink2)}
+.dpick-grid button:hover:not(:disabled),.dpick button.dpick-nav:hover{background:var(--brand-soft)}
+.dpick-grid button.out{color:var(--ink3)}
+.dpick-grid button.now{border-color:var(--brand)}
+.dpick-grid button.on{background:var(--brand);color:#fff;font-weight:650}
+.dpick-grid button:disabled{opacity:.35;cursor:default}
+.dpick-foot{display:flex;gap:8px;margin-top:8px}
+.dpick-foot .sp{flex:1}
+
+/* ---------- ô tích, ô tròn ---------- */
+input[type=checkbox],input[type=radio]{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;flex:none;display:inline-grid;place-content:center;
+  vertical-align:middle;border:1.5px solid var(--ink3);border-radius:6px;background:var(--glass2);cursor:pointer}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]:checked,input[type=checkbox]:indeterminate,input[type=radio]:checked{background:var(--brand);border-color:var(--brand)}
+input[type=checkbox]:checked::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+input[type=checkbox]:indeterminate::after{content:"";width:10px;height:2px;background:#fff;border:0;transform:none}
+input[type=radio]:checked::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--brand-soft);outline-offset:1px}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.45;cursor:default}
+
+/* ---------- cột của bảng: kéo dời, kéo rộng, chọn cột; sửa trong ô ---------- */
+table.t th[data-col]{user-select:none}
+.cgrip{position:absolute;top:0;right:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}
+.cgrip:hover{background:var(--brand-soft)}
+table.t th.cdrag{opacity:.5}
+table.t th.cdrop-l{box-shadow:inset 3px 0 0 var(--brand)}
+table.t th.cdrop-r{box-shadow:inset -3px 0 0 var(--brand)}
+table.t.fixed{table-layout:fixed;min-width:0}
+table.t.fixed th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.t.fixed td{max-width:none}
+.colpop{position:fixed;z-index:75;max-height:min(420px,70vh);overflow:auto;background:var(--bg)}
+.colrow{display:flex;gap:4px;align-items:center}
+.colrow label{flex:1;min-width:0}
+.colrow .btn{min-width:32px;justify-content:center;padding:2px 8px}
+.colreset{margin-top:8px;width:100%;justify-content:center}
+table.t td.ed{cursor:text}
+table.t td.ed:hover{box-shadow:inset 0 0 0 1px var(--brand)}
+table.t td.editing{padding:4px 6px;overflow:visible}
+table.t td.editing .inp,table.t td.editing .sel{width:100%;min-width:130px;min-height:30px;padding-block:3px}
+.linkbtn{border:0;background:transparent;padding:0;cursor:pointer;color:var(--brand);font:inherit;font-weight:550;text-align:inherit}
+.linkbtn:hover{text-decoration:underline}
+
+/* ---------- ô số, ô tìm ---------- */
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:14px;height:14px;cursor:pointer;background:var(--ink3);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
+
+@media (max-width:700px){
+  select.sel option,select.fop option{min-height:42px;font-size:15px}
+  .dpick-grid button{min-height:40px}
+}

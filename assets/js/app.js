@@ -20,18 +20,16 @@
     const M = S.M, f = S.flt;
     if (!M || !M.months.length) return;
     const last = M.lastMonth;
-    const y = last.slice(0, 4);
     const lastFull = [...M.months].reverse().find((m) => !M.info[m].partial) || last;
     const P = {
       last: [last, last],
       lastfull: [lastFull, lastFull],
-      qtd: [y + '-' + String(Math.floor((+last.slice(5) - 1) / 3) * 3 + 1).padStart(2, '0'), last],
-      ytd: [y + '-01', last],
       l12: [C.addMonths(last, -11), last],
-      lyear: [(+y - 1) + '-01', (+y - 1) + '-12'],
       all: [M.firstMonth, last],
     };
     if (P[f.preset]) { f.from = P[f.preset][0]; f.to = P[f.preset][1]; }
+    const quick = SD.periods.monthsIn(f.preset, M.months);
+    if (quick.length) { f.from = quick[0]; f.to = quick[quick.length - 1]; }
     if (f.from < M.firstMonth) f.from = M.firstMonth;
   }
   S.cur = () => ({ from: S.flt.from, to: S.flt.to, cm: S.flt.cm, groups: S.flt.groups });
@@ -64,7 +62,7 @@
     const clear = () => { f.groups = null; f.cm = 7; if (full) { f.preset = 'last'; f.cmp = 'prev'; applyPreset(); } render(); };
     return V.filterCard(
       full ? V.fields(
-        V.field('Kỳ', V.periodSelect(['last', 'lastfull', 'qtd', 'ytd', 'l12', 'lyear', 'all', 'custom'], f.preset, (v) => { f.preset = v; applyPreset(); render(); })),
+        V.field('Kỳ', V.periodSelect(['last', ...SD.periods.MONTHLY.filter((k) => SD.periods.monthsIn(k, M.months).length), 'lastfull', 'l12', 'all', 'custom'], f.preset, (v) => { f.preset = v; applyPreset(); render(); })),
         V.field('Từ tháng', V.select(months, f.from, (v) => { f.from = v; f.preset = 'custom'; if (f.to < f.from) f.to = f.from; render(); })),
         V.field('Đến tháng', V.select(months, f.to, (v) => { f.to = v; f.preset = 'custom'; if (f.to < f.from) f.from = f.to; render(); })),
         V.field('So với', V.select(V.CMP, f.cmp, (v) => { f.cmp = v; render(); }))) : null,

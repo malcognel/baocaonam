@@ -53,22 +53,21 @@
   V.CMP = [['prev', 'Kỳ trước'], ['yoy', 'Cùng kỳ năm trước'], ['none', 'Không so sánh']];
 
   /* danh sách "Kỳ" chung: một thứ tự, một tên. Trang chỉ chọn những mục dữ liệu của mình tính được */
-  V.PERIODS = [['day', 'Ngày mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'], ['last', 'Tháng mới nhất'], ['lastfull', 'Tháng đủ gần nhất'],
-    ['qtd', 'Quý này'], ['ytd', 'Từ đầu năm'], ['l12', '12 tháng gần nhất'], ['lyear', 'Năm trước'], ['all', 'Toàn bộ'], ['custom', 'Tùy chọn…']];
+  V.PERIODS = [['last', 'Tháng mới nhất'], ...SD.periods.LIST, ['day', 'Ngày mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'],
+    ['lastfull', 'Tháng đủ gần nhất'], ['l12', '12 tháng gần nhất'], ['all', 'Toàn bộ'], ['custom', 'Khác']];
   /** ô chọn kỳ. labels: đổi tên mục theo đơn vị đang xem (quý, năm) */
   V.periodSelect = (keys, value, onPick, labels = {}) => V.select(V.PERIODS.filter(([k]) => keys.includes(k)).map(([k, t]) => [k, labels[k] || t]), value, onPick);
 
-  /** ô ngày hiện dd/mm/yy; bấm vào mở lịch của máy. attrs: min, max */
-  /* ô ngày luôn hiện dd/mm/yy. attrs.clearable: cho phép xóa ngày (gọi onPick('')) */
+  /* ô ngày luôn hiện dd/mm/yy, bấm mở lịch theo theme (common/datepicker.js).
+     attrs: min, max, clearable (cho phép xóa ngày, gọi onPick('')), 'aria-label' */
   V.dateInput = (value, onPick, attrs) => {
-    const { clearable, ...rest } = attrs || {};
+    const { clearable, min, max, 'aria-label': label } = attrs || {};
     const text = (v) => (v ? U.dateVN(v) : 'dd/mm/yy');
-    const shown = h('span', { class: 'sel' }, text(value));
-    return h('span', { class: 'datebox' }, shown,
-      h('input', Object.assign({ type: 'date', value }, rest, {
-        onclick: (e) => { try { e.target.showPicker(); } catch (x) { /* trình duyệt không hỗ trợ thì lịch mở theo cách mặc định */ } },
-        onchange: (e) => { if (!e.target.value && !clearable) return; shown.textContent = text(e.target.value); onPick(e.target.value); },
-      })));
+    let now = value || '';
+    const say = (btn) => { btn.textContent = text(now); btn.setAttribute('aria-label', (label || 'Chọn ngày') + ': ' + text(now)); };
+    const shown = h('button', { type: 'button', class: 'sel', onclick: () => U.datePicker(shown, { value: now, min, max, clearable, onPick: (v) => { now = v; say(shown); onPick(v); } }) });
+    say(shown);
+    return h('span', { class: 'datebox' }, shown);
   };
 
   /** thẻ bộ lọc, lưới ô lọc trong thẻ, dòng tóm tắt cuối thẻ, ô lọc có nhãn */

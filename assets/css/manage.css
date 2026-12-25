@@ -14,6 +14,11 @@ table.t.sheet td .link,.link{color:var(--brand);font-weight:550}
 .fc{display:flex;gap:3px;align-items:center}
 .fc .fop{width:34px;flex:none;min-height:30px;border:1px solid var(--line);border-radius:var(--radius-xs);background:var(--glass2);padding:0 2px;appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer;font-weight:400}
 .pg .sp{flex:1}
+/* phân loại khách: cột hẹp thì nút Kiểm tra xuống dòng, không bị bóp */
+.frow .ckrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.frow .ckrow .sel{flex:1 1 170px;width:auto}
+.frow .ckrow .btn{white-space:nowrap}
+.cknote{display:block;color:var(--ink3);font-size:11px}
 .frow .dtime{display:flex;flex-wrap:wrap;gap:8px}
 .frow .dtime .datebox{flex:1 1 118px}
 .frow .dtime .inp{width:130px;flex:none}
