@@ -186,7 +186,7 @@
   async function resetLocal(keepUndo) {
     if (keepUndo) await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv') });
     else await idbDel('reset_backup');
-    for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'orders_base', 'cloud_marketing', 'cloud_targets', 'mkt_todo']) await idbDel(k);
+    for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'cloud_customers', 'orders_base', 'cloud_marketing', 'cloud_targets', 'mkt_todo']) await idbDel(k);
   }
   async function undoReset() {
     const back = (await idbGet('reset_backup')) || {};
