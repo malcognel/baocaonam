@@ -10,6 +10,8 @@
   const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   const money = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
   const ratio = (a, b) => (b ? a / b : null);
+  const vn = (n, digits) => n.toFixed(digits).replace('.', ',');
+  const short = (n) => (n >= 1e6 ? vn(n / 1e6, 1) + ' tr' : Math.round(n / 1000) + 'k');
 
   /* bài chấm theo gì: tin nhắn, lượt bấm (chiến dịch kéo truy cập), hay không chấm giá (nhận biết, bán hàng) */
   const goalOf = (objective) => (/TRAFFIC|LINK_CLICKS/i.test(objective) ? 'clicks' : /AWARENESS|REACH|SALES|CONVERSIONS/i.test(objective) ? null : 'msgs');
@@ -45,27 +47,29 @@
     return x;
   }
 
-  /* một bài chỉ nhận một gợi ý, theo thứ tự ưu tiên của TYPES */
+  /* một bài chỉ nhận một gợi ý, theo thứ tự ưu tiên của TYPES: [loại, lý do, đề nghị, nhãn ngắn, số kèm] */
   function judge(ads, dates, id, avg, today, L) {
     const i = ads.info[id], t = sum(ads, dates, id), goal = goalOf(i.objective);
-    if (expired(i.name + ' ' + i.campaign, today) && t.spend > 0) return ['expired', `Tên bài là đợt đã qua mà vẫn chạy, ${L.days} ngày tiêu ${money(t.spend)}.`, 'Kiểm tra và tắt nếu chương trình đã hết.'];
+    if (expired(i.name + ' ' + i.campaign, today) && t.spend > 0) return ['expired', `Tên bài là đợt đã qua mà vẫn chạy, ${L.days} ngày tiêu ${money(t.spend)}.`, 'Kiểm tra và tắt nếu chương trình đã hết.', 'đợt đã hết', 'tiêu ' + short(t.spend)];
     if (goal) {
       const unit = UNIT[goal], cost = ratio(t.spend, t[goal]), mean = avg[goal];
       if (t.spend >= L.offSpend && (!t[goal] || cost >= L.offTimes * mean)) {
-        return ['off', t[goal] ? `${L.days} ngày tiêu ${money(t.spend)}, ${money(cost)} mỗi ${unit}, trung bình ${money(mean)}.` : `${L.days} ngày tiêu ${money(t.spend)} mà không có ${unit} nào.`, 'Tắt, hoặc đổi nội dung và tệp khách.'];
+        return ['off', t[goal] ? `${L.days} ngày tiêu ${money(t.spend)}, ${money(cost)} mỗi ${unit}, trung bình ${money(mean)}.` : `${L.days} ngày tiêu ${money(t.spend)} mà không có ${unit} nào.`, 'Tắt, hoặc đổi nội dung và tệp khách.',
+          t[goal] ? `đắt gấp ${vn(cost / mean, 1)} lần` : `0 ${unit}`, 'tiêu ' + short(t.spend)];
       }
       const last = dates.slice(-3).map((d) => { const x = sum(ads, [d], id); return x[goal] && x.spend ? x.spend / x[goal] : null; });
       if (last.length === 3 && last.every((c) => c !== null) && last[0] < last[1] && last[1] < last[2] && last[2] > mean) {
-        return ['down', `Giá mỗi ${unit} tăng 3 ngày liền: ${last.map(money).join(', ')}.`, 'Giảm ngân sách hoặc làm mới nội dung.'];
+        return ['down', `Giá mỗi ${unit} tăng 3 ngày liền: ${last.map(money).join(', ')}.`, 'Giảm ngân sách hoặc làm mới nội dung.', 'giá tăng 3 ngày', `${money(last[0])} → ${money(last[2])}`];
       }
       if (t[goal] >= L.upResults && cost <= L.upTimes * mean) {
         const budget = i.budget ? ` từ ${money(i.budget)} lên ${money(i.budget * (1 + L.upStep))} mỗi ngày${i.shared ? ' (ngân sách chung của chiến dịch)' : ''}` : '';
-        return ['up', `${money(cost)} mỗi ${unit}, rẻ hơn trung bình ${money(mean)}; ${L.days} ngày được ${t[goal]} ${unit}.`, `Tăng ${L.upStep * 100}%${budget}.`];
+        return ['up', `${money(cost)} mỗi ${unit}, rẻ hơn trung bình ${money(mean)}; ${L.days} ngày được ${t[goal]} ${unit}.`, `Tăng ${L.upStep * 100}%${budget}.`,
+          `rẻ hơn ${Math.round((1 - cost / mean) * 100)}%`, i.budget ? `${short(i.budget)} → ${short(i.budget * (1 + L.upStep))}/ngày` : `+${L.upStep * 100}%`];
       }
     }
     const a = sum(ads, dates.slice(-3), id), b = sum(ads, dates.slice(0, -3), id);
     if (i.freq >= L.freq && a.impr && b.impr && a.clicks / a.impr <= L.ctrDrop * (b.clicks / b.impr)) {
-      return ['content', `Mỗi người đã thấy ${i.freq.toFixed(1)} lần, CTR 3 ngày gần nhất giảm còn ${(100 * a.clicks / a.impr).toFixed(2)}%.`, 'Làm content mới thay bài này.'];
+      return ['content', `Mỗi người đã thấy ${i.freq.toFixed(1)} lần, CTR 3 ngày gần nhất giảm còn ${(100 * a.clicks / a.impr).toFixed(2)}%.`, 'Làm content mới thay bài này.', `đã thấy ${vn(i.freq, 1)} lần`, `CTR ${vn(100 * a.clicks / a.impr, 2)}%`];
     }
     return null;
   }
@@ -92,8 +96,8 @@
     for (const id of live) {
       const found = judge(ads, dates, id, avg, today, L);
       if (!found) continue;
-      const [type, why, action] = found, i = ads.info[id];
-      items.push({ key: id + ':' + type, type, name: i.name, campaign: i.campaign, why, action, spend: sum(ads, dates, id).spend,
+      const [type, why, action, tag, num] = found, i = ads.info[id];
+      items.push({ key: id + ':' + type, type, name: i.name, campaign: i.campaign, why, action, tag, num, spend: sum(ads, dates, id).spend,
         message: `Nhờ agency kiểm bài "${i.name}" (chiến dịch ${i.campaign}): ${why} Đề nghị: ${action}` });
     }
     items.sort((x, y) => rank.indexOf(x.type) - rank.indexOf(y.type) || y.spend - x.spend);

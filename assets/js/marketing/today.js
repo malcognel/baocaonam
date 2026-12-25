@@ -1,13 +1,24 @@
-/* Khối "Việc hôm nay": ngày gần nhất so với cả tuần, và việc nên làm kèm tin nhắn soạn sẵn cho agency. */
+/* Khối "Việc hôm nay": mỗi nhóm việc một khối, mỗi bài một dòng; bấm vào dòng mới hiện lý do và tin nhắn gửi agency. */
 (function () {
   'use strict';
   const SD = window.SD;
   const M = SD.marketing;
   const KEY = 'mkt_todo'; // trạng thái từng việc, giữ trên máy này 7 ngày
   const STATES = [['told', 'Đã nhắc'], ['done', 'Đã làm'], ['skip', 'Bỏ qua']];
-  let marks = null;
+  const opened = new Set();
+  let marks = null, filter = 'all', showDone = false;
 
   const vnDay = (shift) => new Date(Date.now() + 7 * 3600000 - shift * 86400000).toISOString().slice(0, 10);
+
+  /* một dòng số của ngày gần nhất; giá mỗi tin tăng là xấu */
+  function pulseLine(p) {
+    const U = SD.u, h = U.h;
+    const change = p.cpmsg && p.avgCpmsg ? Math.round((p.cpmsg / p.avgCpmsg - 1) * 100) : 0;
+    const part = (label, value) => h('span', null, label + ' ', h('b', null, value));
+    return h('div', { class: 'todo-pulse' }, h('b', null, 'Ngày ' + U.dateS(p.d)), part('chi', U.short(p.spend)), part('tin nhắn', U.int(p.msgs)),
+      part('mỗi tin', p.cpmsg ? U.vnd(p.cpmsg) : '–'),
+      change ? h('span', { class: change > 0 ? 'todo-bad' : 'todo-good' }, `${change > 0 ? '▲ đắt hơn' : '▼ rẻ hơn'} ${Math.abs(change)}% so với 7 ngày trước`) : null);
+  }
 
   M.todayCard = (doc, redraw) => {
     const U = SD.u;
@@ -18,20 +29,33 @@
       SD.data.kvGet(KEY).then((kept) => { marks = Object.fromEntries(Object.entries(kept || {}).filter(([, m]) => m.d >= vnDay(7))); redraw(); });
     }
     const copy = (text) => navigator.clipboard.writeText(text).then(() => U.toast('Đã copy, dán vào tin nhắn gửi agency'), () => U.toast('Trình duyệt không cho copy'));
+    const state = (x) => (marks[x.key] && marks[x.key].s) || '';
+    const closed = (x) => state(x) === 'done' || state(x) === 'skip';
     const mark = (key, s) => {
       if (marks[key] && marks[key].s === s) delete marks[key]; else marks[key] = { s, d: vnDay(0) };
       SD.data.kvSet(KEY, marks);
       redraw();
     };
+    const row = (x) => {
+      const open = opened.has(x.key);
+      const [head, second, ...rest] = x.name.split('_');
+      return h('div', { class: 'todo-item' + (closed(x) ? ' off' : '') },
+        h('button', { type: 'button', class: 'todo-row', 'aria-expanded': String(open), onclick: () => { if (open) opened.delete(x.key); else opened.add(x.key); redraw(); } },
+          h('span', { class: 'todo-name' }, h('b', null, [head, second].filter(Boolean).join(' · ')),
+            h('small', null, [x.campaign.replace(/^Sunday_/, ''), ...rest].join(' · ') + (state(x) === 'told' ? ' · đã nhắc' : ''))),
+          h('span', { class: 'todo-tag todo-' + x.type }, x.tag),
+          h('span', { class: 'todo-num' }, x.num),
+          h('span', { class: 'todo-arrow', 'aria-hidden': 'true' }, open ? '▴' : '▾')),
+        open ? h('div', { class: 'todo-more' }, h('div', null, x.why, ' ', h('b', null, x.action)),
+          h('div', { class: 'todo-act' }, h('button', { class: 'btn', onclick: () => copy(x.message) }, 'Copy nhắn agency'),
+            STATES.map(([s, label]) => V.chip(label, { on: state(x) === s, onClick: () => mark(x.key, s) })))) : null);
+    };
+
     const today = vnDay(0);
     const parts = [];
-
     const p = M.pulse(doc.days, today);
     if (p) {
-      parts.push(V.kpiGrid({},
-        V.kpi({ title: `Chi tiêu ${U.dateS(p.d)}`, value: U.short(p.spend), sub: `trung bình 7 ngày trước: ${U.short(p.avgSpend)}` }),
-        V.kpi({ title: `Tin nhắn ${U.dateS(p.d)}`, value: U.int(p.msgs), sub: `trung bình 7 ngày trước: ${U.int(Math.round(p.avgMsgs))}` }),
-        V.kpi({ title: 'Giá mỗi tin', value: p.cpmsg ? U.vnd(p.cpmsg) : '–', sub: p.avgCpmsg ? `trung bình 7 ngày trước: ${U.vnd(p.avgCpmsg)}` : '' })));
+      parts.push(pulseLine(p));
       if (p.d < vnDay(1)) parts.push(V.banner('warn', `Số quảng cáo mới đến ${U.dateVN(p.d)}. Bấm "Cập nhật ngay" để lấy số mới.`));
     }
     if (doc.adsError) parts.push(V.banner('err', 'Chưa lấy được số từng bài: ' + doc.adsError));
@@ -40,20 +64,25 @@
       parts.push(V.banner('info', 'Chưa có số từng bài quảng cáo nên chưa có gợi ý.'));
     } else {
       const r = M.suggest(doc.ads, today);
-      const open = r.items.filter((x) => !marks[x.key] || marks[x.key].s === 'told');
-      const names = Object.fromEntries(M.TYPES);
-      const rank = (x) => (marks[x.key] && marks[x.key].s !== 'told' ? 1 : 0); // việc xong hoặc bỏ qua xuống cuối
-      if (!r.items.length) parts.push(V.banner('info', `Không có bài nào cần xử lý trong ${r.live} bài đang chạy.`));
+      const todo = r.items.filter((x) => !closed(x));
+      const done = r.items.filter(closed);
+      const groups = M.TYPES.map(([type, label]) => ({ type, label, list: todo.filter((x) => x.type === type) })).filter((g) => g.list.length);
+      if (!groups.some((g) => g.type === filter)) filter = 'all';
+      const shown = groups.filter((g) => filter === 'all' || g.type === filter);
+      const pick = (type, label, n) => V.chip(`${label} ${n}`, { on: filter === type, onClick: () => { filter = type; redraw(); } });
+      if (!todo.length) parts.push(V.banner('info', `Không còn việc nào trong ${r.live} bài đang chạy.`));
       else {
-        parts.push(h('div', { class: 'todo-head' }, h('b', null, `${open.length} việc cần xem, ${r.live} bài đang chạy`),
-          h('button', { class: 'btn', disabled: !open.length, onclick: () => copy(open.map((x, i) => `${i + 1}. ${x.message}`).join('\n')) }, 'Copy cả danh sách')));
-        parts.push(h('div', { class: 'todo' }, r.items.slice().sort((a, b) => rank(a) - rank(b)).map((x) => h('div', { class: 'todo-item' + (rank(x) ? ' off' : '') },
-          h('div', null, h('span', { class: 'pill todo-' + x.type }, names[x.type]), ' ', h('b', null, x.name), h('span', { class: 'todo-camp' }, x.campaign)),
-          h('div', null, x.why, ' ', h('b', null, x.action)),
-          h('div', { class: 'todo-act' }, h('button', { class: 'btn', onclick: () => copy(x.message) }, 'Copy nhắn agency'),
-            STATES.map(([s, label]) => V.chip(label, { on: Boolean(marks[x.key] && marks[x.key].s === s), onClick: () => mark(x.key, s) })))))));
+        parts.push(h('div', { class: 'todo-head' },
+          h('div', { class: 'todo-act' }, pick('all', 'Tất cả', todo.length), groups.map((g) => pick(g.type, g.label, g.list.length))),
+          h('button', { class: 'btn', onclick: () => copy(shown.flatMap((g) => g.list).map((x, i) => `${i + 1}. ${x.message}`).join('\n')) }, 'Copy cả danh sách')));
+        shown.forEach((g) => parts.push(h('section', { class: 'todo-group' }, h('h4', { class: 'todo-' + g.type }, `${g.label} (${g.list.length})`), g.list.map(row))));
+      }
+      if (done.length) {
+        parts.push(h('section', { class: 'todo-group' },
+          h('button', { type: 'button', class: 'todo-toggle', 'aria-expanded': String(showDone), onclick: () => { showDone = !showDone; redraw(); } }, `Đã xử lý (${done.length}) ${showDone ? '▴' : '▾'}`),
+          showDone ? done.map(row) : null));
       }
     }
-    return V.card('Việc hôm nay', 'Gợi ý theo số 7 ngày trọn gần nhất. Ngưỡng là đề xuất, chốt lại với agency', h('div', { class: 'todo-wrap' }, parts));
+    return V.card('Việc hôm nay', 'Bấm vào một dòng để xem lý do và nhắn agency. Ngưỡng là đề xuất, chốt lại với agency', h('div', { class: 'todo-wrap' }, parts));
   };
 })();

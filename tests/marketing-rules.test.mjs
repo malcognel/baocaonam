@@ -21,6 +21,9 @@ test('tắt bài đắt, tăng bài rẻ, giảm bài giá tăng liền 3 ngày;
   assert.deepEqual(r.items.map((x) => [x.name, x.type]), [['Đắt', 'off'], ['Tăng giá', 'down'], ['Rẻ', 'up']]);
   assert.match(r.items[2].action, /Tăng 20% từ 200\.000 đ lên 240\.000 đ/);
   assert.match(r.items[0].message, /bài "Đắt"/);
+  assert.match(r.items[0].tag, /^đắt gấp \d+,\d lần$/);
+  assert.equal(r.items[0].num, 'tiêu 1,4 tr');
+  assert.equal(r.items[2].num, '200k → 240k/ngày');
 });
 
 test('bài kéo truy cập chấm theo lượt bấm, không theo tin nhắn', () => {

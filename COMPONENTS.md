@@ -173,4 +173,4 @@ Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thê
 | biến thể: bảng chỉ số × ngày | Bảng tĩnh cuộn ngang, ghim cột đầu | `U.sheet.table(cột, hàng, null, 'matrix')` | Marketing |
 | `SD.marketing.todayCard` (`marketing/today.js`) | Việc hôm nay: ngày gần nhất so với tuần, gợi ý tắt, tăng, giảm, làm content, copy tin nhắn agency | `todayCard(doc, redraw)` | Marketing |
 | `SD.marketing.suggest`, `pulse` (`marketing/rules.js`) | Luật gợi ý theo số từng bài, ngưỡng ở `LIMITS` (có test) | `suggest(doc.ads, today)` | Việc hôm nay |
-| `.todo`, `.todo-item` | Danh sách việc có nhãn loại và nút thao tác | `manage.css` | Việc hôm nay |
+| `.todo-*` | Việc hôm nay: dòng số ngày, chip lọc theo nhóm, mỗi việc một dòng mở ra được, mục Đã xử lý | `manage.css` | Việc hôm nay |

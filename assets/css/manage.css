@@ -125,12 +125,26 @@ table.t.matrix th:first-child{z-index:3}
 table.t.matrix td:first-child{z-index:1}
 /* Marketing: khối Việc hôm nay */
 .todo-wrap{display:flex;flex-direction:column;gap:12px}
+.todo-pulse{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--ink2)}
+.todo-pulse b{color:var(--ink)}
+.todo-good{color:var(--up)}
+.todo-bad{color:var(--down)}
 .todo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.todo{display:flex;flex-direction:column}
-.todo-item{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line2);overflow-wrap:anywhere}
+.todo-group h4{margin:4px 0 2px;font-size:13px}
+.todo-item{border-top:1px solid var(--line2)}
 .todo-item.off{opacity:.5}
-.todo-camp{color:var(--ink3);font-size:12px;margin-left:8px}
+.todo-row,.todo-toggle{background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.todo-toggle{color:var(--ink3)}
+.todo-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 130px 150px 14px;gap:2px 12px;align-items:center}
+.todo-name{display:flex;flex-direction:column;min-width:0}
+.todo-name b,.todo-name small{overflow-wrap:anywhere}
+.todo-name small{color:var(--ink3);font-size:11px}
+.todo-tag{font-weight:700;white-space:nowrap}
+.todo-num{color:var(--ink2);text-align:right;white-space:nowrap}
+.todo-arrow{color:var(--ink3)}
+.todo-more{display:flex;flex-direction:column;gap:8px;padding:0 0 12px;overflow-wrap:anywhere}
 .todo-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.pill.todo-off,.pill.todo-expired{color:var(--down)}
-.pill.todo-down,.pill.todo-content{color:var(--warn)}
-.pill.todo-up{color:var(--up)}
+.todo-off,.todo-expired{color:var(--down)}
+.todo-down,.todo-content{color:var(--warn)}
+.todo-up{color:var(--up)}
+@media (max-width:600px){.todo-row{grid-template-columns:minmax(0,1fr) auto 14px}.todo-name{grid-column:1/3}.todo-arrow{grid-column:3;grid-row:1}.todo-tag{grid-row:2}.todo-num{grid-row:2;grid-column:2}}
