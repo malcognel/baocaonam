@@ -33,6 +33,27 @@
     for (const [k, v] of Object.entries(changes)) { if (v === null) delete out[k]; else out[k] = v; }
     return out;
   };
+  /* hai máy cùng sửa một đơn: chỉ ô máy này đã đổi (so với base) mới đè lên bản trên Drive */
+  const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function merge3(base, local, server) {
+    if (eq(server, base)) return local;
+    if (eq(local, base)) return server;
+    if (!plain(local) || !plain(server)) return local; // cùng một ô: người lưu sau thắng
+    const was = plain(base) ? base : {};
+    const out = {};
+    for (const k of new Set([...Object.keys(server), ...Object.keys(local)])) {
+      const v = merge3(was[k], local[k], server[k]);
+      if (v !== undefined) out[k] = v;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+  const rebase = (changes, base, server) => Object.fromEntries(Object.entries(changes).map(([k, v]) => {
+    if (!k.startsWith('edit:') || v === null) return [k, v];
+    const merged = merge3(base[k], v, server[k]);
+    return [k, merged === undefined ? null : merged];
+  }));
+
   /* lần đầu của một máy: chỉ đưa lên những tháng mà Drive chưa có, để không làm sống lại đơn đã bỏ */
   function firstChanges(local, server) {
     const month = (o) => o.src + '|' + o.t.slice(0, 7);
@@ -45,13 +66,15 @@
   const revert = (current, before, after) => fromItems(patch(toItems(current), diff(toItems(after), toItems(before))), before.updatedAt);
   if (SD.daily) SD.daily.revert = revert;
 
-  const logic = { toItems, fromItems, diff, patch, firstChanges, revert };
+  const logic = { toItems, fromItems, diff, patch, rebase, firstChanges, revert };
   if (typeof module !== 'undefined' && module.exports) module.exports = logic;
   if (!root.document) return;
 
   const Y = SD.daily;
   const D = SD.data;
   const BASE = 'orders_base';
+  const BACKUP = 'orders_backup'; // giữ trên máy để tải lại trang vẫn còn yêu cầu sao lưu
+  Y.needBackup = () => D.kvSet(BACKUP, true);
   const localLoad = Y.load;
   const localSave = Y.save;
   let running = null, again = false, watcher = null;
@@ -67,12 +90,16 @@
     let doc = await cloud.pull();
     const may = SD.state.perms.orders;
     const canWrite = may.add || may.edit || may.import;
-    const pending = !canWrite ? {} : base ? diff(base, local) : firstChanges(local, doc.items);
-    if (Object.keys(pending).length) { doc = await cloud.save(pending, Y.backup ? { backup: true } : null); Y.backup = false; }
+    const pending = !canWrite ? {} : base ? rebase(diff(base, local), base, doc.items) : firstChanges(local, doc.items);
+    if (Object.keys(pending).length) {
+      const backup = await D.kvGet(BACKUP);
+      doc = await cloud.save(pending, backup ? { backup: true } : null);
+      if (backup) await D.kvSet(BACKUP, false);
+    }
     // máy chủ bỏ thay đổi vai này không được làm: bản trên máy quay về đúng Drive
     if (doc.skipped) SD.u.toast(`${doc.skipped} thay đổi không được phép nên đã bỏ.`, 6000);
     const now = toItems(await D.loadOrders());
-    const late = canWrite ? diff(local, now) : {}; // thay đổi xảy ra trong lúc đang đồng bộ
+    const late = canWrite ? rebase(diff(local, now), local, doc.items) : {}; // thay đổi xảy ra trong lúc đang đồng bộ
     const next = fromItems(patch(doc.items, late), doc.updatedAt);
     await D.saveOrders(next);
     await D.kvSet(BASE, doc.items);

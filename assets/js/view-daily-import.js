@@ -79,8 +79,7 @@
     }
     const after = { orders: p.next, files: store.files.concat(log), updatedAt: at, edits };
     undo = { before: store, after }; reset(); result = done;
-    Y.backup = true;
-    write(after, redraw);
+    Y.needBackup().then(() => write(after, redraw));
   }
 
   SD.views['d-import'] = () => {
@@ -108,7 +107,7 @@
           'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
           'Kéo file vào ô bên dưới. Web đọc đơn và so với bản đang có, chưa ghi gì.',
           'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
-          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn). Ô đã sửa mà file ghi khác thì được liệt kê để chọn, mặc định giữ bản web.',
+          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn). Ô đã sửa mà file ghi khác thì được liệt kê: tiền, số lượng, trạng thái theo file; người nhận, địa chỉ, ghi chú giữ bản web.',
           'Kéo thêm bảng kê hóa đơn và đơn hàng của mshopkeeper để điền phí giao và ngày hóa đơn. Bảng kê không thay đơn.',
           'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
         ]),

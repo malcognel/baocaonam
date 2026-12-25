@@ -14,4 +14,11 @@
       SD.conflictCard({ list: r.conflicts, take, state, label: 'Đơn' }),
     ].filter(Boolean);
   };
+
+  /* vừa sửa trên web ô của phần mềm bán hàng thì nhắc: lần nhập sau file đổi là file thắng */
+  SD.orders.warnMaster = (store, key, before, after) => {
+    if (!key || !store.orders[key] || store.orders[key].src === SD.daily.MANUAL) return;
+    const names = SD.orders.reimport.masterEdits(before, after);
+    if (names.length) SD.u.toast(`${names.join(', ')}: nhớ sửa cả ở phần mềm bán hàng, lần nhập file sau số trong file sẽ thắng.`, 8000);
+  };
 })();

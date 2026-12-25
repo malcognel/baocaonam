@@ -61,7 +61,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
-| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null })`, `cached()` | Sản phẩm |
+| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null }, { backup: true }?)` (backup: máy chủ giữ bản cũ trước khi ghi), `cached()` | Sản phẩm |
 | `SD.live.watch` (`live.js`) | Trang cần thấy thay đổi của máy khác: 4 giây hỏi Drive một lần, hoãn khi đang gõ hoặc mở popup | `watch(tệp, khung trang, khi đổi)` | Hàng hóa, Doanh số Online |
 | `SD.daily.watch`, `.syncNote` (`daily-sync.js`) | Đồng bộ đơn với Drive: sau mỗi lần lưu, khi mở trang, khi Drive đổi | `watch(khung trang, vẽ lại)` | Doanh số Online |
 | `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán gộp mọi kênh (không có lọc Kênh) | `section({ host, may })` rồi `setSales(dòng đơn)`; `may`: `{ edit, export, cost }` | Doanh số Online · Sản phẩm |
@@ -121,9 +121,10 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.orders.tags.popup` | Gắn, tạo, sửa, xóa tag; cùng một popup cho cột Tag, phiếu hóa đơn và popup sửa đơn (`draft`: chỉ ghi khi lưu đơn) | `T.popup({ row, edits, write, draft })`, ô hiển thị `T.cell(tags, onOpen)` | Đơn hàng |
 | `SD.orders.customer` + `SD.orders.customerField` | Phân loại khách theo SĐT (Khách mới, Khách cũ, Khách Shopee); ô chọn tay + nút Kiểm tra | `classifier(rows)(đơn)`, `check(rows, đơn)`; lưu tay ở `ck` | Đơn hàng: cột, lọc, phiếu, popup sửa, popup danh sách |
 | `SD.orders.invoice` | Phiếu "Chi tiết hóa đơn" | `invoice(dòng, { canExport, onEdit, onCopy, onRemove, onRevert })`, nút chỉ hiện khi truyền hàm | Đơn hàng, popup danh sách đơn |
-| `SD.orders.reimport` (`orders/reimport.js`) | Nhập lại file đơn: phần sửa bám đúng dòng, liệt kê ô đã sửa mà file ghi khác, báo dòng mất và đơn trùng (có test) | `reconcile(đơn cũ, đơn mới, edits, choices)` → `{ edits, conflicts, lost, dups }` | Nhập đơn hàng |
+| `SD.orders.reimport` (`orders/reimport.js`) | Nhập lại file đơn: phần sửa bám đúng dòng, liệt kê ô đã sửa mà file ghi khác (tiền, số lượng, trạng thái mặc định theo file; người nhận, ghi chú giữ web), báo dòng mất và đơn trùng; `masterEdits(trước, sau)` cho câu nhắc khi sửa đơn (có test) | `reconcile(đơn cũ, đơn mới, edits, choices)` → `{ edits, conflicts, lost, dups }` | Nhập đơn hàng |
 | `SD.orders.reimportNotes` (`orders/reimport-card.js`) | Cảnh báo và bảng lệch dưới màn xem trước đơn | `reimportNotes(kết quả, take, trạng thái bảng)` → danh sách nút | Nhập đơn hàng |
-| `SD.conflictCard` (`common/conflicts.js`) | Bảng "đã sửa trên web, file ghi khác", mặc định giữ web | `conflictCard({ list, take, state, label })`; không có gì thì `null` | Nhập đơn hàng, nhập khẩu hàng hóa, nhập khẩu khách hàng |
+| `SD.orders.warnMaster` (`orders/reimport-card.js`) | Toast nhắc khi sửa trên web ô của phần mềm bán hàng | `warnMaster(store, khóa, đơn trước, đơn sau)` | Đơn hàng (sửa trong ô, popup sửa) |
+| `SD.conflictCard` (`common/conflicts.js`) | Bảng "đã sửa trên web, file ghi khác", mặc định giữ web, chỗ có `def` thì mặc định lấy file | `conflictCard({ list, take, state, label })`; không có gì thì `null` | Nhập đơn hàng, nhập khẩu hàng hóa, nhập khẩu khách hàng |
 | `SD.orders.form` | Thêm, sửa, nhân bản đơn | `form({ title, order, catalog, sold, channels, statuses, warn, onSave })`, `warn` thêm vào câu xác nhận | Đơn hàng |
 | `SD.orders.listPopup` (`orders/list-popup.js`) | Bấm một dòng báo cáo, xem các đơn trong dòng đó (chỉ xem) | `listPopup({ title, rows, may })` | mọi bảng trên Doanh số Online · Tổng quan |
 | `SD.orders.analysis` (`orders/analysis.js`) | Số liệu gom nhóm: số đơn, SL, giảm giá, % giảm giá, % khách mới/cũ (có test) | `measure(dòng, kindOf)`, `group(dòng, keyFn, kindOf)`, `top`, `byWeekday` | Doanh số Online · Tổng quan |

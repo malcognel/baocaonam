@@ -26,12 +26,41 @@ test('file không đổi ô đã sửa: giữ bản web, không hỏi', () => {
   assert.deepEqual([r.conflicts.length, applied(order([line('A', 1, 100)], { st: 'Hoàn thành' }), r).addr], [0, 'web']);
 });
 
-test('file ghi khác ô đã sửa: liệt kê, mặc định giữ web, chọn lấy file thì bỏ phần sửa', () => {
+test('ô của phần mềm bán hàng lệch: mặc định theo file; bỏ tích thì giữ web', () => {
   const old = order([line('A', 1, 100)]), next = order([line('A', 1, 100)], { st: 'Đã hủy' });
-  const keep = run(old, next, { st: 'Chờ thu COD' });
-  assert.deepEqual([keep.conflicts.map((c) => [c.web, c.file]), applied(next, keep).st], [[['Chờ thu COD', 'Đã hủy']], 'Chờ thu COD']);
-  const file = run(old, next, { st: 'Chờ thu COD' }, [keep.conflicts[0].id]);
-  assert.deepEqual([file.edits, applied(next, file).st], [{}, 'Đã hủy']);
+  const file = run(old, next, { st: 'Chờ thu COD' });
+  assert.deepEqual([file.conflicts.map((c) => [c.web, c.file, c.def]), file.edits, applied(next, file).st], [[['Chờ thu COD', 'Đã hủy', true]], {}, 'Đã hủy']);
+  const keep = run(old, next, { st: 'Chờ thu COD' }, [file.conflicts[0].id]);
+  assert.equal(applied(next, keep).st, 'Chờ thu COD');
+});
+
+test('người nhận, địa chỉ, ghi chú lệch: mặc định giữ web', () => {
+  const old = order([line('A', 1, 100)]), next = order([line('A', 1, 100)], { addr: 'file mới' });
+  const r = run(old, next, { addr: 'web' });
+  assert.deepEqual([r.conflicts.map((c) => c.def), applied(next, r).addr], [[false], 'web']);
+  assert.equal(applied(next, run(old, next, { addr: 'web' }, [r.conflicts[0].id])).addr, 'file mới');
+});
+
+test('dòng đã xóa trên web mà file đổi số lượng: theo file, dòng hiện lại', () => {
+  const old = order([line('A', 1, 100), line('B', 1, 50)]), next = order([line('A', 1, 100), line('B', 3, 50)]);
+  const r = run(old, next, { lines: { 'B#1': { del: true } } });
+  assert.deepEqual([r.conflicts.length, applied(next, r).lines.map((l) => l.q)], [1, [1, 3]]);
+});
+
+test('nhắc khi sửa ô của phần mềm bán hàng, không nhắc khi sửa thông tin bổ sung', () => {
+  const o = order([line('A', 1, 100)]);
+  assert.deepEqual(R.masterEdits(o, Object.assign({}, o, { addr: 'khác', note: 'x', ck: 'VIP', cod: false })), []);
+  assert.deepEqual(R.masterEdits(o, Object.assign({}, o, { st: 'Đã hủy', lines: [line('A', 2, 100)] })), ['Trạng thái', 'Hàng hóa']);
+});
+
+test('hai máy sửa hai ô của cùng đơn thì gộp; cùng một ô thì người lưu sau thắng', () => {
+  const S = require('../assets/js/daily-sync.js');
+  const base = { 'edit:k': { note: 'cũ', lines: { 'A#1': { q: 2 } } } };
+  const server = { 'edit:k': { note: 'cũ', st: 'máy 1', lines: { 'A#1': { q: 2 }, 'B#1': { price: 5 } } } };
+  const mine = { 'edit:k': { note: 'máy 2', lines: { 'A#1': { q: 3 } } } };
+  assert.deepEqual(S.rebase(mine, base, server)['edit:k'], { note: 'máy 2', st: 'máy 1', lines: { 'A#1': { q: 3 }, 'B#1': { price: 5 } } });
+  assert.deepEqual(S.rebase({ 'edit:k': { note: 'máy 2' } }, base, { 'edit:k': { note: 'máy 1' } })['edit:k'], { note: 'máy 2' });
+  assert.equal(S.rebase({ 'edit:k': null }, base, server)['edit:k'], null);
 });
 
 test('file đã theo kịp bản sửa thì bỏ phần sửa, lần sau file đổi còn nhận', () => {
@@ -51,12 +80,12 @@ test('dòng đã sửa không còn trong file: báo, không áp nhầm dòng kh�
   assert.deepEqual([r.lost, r.edits, applied(next, r).lines.map((l) => l.q)], [[{ who: 'HD1', sku: 'A' }], {}, [1]]);
 });
 
-test('dòng thêm tay mà file mới cũng có: hỏi; chọn file thì không tính hai lần', () => {
+test('dòng thêm tay mà file mới cũng có: mặc định bỏ để không tính hai lần', () => {
   const old = order([line('A', 1, 100)]), next = order([line('A', 1, 100), line('B', 1, 50)]);
   const edit = { add: [{ sku: 'B', name: 'B', q: 1, price: 50, disc: 0 }] };
-  const keep = run(old, next, edit);
-  assert.deepEqual([keep.conflicts.length, applied(next, keep).lines.length], [1, 3]);
-  assert.deepEqual(applied(next, run(old, next, edit, [keep.conflicts[0].id])).lines.map((l) => l.sku), ['A', 'B']);
+  const drop = run(old, next, edit);
+  assert.deepEqual([drop.conflicts.length, applied(next, drop).lines.map((l) => l.sku)], [1, ['A', 'B']]);
+  assert.equal(applied(next, run(old, next, edit, [drop.conflicts[0].id])).lines.length, 3);
 });
 
 test('đơn gõ tay trùng đơn mới trong file thì cảnh báo, không tự xóa', () => {

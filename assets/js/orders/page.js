@@ -68,6 +68,7 @@
           if (String(had) !== String(ids)) changes.edits = Object.assign({}, changes.edits, NS.tags.assignChanges(at, ids).edits);
           if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title, ids);
           if (keep) U.toast(`Đã thêm đơn ${id}`);
+          NS.warnMaster(store(), key, order, form);
           if (mode === 'new') openForm(blank(), null, 'Thêm đơn hàng');
           if (mode === 'copy') openForm(copyOf(form), null, 'Nhân bản đơn hàng', ids);
           return undefined;
@@ -123,7 +124,8 @@
     /* sửa trong ô: cùng cách lưu với popup sửa đơn */
     const saveCell = (r, patch, label) => {
       const form = Object.assign({}, r, { lines: r.lines.map((l) => Object.assign({}, l)) }, patch);
-      return write(NS.actions.saveChanges(store(), r.key, form, newId()).changes, `Đã sửa ${label.toLowerCase()} của đơn ${r.id}`);
+      return write(NS.actions.saveChanges(store(), r.key, form, newId()).changes, `Đã sửa ${label.toLowerCase()} của đơn ${r.id}`)
+        .then((ok) => { if (ok) NS.warnMaster(store(), r.key, r, form); return ok; });
     };
 
     function list() {

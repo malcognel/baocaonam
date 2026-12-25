@@ -1,5 +1,6 @@
 /* Nhập lại file đơn hàng: so đơn file cũ với đơn file mới để phần sửa trên web bám đúng dòng,
-   liệt kê ô đã sửa mà file ghi khác, và báo chỗ có vẻ trùng. Không đụng giao diện; test ở tests/reimport.test.mjs. */
+   liệt kê ô đã sửa mà file ghi khác, và báo chỗ có vẻ trùng.
+   Khi lệch: tiền, số lượng, trạng thái… theo phần mềm bán hàng (file thắng); thông tin người nhận và ghi chú giữ bản web. Không đụng giao diện; test ở tests/reimport-merge.test.mjs. */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
@@ -11,6 +12,7 @@
     vk: 'Loại giảm giá phiếu', shipOff: 'Giảm phí giao', ck: 'Phân loại khách', other: 'Thu khác',
     sku: 'Mã SKU', name: 'Tên hàng', unitName: 'ĐVT', q: 'Số lượng', price: 'Đơn giá', disc: 'Khuyến mại', dk: 'Loại khuyến mại',
   };
+  const WEB = ['cust', 'tel', 'addr', 'note', 'ck']; // thông tin bổ sung; ô khác của đơn là của phần mềm bán hàng
   const same = (a, b) => (a || '') === (b || '');
   const lids = (lines) => { const seen = {}; return lines.map((l) => l.sku + '#' + (seen[l.sku] = (seen[l.sku] || 0) + 1)); };
 
@@ -33,17 +35,21 @@
     return map;
   }
 
-  /* một đơn đã sửa: trả phần sửa mới (null nếu không còn gì). choices: mã các chỗ người dùng chọn lấy theo file */
+  /* một đơn đã sửa: trả phần sửa mới (null nếu không còn gì). choices: mã các chỗ người dùng đổi khác mặc định; def = mặc định lấy theo file */
   function one(key, old, next, edit, choices, out) {
     const entry = Object.assign({}, edit);
+    /* ghi vào bảng lệch, trả true nếu chỗ này lấy theo file */
+    const ask = (id, label, web, file, def) => {
+      out.conflicts.push({ id, who: old.id, field: label, web, file, def });
+      return choices.has(id) !== def;
+    };
     /* web đã bằng file thì bỏ phần sửa, để lần sau file đổi còn nhận được */
-    const field = (target, k, was, now, id, label) => {
+    const field = (target, k, was, now, id, label, def) => {
       if (same(target[k], now)) { delete target[k]; return; }
       if (same(was, now)) return; // file không đổi: giữ bản web
-      out.conflicts.push({ id, who: old.id, field: label, web: target[k], file: now });
-      if (choices.has(id)) delete target[k];
+      if (ask(id, label, target[k], now, def)) delete target[k];
     };
-    for (const k of Object.keys(LABELS)) if (k in entry) field(entry, k, old[k], next[k], `${key}|f|${k}`, LABELS[k]);
+    for (const k of Object.keys(LABELS)) if (k in entry) field(entry, k, old[k], next[k], `${key}|f|${k}`, LABELS[k], !WEB.includes(k));
 
     if (entry.lines) {
       const map = matchLines(old.lines, next.lines);
@@ -54,7 +60,9 @@
         const to = map[lid];
         if (!to) { if (!change.del && oldById[lid]) out.lost.push({ who: old.id, sku: oldById[lid].sku }); continue; }
         const d = Object.assign({}, change);
-        if (!d.del) for (const k of Object.keys(d)) field(d, k, oldById[lid][k], newById[to][k], `${key}|l|${lid}|${k}`, `${LABELS[k] || k} (${newById[to].sku})`);
+        const was = oldById[lid], now = newById[to];
+        if (!d.del) for (const k of Object.keys(d)) field(d, k, was[k], now[k], `${key}|l|${lid}|${k}`, `${LABELS[k] || k} (${now.sku})`, true);
+        else if (['q', 'price', 'disc'].some((k) => !same(was[k], now[k])) && ask(`${key}|l|${lid}|del`, `Dòng ${now.sku}`, 'đã xóa dòng', `${now.q} × ${now.price}`, true)) delete d.del;
         if (Object.keys(d).length) lines[to] = d;
       }
       if (Object.keys(lines).length) entry.lines = lines; else delete entry.lines;
@@ -69,9 +77,7 @@
       const add = entry.add.filter((a, i) => {
         if (!fresh[sig(a)]) return true;
         fresh[sig(a)]--;
-        const id = `${key}|a|${i}`;
-        out.conflicts.push({ id, who: old.id, field: `Dòng ${a.sku} × ${a.q}`, web: 'thêm tay (giữ là tính hai lần)', file: 'file đã có dòng này' });
-        return !choices.has(id);
+        return !ask(`${key}|a|${i}`, `Dòng ${a.sku} × ${a.q}`, 'thêm tay (giữ là tính hai lần)', 'file đã có dòng này', true);
       });
       if (add.length) entry.add = add; else delete entry.add;
     }
@@ -105,6 +111,16 @@
     return out;
   }
 
-  NS.reimport = { reconcile, matchLines };
+  /* sửa đơn từ file trên web: tên các ô thuộc phần mềm bán hàng vừa đổi (để nhắc sửa cả ở đó) */
+  function masterEdits(before, after) {
+    const skip = [...WEB, 'vk']; // vk, dk chỉ là cách nhập giảm giá, số tiền đã nằm ở voucher và disc
+    const keys = Object.keys(LABELS).filter((k) => !skip.includes(k) && k in after && !['sku', 'name', 'unitName', 'q', 'price', 'disc', 'dk'].includes(k));
+    const out = keys.filter((k) => !same(before[k], after[k])).map((k) => LABELS[k]);
+    const goods = (o) => JSON.stringify(o.lines.map((l) => [String(l.sku).trim(), l.q, l.price, l.disc || 0]));
+    if (goods(before) !== goods(after)) out.push('Hàng hóa');
+    return out;
+  }
+
+  NS.reimport = { reconcile, matchLines, masterEdits };
   if (typeof module !== 'undefined' && module.exports) module.exports = NS.reimport;
 })(typeof window !== 'undefined' ? window : globalThis);
