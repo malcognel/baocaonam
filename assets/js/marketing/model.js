@@ -6,7 +6,7 @@
 
   const BLOCKS = [['all', 'Tất cả'], ['shopee', 'Shopee'], ['social', 'Social'], ['website', 'Website']];
   /* chiến dịch chạy cho Shopee nhận theo tên, còn lại là Social. Website chưa có quảng cáo riêng */
-  const campBlock = (name) => (/shopee|cpas/i.test(name) ? 'shopee' : 'social');
+  const campBlock = (name) => (/shopee|cpas|(^|[_\s-])shp([_\s-]|$)/i.test(name) ? 'shopee' : 'social');
   /* kênh bán của đơn thuộc khối nào; kênh khác (Zalo, TikTok…) chỉ tính vào Tất cả, như báo cáo agency */
   const SALE_BLOCK = { Shopee: 'shopee', Facebook: 'social', Instagram: 'social', Website: 'website' };
   const inBlock = (block, b) => block === 'all' || block === b;

@@ -72,3 +72,19 @@ test('api: đọc và cập nhật thành công thì lưu bản trên máy; lỗ
   fail = 'Meta: token hết hạn';
   await assert.rejects(api.sync(), /token hết hạn/);
 });
+
+test('chiến dịch có SHP, Shopee hoặc CPAS trong tên thuộc khối Shopee', () => {
+  const { campBlock } = createRequire(import.meta.url)('../assets/js/marketing/model.js');
+  assert.deepEqual(['Sunday_Traffic_SHP', 'CPAS tháng 12', 'Sunday_Engagement_Promotion', 'shpx'].map(campBlock), ['shopee', 'shopee', 'social', 'social']);
+});
+
+test('đổi META_SINCE sớm hơn thì lượt sau kéo bù từ đó, sau đó lại chỉ lấy 7 ngày', () => {
+  const G = createRequire(import.meta.url)('../apps-script/Marketing.gs');
+  const old = { to: '2026-12-25', days: {} }; // tệp đã có, chưa ghi from
+  assert.equal(G.since(old, '2026-12-25', '2024-01-01'), '2024-01-01');
+  const doc = G.merge(old, '2024-01-01', '2026-12-25', {}, 'VND', 'now');
+  assert.equal(doc.from, '2024-01-01');
+  assert.equal(G.since(doc, '2026-12-25', '2024-01-01'), '2026-12-18');
+  assert.equal(G.merge(doc, '2026-12-18', '2026-12-25', {}, 'VND', 'now').from, '2024-01-01');
+  assert.equal(G.merge(old, '2026-12-18', '2026-12-25', {}, 'VND', 'now').from, '2026-08-01');
+});

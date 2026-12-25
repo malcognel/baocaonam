@@ -3,7 +3,7 @@
  * Script Properties (tự đặt, không đưa lên repo):
  *   META_TOKEN        token của system user, chỉ cấp quyền ads_read
  *   META_AD_ACCOUNT   ID tài khoản quảng cáo (chỉ phần số)
- *   META_SINCE        (tùy chọn) ngày bắt đầu lấy lần đầu, mặc định 2026-08-01
+ *   META_SINCE        (tùy chọn) ngày bắt đầu lấy (đổi sớm hơn thì lượt sau kéo bù), mặc định 2026-08-01
  *   META_API_VERSION  (tùy chọn) mặc định v27.0
  * Cài lần đầu: chạy testMeta để thử, syncMeta để kéo, setupMetaTrigger để tự kéo mỗi đêm.
  */
@@ -35,12 +35,13 @@ function metaMerge_(doc, since, until, days, currency, now) {
   var old = (doc && doc.days) || {};
   Object.keys(old).forEach(function (d) { if (d < since || d > until) next[d] = old[d]; });
   Object.keys(days).forEach(function (d) { next[d] = days[d]; });
-  return { v: 1, updatedAt: now, currency: currency || (doc && doc.currency) || null, to: until, days: next };
+  var was = doc && doc.to ? doc.from || META_FIRST : since; // from: ngày sớm nhất đã kéo
+  return { v: 1, from: since < was ? since : was, updatedAt: now, currency: currency || (doc && doc.currency) || null, to: until, days: next };
 }
 
 /** ngày bắt đầu của lượt này */
 function metaSince_(doc, today, first) {
-  if (!doc || !doc.to) return first;
+  if (!doc || !doc.to || first < (doc.from || META_FIRST)) return first; // META_SINCE lùi về thì kéo bù
   var from = metaShift_(doc.to < today ? doc.to : today, -META_REFRESH_DAYS);
   return from < first ? first : from;
 }
