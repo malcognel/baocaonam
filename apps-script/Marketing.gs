@@ -46,14 +46,15 @@ function metaSince_(doc, today, first) {
   return from < first ? first : from;
 }
 
-function metaFetch_(since, until) {
-  var token = prop_('META_TOKEN');
+function metaBase_() {
   var account = String(prop_('META_AD_ACCOUNT') || '').replace(/^act_/, '');
-  if (!token || !account) throw new Error('Chưa đặt META_TOKEN và META_AD_ACCOUNT trong Script Properties');
-  var url = 'https://graph.facebook.com/' + (prop_('META_API_VERSION') || 'v27.0') + '/act_' + account + '/insights'
-    + '?level=campaign&time_increment=1&limit=500'
-    + '&fields=campaign_name,spend,impressions,inline_link_clicks,actions,account_currency'
-    + '&time_range=' + encodeURIComponent(JSON.stringify({ since: since, until: until }));
+  if (!prop_('META_TOKEN') || !account) throw new Error('Chưa đặt META_TOKEN và META_AD_ACCOUNT trong Script Properties');
+  return 'https://graph.facebook.com/' + (prop_('META_API_VERSION') || 'v27.0') + '/act_' + account;
+}
+
+/** đọc hết các trang của một địa chỉ Graph API */
+function metaPages_(url) {
+  var token = prop_('META_TOKEN');
   var out = [];
   for (var page = 0; url && page < 40; page++) {
     // token đi trong header để không nằm trong URL, log hay câu báo lỗi
@@ -65,6 +66,12 @@ function metaFetch_(since, until) {
   }
   if (url) throw new Error('Meta trả quá nhiều trang, rút ngắn META_SINCE');
   return out;
+}
+
+function metaFetch_(since, until) {
+  return metaPages_(metaBase_() + '/insights?level=campaign&time_increment=1&limit=500'
+    + '&fields=campaign_name,spend,impressions,inline_link_clicks,actions,account_currency'
+    + '&time_range=' + encodeURIComponent(JSON.stringify({ since: since, until: until })));
 }
 
 function metaDoc_() {
@@ -81,10 +88,16 @@ function syncMeta() {
     var to = metaShift_(from, 30);
     rows = rows.concat(metaFetch_(from, to < today ? to : today));
   }
+  var ads = null;
+  var adsError = null;
+  try { ads = metaAdsFetch_(today); } catch (e) { adsError = String(e && e.message || e); } // lỗi phần từng bài không chặn số chiến dịch
   var lock = LockService.getScriptLock();
   lock.waitLock(60000);
   try {
-    var doc = metaMerge_(metaDoc_(), since, today, metaRows_(rows), rows.length ? rows[0].account_currency : null, new Date().toISOString());
+    var cur = metaDoc_();
+    var doc = metaMerge_(cur, since, today, metaRows_(rows), rows.length ? rows[0].account_currency : null, new Date().toISOString());
+    doc.ads = ads || cur.ads || null;
+    if (adsError) doc.adsError = adsError;
     file_(FILES.marketing, true).setContent(JSON.stringify(doc));
     stamp_('marketing', doc.updatedAt);
     return doc;

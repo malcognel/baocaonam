@@ -30,6 +30,7 @@
         root.append(V.banner('info', 'Chưa có số quảng cáo. Sau khi đặt token Meta trong Apps Script, bấm "Cập nhật ngay".'), h('div', { style: gap }, sync));
         return;
       }
+      root.append(h('div', { style: { marginBottom: '14px' } }, M.todayCard(doc, draw)));
       const months = M.months(doc.days, lines);
       if (!months.includes(flt.month)) flt.month = months[0];
       const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });

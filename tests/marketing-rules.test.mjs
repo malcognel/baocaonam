@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { suggest, pulse, expired } = require('../assets/js/marketing/rules.js');
+
+const info = (name, o) => Object.assign({ name, campaign: 'C', objective: 'OUTCOME_ENGAGEMENT', freq: 1, active: true, budget: 200000, shared: false }, o);
+const dates = ['18', '19', '20', '21', '22', '23', '24'].map((d) => '2026-12-' + d);
+const make = (rows, infos) => ({ days: Object.fromEntries(dates.map((d, i) => [d, rows.map((r) => r(i))])), info: infos });
+
+test('tắt bài đắt, tăng bài rẻ, giảm bài giá tăng liền 3 ngày; bài đã tắt thì bỏ qua', () => {
+  const ads = make([
+    () => ['dat', 200000, 1000, 10, 1],
+    () => ['re', 100000, 1000, 10, 10],
+    (i) => ['tang', 100000, 1000, 10, i < 4 ? 8 : 8 - (i - 3) * 2],
+    () => ['nghi', 900000, 1000, 10, 0],
+  ], { dat: info('Đắt'), re: info('Rẻ'), tang: info('Tăng giá'), nghi: info('Đã tắt', { active: false }) });
+  const r = suggest(ads, '2026-12-25');
+  assert.equal(r.until, '2026-12-24');
+  assert.deepEqual(r.items.map((x) => [x.name, x.type]), [['Đắt', 'off'], ['Tăng giá', 'down'], ['Rẻ', 'up']]);
+  assert.match(r.items[2].action, /Tăng 20% từ 200\.000 đ lên 240\.000 đ/);
+  assert.match(r.items[0].message, /bài "Đắt"/);
+});
+
+test('bài kéo truy cập chấm theo lượt bấm, không theo tin nhắn', () => {
+  const ads = make([() => ['shp', 200000, 9000, 300, 0]], { shp: info('SHP', { objective: 'OUTCOME_TRAFFIC' }) });
+  assert.deepEqual(suggest(ads, '2026-12-25').items, []);
+});
+
+test('thấy quá nhiều lần và CTR giảm thì đề nghị làm content mới', () => {
+  const ads = make([(i) => ['cu', 100000, 1000, i < 4 ? 20 : 10, 5]], { cu: info('Cũ', { freq: 3.4 }) });
+  assert.deepEqual(suggest(ads, '2026-12-25').items.map((x) => x.type), ['content']);
+});
+
+test('nhận ra đợt đã qua theo tên', () => {
+  assert.equal(expired('Sunday_Engagement_BlackFriday', '2026-12-25'), true);
+  assert.equal(expired('Sunday_Awareness_Promotion_December Livestream', '2026-12-25'), false);
+  assert.equal(expired('Promo_November', '2026-12-25'), true);
+});
+
+test('ngày gần nhất so với trung bình 7 ngày trước, bỏ ngày hôm nay', () => {
+  const days = { '2026-12-22': [['a', 100, 0, 0, 2]], '2026-12-23': [['a', 300, 0, 0, 2]], '2026-12-24': [['a', 500, 0, 0, 5]], '2026-12-25': [['a', 9, 0, 0, 0]] };
+  const p = pulse(days, '2026-12-25');
+  assert.deepEqual([p.d, p.spend, p.avgSpend, p.cpmsg, p.avgCpmsg], ['2026-12-24', 500, 200, 100, 100]);
+});
+
+test('Apps Script: gộp số từng bài với trạng thái và ngân sách', () => {
+  globalThis.META_MSG = 'onsite_conversion.messaging_conversation_started_7d';
+  const { ads } = require('../apps-script/MarketingAds.gs');
+  const out = ads([{ date_start: '2026-12-24', ad_id: '1', ad_name: 'A', campaign_name: 'C', objective: 'OUTCOME_ENGAGEMENT', spend: '1000', actions: [{ action_type: globalThis.META_MSG, value: '3' }] }],
+    [{ ad_id: '1', frequency: '2.5' }], [{ id: '1', campaign: { daily_budget: '300000' } }]);
+  assert.deepEqual(out.days['2026-12-24'], [['1', 1000, 0, 0, 3]]);
+  assert.deepEqual([out.info['1'].active, out.info['1'].budget, out.info['1'].shared, out.info['1'].freq], [true, 300000, true, 2.5]);
+});

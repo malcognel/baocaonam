@@ -123,3 +123,14 @@ table.t.matrix td,table.t.matrix th{white-space:nowrap}
 table.t.matrix td:first-child,table.t.matrix th:first-child{position:sticky;left:0;background:var(--bg);font-weight:600}
 table.t.matrix th:first-child{z-index:3}
 table.t.matrix td:first-child{z-index:1}
+/* Marketing: khối Việc hôm nay */
+.todo-wrap{display:flex;flex-direction:column;gap:12px}
+.todo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.todo{display:flex;flex-direction:column}
+.todo-item{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line2);overflow-wrap:anywhere}
+.todo-item.off{opacity:.5}
+.todo-camp{color:var(--ink3);font-size:12px;margin-left:8px}
+.todo-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill.todo-off,.pill.todo-expired{color:var(--down)}
+.pill.todo-down,.pill.todo-content{color:var(--warn)}
+.pill.todo-up{color:var(--up)}
