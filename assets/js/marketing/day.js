@@ -8,8 +8,28 @@
 
   const VERDICT = { waste: ['down', 'Chi mà chưa bán'], free: ['near', 'Bán mà không chạy'], ok: ['up', 'Có chạy, có bán'] };
 
+  /* số của khoảng ngày theo đúng dạng hàng thẻ của tháng (hub/cards.js). Mục tiêu ngày = mục tiêu tháng chia đều cho số ngày.
+     Chi chỉ có Meta, nên khối có Shopee là còn thiếu Shopee Ads */
+  function dayFigures(r, goals, block) {
+    const H = SD.hub;
+    const month = r.to.slice(0, 7), len = (Date.parse(r.to) - Date.parse(r.from)) / 86400000 + 1;
+    const set = goals.items()[month] || {};
+    const share = (v) => (v ? (v / H.dim(month)) * len : undefined);
+    const ceil = goals.ceiling(month);
+    const goal = { revenue: block === 'all' ? share(set.revenue) : undefined, budget: block === 'all' ? share(set.budget) : undefined, cir: ceil ? Math.round(ceil * 1000) / 10 : undefined };
+    const { sale, spend, orders } = r.total;
+    const cir = spend && sale ? spend / sale : null;
+    const partial = block === 'all' || block === 'shopee';
+    const d = r.delta;
+    return {
+      cur: { sales: sale, spend, orders }, goal, cir, mer: spend ? sale / spend : null,
+      delta: { sales: d.sale, spend: d.spend, cir: d.spend === undefined || d.sale === undefined || d.sale === -1 ? undefined : (1 + d.spend) / (1 + d.sale) - 1 },
+      lights: { revenue: H.light('revenue', sale, goal.revenue, 1), budget: H.light('budget', spend, goal.budget, 1, partial), cir: H.light('cir', cir, ceil, 1, partial) },
+    };
+  }
+
   /* các khối của màn, theo thứ tự từ trên xuống. blockRow: hàng chọn khối và nút cập nhật của trang */
-  M.dayView = ({ doc, lines, block, blockRow, redraw, ceiling }) => {
+  M.dayView = ({ doc, lines, block, blockRow, redraw, goals }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -28,19 +48,19 @@
       V.fields(V.field('Ngày', V.dateInput(st.day, (v) => { st.day = v; redraw(); }, { min: dates[0], max: dates[dates.length - 1], 'aria-label': 'Ngày xem' }), { tag: 'div' })),
       V.chipRow('Gộp', [[1, '1 ngày'], [3, '3 ngày'], [7, '7 ngày']].map(([n, t]) => V.chip(t, { on: st.len === n, onClick: () => { st.len = n; redraw(); } }))),
       blockRow,
-      V.filterSum(`${st.len > 1 ? U.dateVN(r.from) + ' – ' : ''}${U.dateVN(r.to)}${r.to === today ? ' (hôm nay, số chưa đủ)' : ''} · số từng bài có từ ${U.dateVN(dates[0])} · đơn gồm đơn tạm, đã bỏ đơn hủy`));
+      V.filterSum(`${st.len > 1 ? U.dateVN(r.from) + ' – ' : ''}${U.dateVN(r.to)}${r.to === today ? ' (hôm nay, số chưa đủ)' : ''} · số từng bài có từ ${U.dateVN(dates[0])} · đơn gồm đơn tạm, đã bỏ đơn hủy · chi chỉ gồm Meta (Shopee Ads chỉ có số cả tháng)`));
 
     const t = r.total;
     const vs = (k, invert) => ({ delta: r.delta[k], invert, cmpText: r.delta[k] === undefined ? '' : 'so TB 7 ngày trước' });
-    const kpis = V.kpiGrid(gap,
-      V.kpi({ hero: true, title: 'Bài có chạy', value: U.int(t.running) }),
-      V.kpi(Object.assign({ title: 'Chi tiêu Meta', value: U.short(t.spend) }, vs('spend', true))),
-      V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs) }),
-      V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders) }, vs('orders'))),
-      V.kpi(Object.assign({ title: 'Doanh thu', value: U.short(t.sale) }, vs('sale'))));
+    const kpis = h('div', null,
+      SD.hub.kpis(dayFigures(r, goals, block), { style: gap, cmpText: 'so TB 7 ngày trước' }),
+      V.kpiGrid(gap,
+        V.kpi({ title: 'Bài có chạy', value: U.int(t.running) }),
+        V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs) }),
+        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders) }, vs('orders')))));
 
     const A = M.advice;
-    const ceil = ceiling(r.to.slice(0, 7));
+    const ceil = goals.ceiling(r.to.slice(0, 7));
     const avg = A.averages(r.ads);
     const badge = (x) => (x && VERDICT[x.verdict] ? U.tip(h('span', { class: 'dl ' + VERDICT[x.verdict][0] }, VERDICT[x.verdict][1]), A.product(x, ceil)) : '–');
     /* dòng tổng gọi fmt với dòng rỗng nên chỉ tô màu khi có id hoặc key của dòng thật */

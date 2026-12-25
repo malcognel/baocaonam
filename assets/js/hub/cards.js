@@ -11,12 +11,12 @@
   };
   const badge = (state, kind = 'limit') => (state ? SD.u.h('span', { class: 'dl ' + COLOR[state] }, WORDS[kind][state]) : null);
 
-  H.kpis = (r, { mode, style }) => {
+  H.kpis = (r, { mode, style, cmpText: against }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
     const { cur, goal, lights, delta } = r;
-    const cmpText = mode === 'yoy' ? 'so cùng kỳ năm trước' : 'so tháng trước';
+    const cmpText = against || (mode === 'yoy' ? 'so cùng kỳ năm trước' : 'so tháng trước');
     const sub = (state, text, kind) => (text ? h('span', null, badge(state, kind), ' ' + text) : undefined);
     const card = (title, value, change, text, extra) => V.kpi(Object.assign({ title, value, sub: text }, change === undefined ? null : { delta: change, cmpText }, extra));
     return V.kpiGrid(style,

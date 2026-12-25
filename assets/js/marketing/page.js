@@ -5,6 +5,7 @@
   const M = SD.marketing;
   const H = SD.hub;
   const G = H.goals;
+  const mer = (sale, spend) => (spend ? SD.u.dec1(sale / spend) + ' lần' : '–');
   const flt = { month: null, block: 'all', view: 'month' };
   const table = {}; // giữ thứ tự bảng chiến dịch khi vẽ lại
   let doc = null;
@@ -36,7 +37,7 @@
       const tab = ([id, name]) => V.chip(name, { on: flt.view === id, onClick: () => { flt.view = id; draw(); } });
       root.append(h('div', { style: { marginBottom: '10px' } }, V.chipRow('Xem', [['month', 'Cả tháng'], ['day', 'Theo ngày']].map(tab))));
       const chip = ([id, name]) => V.chip(name, { on: flt.block === id, onClick: () => { flt.block = id; draw(); } });
-      if (flt.view === 'day') { root.append(...M.dayView({ doc, lines, block: flt.block, blockRow: V.chipRow('Khối', M.BLOCKS.map(chip), sync), redraw: draw, ceiling: G.ceiling })); return; }
+      if (flt.view === 'day') { root.append(...M.dayView({ doc, lines, block: flt.block, blockRow: V.chipRow('Khối', M.BLOCKS.map(chip), sync), redraw: draw, goals: G })); return; }
       const months = M.months(doc.days, lines);
       if (!months.includes(flt.month)) flt.month = months[0];
       const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });
@@ -54,13 +55,14 @@
         const r = H.report({ days: doc.days, history: doc.history || {}, lines, targets: G.items(), m: flt.month, mode: 'prev', noDouble: false, fee: false, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock });
         const undo = G.undoBanner(draw);
         if (undo) root.append(undo);
-        root.append(...H.notes(r, { problem: G.problem(), noDouble: false, mayEdit: !!S.perms.manageData }), H.kpis(r, { mode: 'prev', style: gap }), h('div', { style: gap }, H.channelCard(r)));
+        root.append(H.kpis(r, { mode: 'prev', style: gap }), h('div', { style: gap }, H.notes(r, { problem: G.problem(), noDouble: false, mayEdit: !!S.perms.manageData })), h('div', { style: gap }, H.channelCard(r)));
       }
       if (old) {
         if (all) { root.append(V.kpiGrid(gap, V.kpi({ title: 'Số đơn', value: U.int(old.orders) }), V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) }))); if (history) root.append(history); return; }
         root.append(V.kpiGrid(gap,
-          V.kpi({ hero: true, title: 'Chi phí quảng cáo', value: U.short(old.spend), sub: U.vnd(old.spend) + ' đ, chưa gồm thuế và phí' }),
-          V.kpi({ title: 'Doanh thu', value: U.short(old.sale), sub: U.vnd(old.sale) + ' đ' }),
+          V.kpi({ hero: true, title: 'Doanh thu thuần', value: U.short(old.sale), sub: U.vnd(old.sale) + ' đ' }),
+          V.kpi({ title: 'Chi quảng cáo', value: U.short(old.spend), sub: U.vnd(old.spend) + ' đ, chưa gồm thuế và phí' }),
+          V.kpi({ title: 'MER (doanh thu / chi)', value: mer(old.sale, old.spend) }),
           V.kpi({ title: 'CIR (chi tiêu / doanh thu)', value: U.pct0(old.cir, 2), sub: old.missing ? 'thiếu số Shopee Ads' : '' }),
           V.kpi({ title: 'Số đơn', value: U.int(old.orders) }),
           V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) })), history);
@@ -68,8 +70,9 @@
       }
       const t = view.total;
       root.append(V.kpiGrid(gap,
-        all ? null : [V.kpi({ hero: true, title: 'Chi tiêu Meta', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }),
-        V.kpi({ title: 'Doanh thu', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }),
+        all ? null : [V.kpi({ hero: true, title: 'Doanh thu thuần', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }),
+        V.kpi({ title: 'Chi quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }),
+        V.kpi({ title: 'MER (doanh thu / chi)', value: mer(t.sale, t.spend) }),
         V.kpi({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' })],
         V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
         V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
