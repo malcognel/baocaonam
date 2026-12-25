@@ -90,7 +90,7 @@
   /* một dòng bảng Theo sản phẩm; ceil là trần CIR (0.15) hoặc null */
   function product(r, ceil) {
     if (r.verdict === 'waste') {
-      return say(r.spend >= T.minSpend ? 'bad' : 'warn', 'Chi mà chưa bán', `${r.ads} bài, chi ${money(r.spend)}, ${r.msgs} tin nhắn, chưa có đơn.`,
+      return say(r.spend >= T.minSpend ? 'bad' : 'warn', 'Chi mà chưa bán', `${r.ads} bài, chi ${money(r.spend)}, ${Math.round(r.msgs)} tin nhắn, chưa có đơn.`,
         r.msgs >= T.minResults ? 'Có người hỏi mà không mua: đọc lại hội thoại xem vướng giá, cỡ, màu hay ship, và nhắn lại trong 24 giờ.'
           : 'Ít người hỏi: đổi hình, góc quay, ưu đãi; không cải thiện thì dồn tiền sang sản phẩm đang bán.');
     }

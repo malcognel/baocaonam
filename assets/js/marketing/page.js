@@ -130,12 +130,14 @@
     }
 
     draw();
-    Promise.all([M.api.cached(), SD.daily.load(), G.cached()]).then(([kept]) => {
+    Promise.all([M.api.cached(), SD.daily.load(), G.cached(), M.tags.cached()]).then(([kept]) => {
       doc = doc || kept;
       draw();
       load(M.api.pull);
       G.pull().then(() => { if (root.isConnected) draw(); });
       G.watch(root, draw);
+      M.tags.pull().then(() => { if (root.isConnected) draw(); });
+      M.tags.watch(root, draw);
       SD.daily.watch(root, () => { if (root.isConnected) draw(); });
     });
     return root;

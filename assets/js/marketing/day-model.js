@@ -30,8 +30,10 @@
     }
     const main = Object.fromEntries(Object.entries(byFamily).map(([f, t]) => [f, Object.keys(t).sort((a, b) => t[b] - t[a])[0]]));
     const of = (l) => main[family(l)] || norm(productName(l.name));
+    /* tên khác của cùng mã → tên chính, để sản phẩm gắn tay không lạc khi tên bán nhiều nhất đổi */
+    const alias = Object.fromEntries(lines.map((l) => [norm(productName(l.name)), of(l)]));
     for (const l of lines) sold[of(l)] = (sold[of(l)] || 0) + l.q;
-    return { of, label, keys: Object.keys(sold).sort((a, b) => sold[b] - sold[a]) };
+    return { of, label, alias, keys: Object.keys(sold).sort((a, b) => sold[b] - sold[a]) };
   }
 
   /* tên bài dạng "Sản phẩm_Màu_…": đoạn đầu tiên khớp tên sản phẩm (khớp đúng, rồi khớp đầu tên, ưu tiên món bán nhiều) */
@@ -60,8 +62,9 @@
     return by;
   }
 
-  /* ads = doc.ads { days, info }; lines: đơn đã bỏ hủy; day: ngày cuối; len: số ngày gộp */
-  function report({ ads, lines, day, len, block, orderKeys }) {
+  /* ads = doc.ads { days, info }; lines: đơn đã bỏ hủy; day: ngày cuối; len: số ngày gộp;
+     tags: sản phẩm gắn tay { id bài: { parts: [{ key, name, pct }] } }, có thì thay cho việc đoán theo tên bài */
+  function report({ ads, lines, day, len, block, orderKeys, tags }) {
     const inBlock = (b) => block === 'all' || block === b;
     const mine = lines.filter((l) => inBlock(M.saleBlock(l.ch)));
     const names = catalog(lines);
@@ -77,21 +80,29 @@
       const goal = M.goalOf(i.objective);
       const cost = goal ? ratio(x.spend, x[goal]) : null;
       const prevCost = goal && p ? ratio(p.spend, p[goal]) : null;
-      const sold = found ? nowLines.filter((l) => names.of(l) === found.key) : [];
-      const colorSold = found && found.color ? sold.filter((l) => norm(l.name).includes(norm(found.color))).reduce((a, l) => a + l.q, 0) : null;
+      const tag = tags && tags[id] && tags[id].parts;
+      const parts = (tag && tag.length ? tag.map((t) => ({ key: names.alias[t.key] || t.key, name: t.name, share: t.pct / 100 })) : found ? [{ key: found.key, name: names.label[found.key], share: 1 }] : [])
+        .map((t) => Object.assign(t, { name: names.label[t.key] || t.name, sold: nowLines.filter((l) => names.of(l) === t.key).reduce((a, l) => a + l.q, 0) }));
+      const one = parts.length === 1 ? parts[0] : null;
+      /* màu ghi trong tên bài chỉ có nghĩa khi bài vẫn là đúng một sản phẩm đó */
+      const color = one && found && one.key === found.key ? found.color : null;
+      const colorSold = color ? nowLines.filter((l) => names.of(l) === one.key && norm(l.name).includes(norm(color))).reduce((a, l) => a + l.q, 0) : null;
       return Object.assign({}, x, {
-        id, name: i.name, campaign: i.campaign, goal, key: found && found.key, product: found ? names.label[found.key] : '',
-        color: found && found.color, ctr: ratio(x.clicks, x.impr), cpmsg: ratio(x.spend, x.msgs), cpc: ratio(x.spend, x.clicks),
+        id, name: i.name, campaign: i.campaign, goal, parts, manual: !!(tag && tag.length), key: parts.length ? parts.map((t) => t.key).join('|') : null,
+        product: parts.map((t) => t.name).join(', '), soldKinds: parts.filter((t) => t.sold).length, color, ctr: ratio(x.clicks, x.impr), cpmsg: ratio(x.spend, x.msgs), cpc: ratio(x.spend, x.clicks),
         change: cost && prevCost ? cost / prevCost - 1 : null, // giá mỗi kết quả so 7 ngày trước đó, âm là tốt lên
-        qty: found ? sold.reduce((a, l) => a + l.q, 0) : null, colorSold,
+        qty: parts.length ? parts.reduce((a, t) => a + t.sold, 0) : null, colorSold,
       });
     });
 
     const byProduct = {};
-    const row = (key) => byProduct[key] || (byProduct[key] = { key, name: key ? names.label[key] : 'Bài chưa gắn sản phẩm', ads: 0, spend: 0, msgs: 0, clicks: 0, lines: [] });
+    const row = (key, name) => byProduct[key] || (byProduct[key] = { key, name: key ? names.label[key] || name : 'Bài chưa gắn sản phẩm', ads: 0, spend: 0, msgs: 0, clicks: 0, lines: [] });
+    /* bài nhiều sản phẩm: chi, tin nhắn, lượt bấm chia theo tỷ trọng; đơn và doanh thu là của từng sản phẩm, không chia */
     for (const a of adRows) {
-      const r = row(a.key || '');
-      r.ads += 1; r.spend += a.spend; r.msgs += a.msgs; r.clicks += a.clicks;
+      for (const t of a.parts.length ? a.parts : [{ key: '', share: 1 }]) {
+        const r = row(t.key, t.name);
+        r.ads += 1; r.spend += a.spend * t.share; r.msgs += a.msgs * t.share; r.clicks += a.clicks * t.share;
+      }
     }
     for (const l of nowLines) row(names.of(l)).lines.push(l);
     const products = Object.values(byProduct).map((r) => {
@@ -119,6 +130,6 @@
     return { from: want[0], to: day, ads: adRows.sort((a, b) => b.spend - a.spend), products, total, delta, series };
   }
 
-  M.day = { productName, catalog, match, report };
+  M.day = { productName, norm, catalog, match, report };
   if (typeof module !== 'undefined' && module.exports) module.exports = M.day;
 })(typeof window !== 'undefined' ? window : globalThis);

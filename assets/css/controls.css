@@ -95,3 +95,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:1
 .tipbox{position:fixed;z-index:75;width:300px;max-width:calc(100vw - 16px);padding:11px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-left:4px solid var(--line2);border-radius:14px;box-shadow:0 12px 32px rgba(30,20,80,.28);font-size:12.5px;line-height:1.5;text-align:left;pointer-events:none}
 .tipbox.good{border-left-color:var(--up)}.tipbox.warn{border-left-color:var(--warn)}.tipbox.bad{border-left-color:var(--down)}
 .tipbox p{margin:5px 0 0}.tipbox p span{font-weight:700}
+/* popup sản phẩm trong bài (marketing/tags.js): mỗi dòng sản phẩm, tỷ trọng, nút bỏ */
+.adprod{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;align-items:center;margin:8px 0}
+.adprod small{grid-column:1/-1;margin-top:-4px}
+.adprod .combo,.adprod .inp{width:100%;min-width:0}
+.adprod-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+@media (max-width:520px){.adprod{grid-template-columns:minmax(0,1fr) auto}.adprod .combo{grid-column:1/-1}}
