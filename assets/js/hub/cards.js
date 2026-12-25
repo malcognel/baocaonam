@@ -11,7 +11,7 @@
   };
   const badge = (state, kind = 'limit') => (state ? SD.u.h('span', { class: 'dl ' + COLOR[state] }, WORDS[kind][state]) : null);
 
-  H.kpis = (r, { mode, style, cmpText: against }) => {
+  H.kpis = (r, { mode, style, cmpText: against, spark = {} }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -20,10 +20,10 @@
     const sub = (state, text, kind) => (text ? h('span', null, badge(state, kind), ' ' + text) : undefined);
     const card = (title, value, change, text, extra) => V.kpi(Object.assign({ title, value, sub: text }, change === undefined ? null : { delta: change, cmpText }, extra));
     return V.kpiGrid(style,
-      card('Doanh thu thuần', U.short(cur.sales), delta.sales, sub(lights.revenue, goal.revenue ? 'mục tiêu ' + U.short(goal.revenue) : U.int(cur.orders) + ' đơn', 'revenue'), { hero: true }),
-      card('Chi quảng cáo', cur.spend === null ? '–' : U.short(cur.spend), delta.spend, sub(lights.budget, goal.budget ? 'ngân sách ' + U.short(goal.budget) : ''), { invert: true }),
-      card('MER (doanh thu / chi)', r.mer === null ? '–' : U.dec1(r.mer) + ' lần', undefined, undefined),
-      card('CIR (chi / doanh thu)', r.cir === null ? '–' : U.pct0(r.cir, 2), delta.cir, sub(lights.cir, goal.cir ? 'trần ' + goal.cir + '%' : ''), { invert: true }));
+      card('Doanh thu thuần', U.short(cur.sales), delta.sales, sub(lights.revenue, goal.revenue ? 'mục tiêu ' + U.short(goal.revenue) : U.int(cur.orders) + ' đơn', 'revenue'), { hero: true, spark: spark.sales && U.spark(spark.sales, { color: '#fff' }) }),
+      card('Chi quảng cáo', cur.spend === null ? '–' : U.short(cur.spend), delta.spend, sub(lights.budget, goal.budget ? 'ngân sách ' + U.short(goal.budget) : ''), { invert: true, spark: spark.spend && U.spark(spark.spend) }),
+      card('MER (doanh thu / chi)', r.mer === null ? '–' : U.dec1(r.mer) + ' lần', typeof delta.cir === 'number' && delta.cir > -1 ? 1 / (1 + delta.cir) - 1 : undefined, undefined, { spark: spark.mer && U.spark(spark.mer) }),
+      card('CIR (chi / doanh thu)', r.cir === null ? '–' : U.pct0(r.cir, 2), delta.cir, sub(lights.cir, goal.cir ? 'trần ' + goal.cir + '%' : ''), { invert: true, spark: spark.cir && U.spark(spark.cir) }));
   };
 
   H.channelCard = (r) => {

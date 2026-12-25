@@ -61,7 +61,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
-| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác | `pull()`, `save({ id: bản ghi \| null }, { backup: true }?)` (backup: máy chủ giữ bản cũ trước khi ghi), `cached()` | Sản phẩm |
+| `SD.cloudStore.store(tên)` (`cloud-store.js`) | Đọc, ghi bản ghi trên Drive; chỉ gửi bản ghi thay đổi; `inverse` để hoàn tác. Bản ghi xóa có dấu `gone:<id>` (`removal(ids, mark, now)`), đọc ra ở `doc.gone`, không nằm trong `doc.items` | `pull()`, `save({ id: bản ghi \| null }, { backup: true }?)` (backup: máy chủ giữ bản cũ trước khi ghi), `cached()` | Sản phẩm |
 | `SD.live.watch` (`live.js`) | Trang cần thấy thay đổi của máy khác: 4 giây hỏi Drive một lần, hoãn khi đang gõ hoặc mở popup | `watch(tệp, khung trang, khi đổi)` | Hàng hóa, Doanh số Online |
 | `SD.daily.watch`, `.syncNote` (`daily-sync.js`) | Đồng bộ đơn với Drive: sau mỗi lần lưu, khi mở trang, khi Drive đổi | `watch(khung trang, vẽ lại)` | Doanh số Online |
 | `SD.products.section` (`products/page.js`) | Danh sách hàng hóa kèm số bán gộp mọi kênh (không có lọc Kênh) | `section({ host, may })` rồi `setSales(dòng đơn)`; `may`: `{ edit, export, cost }` | Doanh số Online · Sản phẩm |
@@ -112,7 +112,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `U.dataTable` với `sheet: true` | Bảng kẻ ô, lọc từng cột (`filter: 'text' \| 'num' \| 'date' \| [[giá trị, nhãn]]`), phân trang đủ nút | `exportCsv()` cho nút Xuất khẩu | Sản phẩm, Đơn hàng |
 | `U.formRow` | Dòng nhập "nhãn bên trái" trong popup | `U.formRow(nhãn, ô, bắt buộc)` | popup sản phẩm, popup đơn hàng |
 | `SD.products.variantEditor` | Ô Màu sắc, Size và bảng biến thể | `variantEditor({ p, readOnly, touch })` | popup sản phẩm |
-| `SD.products.importDialog` | Nhập khẩu hàng hóa từ Excel (nút trên thanh công cụ, ẩn với vai chỉ xem) | `importDialog({ items(), commit(changes, câu báo) })` | Sản phẩm |
+| `SD.products.importDialog` | Nhập khẩu hàng hóa từ Excel (nút trên thanh công cụ, ẩn với vai chỉ xem); hàng đã xóa trên web không được dựng lại trừ khi tích "Nhập lại" | `importDialog({ items(), commit(changes, câu báo) })` | Sản phẩm |
 | `SD.products.openXlsx`, `SD.products.readSheet` | Mở file Excel mã hóa bằng khóa mặc định (mshopkeeper xuất kiểu này); file đặt mật khẩu riêng trả `null` | `openXlsx(XLSX, bytes)`, `readSheet(XLSX, file)` trả các dòng của sheet đầu | popup Nhập khẩu hàng hóa, khách hàng |
 | `SD.products.importer` | Nhận cột, gộp mã biến thể, trộn với danh sách (có test) | `guess`, `readRows`, `group` (`import-model.js`); `plan(items, hàng, lúc, choices)` (`import-merge.js`): ô sửa trên web không bị đè, mốc file ở `product.file`, trả thêm `conflicts` | Sản phẩm |
 | `SD.orders.section` | Danh sách đơn hàng | `section({ may, redraw })` rồi `setKeys(Set khóa đơn)`; `may`: `{ add, edit, remove, export, import, pii }` | Doanh số Online · Đơn hàng |
@@ -130,7 +130,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.orders.analysis` (`orders/analysis.js`) | Số liệu gom nhóm: số đơn, SL, giảm giá, % giảm giá, % khách mới/cũ (có test) | `measure(dòng, kindOf)`, `group(dòng, keyFn, kindOf)`, `top`, `byWeekday` | Doanh số Online · Tổng quan |
 | `SD.orders.analysis.cards` (`orders/analysis-cards.js`) | Bảng theo ngày, kênh, phân loại khách, thứ, top khách, top sản phẩm, khuyến mại; vai không được xem người nhận thì ẩn phần khách | `cards({ list, may, csv, open, gap })` | Doanh số Online · Tổng quan |
 | `SD.customers` (`customers/model.js`) | Hồ sơ khách và chỉ số tính từ đơn, khóa là số điện thoại (có test). Chỉ lưu thứ nhập tay vào `customers.json` | `build(đơn, bản ghi, hôm nay)`, `metrics`, `topGoods`, `record`, `validate` | Khách hàng |
-| `C.readImport`, `C.importPlan` (`customers/import.js`), `C.importDialog` (`customers/import-dialog.js`) | Nhập file danh mục khách: chỉ khách đã có đơn, không đè chỗ sửa tay (`profile.file`), ghép địa chỉ với phường, quận, tỉnh (có test) | `importDialog({ plan(parsed, choices), commit })`; chỉ vai xóa được hồ sơ có nút "Nhập khẩu" | Khách hàng |
+| `C.readImport`, `C.importPlan` (`customers/import.js`), `C.importDialog` (`customers/import-dialog.js`) | Nhập file danh mục khách: chỉ khách đã có đơn, không đè chỗ sửa tay (`profile.file`), ghép địa chỉ với phường, quận, tỉnh (có test); hồ sơ đã xóa trên web không được dựng lại trừ khi tích "Nhập lại" | `importDialog({ plan(parsed, choices), commit })`; chỉ vai xóa được hồ sơ có nút "Nhập khẩu" | Khách hàng |
 | `C.savedAddresses(sđt)` (`customers/page.js`) | Địa chỉ trong hồ sơ khách, dùng khi đơn không ghi địa chỉ | trả `Promise<string[]>` | phiếu "Chi tiết hóa đơn" |
 | `SD.views['d-customers']` (`customers/page.js`) | Danh sách khách | route `d-customers`; quyền `SD.perms.customersOf` | Doanh số Online · Khách hàng |
 | `SD.customers.detail` (`customers/detail.js`) | Popup 360°: hồ sơ, KPI, tab đơn hàng, hàng hay mua, ghi chú, nhật ký (giai đoạn 2); class `.c360`, `.cinfo`, `.cmain` | `detail(khách, { canExport, onEdit, onRemove })` | Khách hàng |
@@ -145,6 +145,11 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `U.numOr` | Đọc ô số, bỏ trống là chưa hợp lệ | `U.numOr(chuỗi)` | popup hàng hóa, popup đơn |
 | `U.undoStack` (`ui-sheet.js`) | Hoàn tác thứ vừa bỏ trong popup chưa lưu (dòng hàng, màu, size, biến thể) | `U.undoStack()` → `{ el, push(câu, lấyLại), clear() }` | Popup đơn hàng, hàng hóa |
 | `V.undoBanner` | Báo việc vừa làm kèm Hoàn tác | `V.undoBanner([câu], onUndo)` | Sản phẩm, Đơn hàng, Nhập đơn hàng |
+| `SD.barValues` (`common/bar-values.js`) | Số nhỏ trên đỉnh cột; cột chồng ghi tổng, cột ngang ghi đầu thanh; hẹp thì xoay dọc hoặc ẩn | `U.chart` tự gắn; tắt: `options.plugins.barValues = false` | màu theo `--ink2` | mọi biểu đồ cột |
+| `SD.compare` (`common/compare.js`) | So với kỳ trước: chọn kỳ (`prevRange`), dãy theo ngày (`series`), cột bảng Δ, thanh chia phần, biểu đồ nhỏ | `deltaCol(k, nhãn, dòng → %)`, `sparkCol(nhãn, dòng → dãy)`, `mixCol(nhãn, dòng → phần)`, `mixBar([{ name, value, color }])`; ô KPI dùng `V.kpi({ delta, cmpText, spark })` | `.dl`, `.bar`, `.spark` | Doanh số Online, Marketing, Khách hàng, moments; `V.chBar` gọi `mixBar` |
+| `V.sparkCol(S, dòng → mã cha, over)` (`views-common.js`) | Cột doanh thu 12 tháng theo mã cha trong bảng tồn kho, biến động, tìm kiếm | `over` ghi đè bộ lọc của `V.sparkMap` (`{ cm, groups }`) | cột `nosort`, không xuất CSV | `.spark` | Tồn kho, Báo cáo tồn kho, Biến động, Nhóm hàng, Tìm sản phẩm |
+| `SD.momentsTrend(j, dayOf)` (`moments/trend.js`) | Biểu đồ nhỏ trên ô và cột so kỳ của bảng moments | `spark(ngày, ngày → số, màu)`, `days(cuối, n)`, `itemCols(cuối, món kỳ trước)`, `dayCols()` | dùng `SD.compare` | `.dl`, `.spark` | moments |
+| `SD.customers.kpis`, `trendCols` (`customers/kpis.js`) | Bốn ô đầu trang Khách hàng so tháng trước; cột chi 90 ngày và 12 tháng | `kpis(data, orders, items, today)`, `trendCols(today)` | dùng `SD.compare`, `C.buildAt`, `C.trend` | `.kpi`, `.spark` | Khách hàng |
 | `SD.orders.actions` | Dữ liệu đổi thế nào ở từng hành động đơn (có test) | `saveChanges`, `removeChanges`, `commit` | Đơn hàng |
 | `SD.invoiceList` (`orders/invoice-list.js`, `invoice-card.js`) | Bảng kê hóa đơn mshopkeeper: điền phí giao vào "Thu khác" và ngày hóa đơn (có test) | `read`, `plan`, `apply`, `card` | Nhập đơn hàng |
 
@@ -157,7 +162,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `SD.session` (`accounts/session.js`) | Vào, ra, đổi người thì xóa bản lưu trên máy (có test) | `signIn`, `signOut`, `apply` | màn đăng nhập, menu, `app.js` |
 | `SD.views.gate` (`accounts/gate.js`) | Màn đăng nhập: ID và mật khẩu, hoặc mã Authenticator | `gate(S)` | khi chưa đăng nhập |
 | `SD.views.accounts`, `SD.accounts.form` (`accounts/page.js`, `form.js`) | Thêm, sửa, khóa tài khoản (không xóa) | route `accounts`, `form({ account, onSave })`; một tài khoản chọn nhiều vai (`V.toggle`, `SD.perms.toggleRole`), quyền gộp lại | Quản lý |
-| `SD.sidebar`, `SD.sidebarPlain` (`shell/sidebar.js`) | Menu trái theo quyền, tên người đăng nhập, Đăng xuất | `sidebar(S)` | mọi trang |
+| `SD.sidebar`, `SD.sidebarPlain` (`shell/sidebar.js`) | Menu trái theo quyền, tên người đăng nhập, Đăng xuất; bấm lại mục đang mở thì tải lại trang (bộ lọc về mặc định), còn `.undo-btn` hoặc `.applybar` thì phải bấm hai lần | `sidebar(S)` | mọi trang |
 | `SD.ROUTES`, `SD.icon` (`shell/routes.js`), `SD.checkVersion` (`shell/version.js`) | Danh sách trang, icon menu, báo có bản mới | | `app.js`, menu |
 
 Popup chồng nhau: Esc chỉ đóng popup trên cùng (`U.modal`). Nút trên `U.toolbar` chỉ hiện khi truyền hàm xử lý.

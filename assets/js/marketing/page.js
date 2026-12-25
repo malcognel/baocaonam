@@ -55,7 +55,9 @@
         const r = H.report({ days: doc.days, history: doc.history || {}, lines, targets: G.items(), m: flt.month, mode: 'prev', noDouble: false, fee: false, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock });
         const undo = G.undoBanner(draw);
         if (undo) root.append(undo);
-        root.append(H.kpis(r, { mode: 'prev', style: gap }), h('div', { style: gap }, H.notes(r, { problem: G.problem(), noDouble: false, mayEdit: !!S.perms.manageData })), h('div', { style: gap }, H.channelCard(r)));
+        const inMonth = view.rows.filter((x) => x.d <= view.end);
+        const spark = { sales: inMonth.map((x) => x.sale), spend: inMonth.map((x) => x.spend), mer: inMonth.map((x) => (x.spend ? x.sale / x.spend : 0)), cir: inMonth.map((x) => x.cir || 0) };
+        root.append(H.kpis(r, { mode: 'prev', style: gap, spark }), h('div', { style: gap }, H.notes(r, { problem: G.problem(), noDouble: false, mayEdit: !!S.perms.manageData })), h('div', { style: gap }, H.channelCard(r)));
       }
       if (old) {
         if (all) { root.append(V.kpiGrid(gap, V.kpi({ title: 'Số đơn', value: U.int(old.orders) }), V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) }))); if (history) root.append(history); return; }
@@ -69,14 +71,24 @@
         return;
       }
       const t = view.total;
+      /* so cùng những ngày đó của tháng trước; tháng trước chưa có số Meta theo ngày thì không so */
+      const K = SD.compare;
+      const range = view.end && view.end.startsWith(flt.month) ? K.prevRange(flt.month + '-01', view.end) : null;
+      const before = range && M.between({ days: doc.days, lines, block: flt.block, orderKeys: SD.orders.analysis.orderKeys }, range.from, range.to);
+      const vs = range ? `vs ${U.dateS(range.from)}–${U.dateS(range.to)}` : '';
+      const soFar = view.rows.filter((r) => r.d <= view.end);
+      const cmp = (key, invert, value = (x) => x[key]) => Object.assign(
+        before ? { delta: K.change(value(t), value(before)), invert, cmpText: vs } : {},
+        { spark: U.spark(soFar.map((r) => value(r) || 0)) });
+      const perSpend = (x) => (x.spend ? x.sale / x.spend : 0);
       root.append(V.kpiGrid(gap,
-        all ? null : [V.kpi({ hero: true, title: 'Doanh thu thuần', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }),
-        V.kpi({ title: 'Chi quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }),
-        V.kpi({ title: 'MER (doanh thu / chi)', value: mer(t.sale, t.spend) }),
-        V.kpi({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' })],
-        V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
-        V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
-        V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' })));
+        all ? null : [V.kpi(Object.assign({ hero: true, title: 'Doanh thu thuần', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }, cmp('sale'), { spark: U.spark(soFar.map((r) => r.sale || 0), { color: '#fff' }) })),
+        V.kpi(Object.assign({ title: 'Chi quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }, cmp('spend', true))),
+        V.kpi(Object.assign({ title: 'MER (doanh thu / chi)', value: mer(t.sale, t.spend) }, cmp('mer', false, perSpend))),
+        V.kpi(Object.assign({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' }, cmp('cir', true)))],
+        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }, cmp('orders'))),
+        V.kpi(Object.assign({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }, cmp('cpo', true))),
+        V.kpi(Object.assign({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' }, cmp('msgs')))));
       if (!view.rows.length) { if (history) root.append(history); return; }
 
       const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });
@@ -98,9 +110,11 @@
       const A = M.advice;
       const ceil = G.ceiling(flt.month);
       const judge = (key, r) => (key === 'cir' ? A.cir(r.cir, ceil, 'day') : key === 'cpmsg' ? A.price(r.cpmsg, t.cpmsg, r.msgs) : null);
-      root.append(h('div', { style: gap }, V.card('Theo ngày', 'Cuộn ngang để xem hết tháng', U.sheet.table(
-        [['Chỉ số'], ['MTD', true], ...view.rows.map((r) => [U.dateS(r.d), true])],
-        metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), view.rows.map((r) => cell(U.tip(fmt(r[key]), judge(key, r)))))),
+      const lower = ['spend', 'cir', 'cpo', 'cpmsg']; // các dòng này giảm là tốt
+      const change = (key) => { const v = before ? K.change(t[key], before[key]) : undefined; return v === undefined ? '—' : U.delta(v, { invert: lower.includes(key) }); };
+      root.append(h('div', { style: gap }, V.card('Theo ngày', 'Cuộn ngang để xem hết tháng' + (before ? ` · Δ ${vs}` : ''), U.sheet.table(
+        [['Chỉ số'], ['MTD', true], ['Δ tháng trước', true], ['Diễn biến'], ...view.rows.map((r) => [U.dateS(r.d), true])],
+        metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), cell(change(key)), h('td', null, U.spark(soFar.map((r) => r[key] || 0))), view.rows.map((r) => cell(U.tip(fmt(r[key]), judge(key, r)))))),
         null, 'matrix'))));
 
       /* chỉ chấm giá tin nhắn cho chiến dịch có mục tiêu nhắn tin (biết được với các bài trong 14 ngày gần đây) */
@@ -108,7 +122,11 @@
       const msgGoal = new Set(Object.values((doc.ads && doc.ads.info) || {}).filter((i) => M.goalOf(i.objective) === 'msgs').map((i) => i.campaign));
       const chats = rows.filter((c) => msgGoal.has(c.name));
       const mean = chats.reduce((a, c) => a + c.msgs, 0) ? chats.reduce((a, c) => a + c.spend, 0) / chats.reduce((a, c) => a + c.msgs, 0) : null;
-      root.append(h('div', { style: gap }, V.card('Theo chiến dịch', 'Cộng từ đầu tháng đến ngày tính MTD', U.dataTable({
+      const past2 = before ? new Map(M.campaigns({ days: doc.days, month: range.from.slice(0, 7), block: flt.block, end: range.to }).map((c) => [c.name, c])) : null;
+      const daily = new Map(rows.map((c) => [c.name, []]));
+      soFar.forEach((r, i) => (doc.days[r.d] || []).forEach(([name, spend]) => { const list = daily.get(name); if (list) list[i] = (list[i] || 0) + spend; }));
+      const delta = (k, label, key, invert) => K.deltaCol(k, label, (r) => K.change(r[key], past2.get(r.name) ? past2.get(r.name)[key] : 0), invert ? { fmt: (v) => (v === '' ? '—' : U.delta(v, { invert: true })) } : undefined);
+      root.append(h('div', { style: gap }, V.card('Theo chiến dịch', 'Cộng từ đầu tháng đến ngày tính MTD' + (before ? ` · Δ ${vs}` : ''), U.dataTable({
         rows, state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
           { k: 'name', label: 'Chiến dịch', get: (r) => r.name, cls: 'wrap' },
           { k: 'block', label: 'Khối', get: (r) => (r.block === 'shopee' ? 'Shopee' : 'Social') },
@@ -117,6 +135,8 @@
           { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: (v, r) => (v === null || v === undefined ? '–' : U.tip(U.vnd(v), r && msgGoal.has(r.name) ? A.price(v, mean, r.msgs) : null)) },
           { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },
           { k: 'ctr', label: 'CTR', num: true, sum: false, get: (r) => r.ctr, fmt: (v) => U.pct0(v, 2) },
+          ...(past2 ? [delta('dspend', 'Δ chi', 'spend', true), delta('dmsgs', 'Δ tin nhắn', 'msgs')] : []),
+          K.sparkCol('Chi theo ngày', (r) => Array.from(soFar, (_, i) => (daily.get(r.name) || [])[i] || 0)),
         ] }).el)));
       if (history) root.append(history);
     };

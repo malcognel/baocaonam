@@ -138,3 +138,12 @@ test('khách: tên sửa tay, file ghi khác thì liệt kê; giữ web thì l�
   const take = C.importPlan(parsed('Trong File'), { 'kh:900000001': typed }, list, 'T1', new Set([first.conflicts[0].id]));
   assert.equal(take.changes['kh:900000001'].name, 'Trong File');
 });
+
+test('đơn có tag hoặc đã sửa mà file mới không còn thì được báo', () => {
+  const o = (id) => ({ id, t: '2026-12-01 10:00', lines: [] });
+  const orders = { a: o('A'), b: o('B'), c: o('C'), d: o('D') };
+  const edits = { 'tag:1': { name: 'Livestream' }, 'tags:a': { ids: ['1'] }, b: { note: 'x' }, c: { del: true }, 'tags:d': { ids: ['1'] } };
+  const out = R.reconcile(orders, { d: o('D') }, edits);
+  assert.deepEqual(out.gone, [{ id: 'A', tags: ['Livestream'], edited: false }, { id: 'B', tags: [], edited: true }]);
+  assert.deepEqual(out.edits, edits); // phần sửa và tag vẫn lưu
+});

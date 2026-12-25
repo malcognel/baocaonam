@@ -12,9 +12,23 @@
     return user ? `${user.name} · ${role}` : S.role === 'view' ? role : null;
   };
 
+  /* bấm lại mục đang mở = tải lại trang: bộ lọc về mặc định.
+     Còn Hoàn tác hoặc file chờ ghi thì lần đầu chỉ báo, bấm lại trong 5 giây mới tải */
+  let armed = 0;
+  function reload(S, id, e) {
+    if (S.route !== id || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; // khác trang, hoặc mở tab mới
+    e.preventDefault();
+    if (document.querySelector('.undo-btn, .applybar') && Date.now() - armed > 5000) {
+      armed = Date.now();
+      U.toast('Còn nút Hoàn tác hoặc file chờ ghi. Bấm lại lần nữa để tải lại trang.', 5000);
+      return;
+    }
+    location.reload();
+  }
+
   function nav(S) {
     const box = h('div', { class: 'nav' });
-    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id }, SD.icon(r.ic), r.label);
+    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, onclick: (e) => reload(S, r.id, e) }, SD.icon(r.ic), r.label);
     const list = SD.perms.menu(S.perms, SD.ROUTES).filter((r) => !r.hidden); // trang tạm ẩn vẫn mở được bằng đường dẫn
     for (const r of list) {
       if (r.sep) { box.append(h('div', { class: 'sep' }, r.sep)); continue; }

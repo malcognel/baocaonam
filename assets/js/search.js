@@ -108,6 +108,8 @@
     });
     const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
     const tot = [0, 1, 2].map((i) => sum((r) => r.s[i]));
+    const monthly = ser.map((o) => o.r[0] + o.r[1] + o.r[2]);
+    const total = (list) => list.reduce((a, v) => a + v, 0);
     const tr = V.trendOf(M, tot);
     const ips = rows.filter((r) => r.ip).map((r) => r.ip);
     const stock = ips.reduce((a, p) => a + p.stock, 0), value = ips.reduce((a, p) => a + p.value, 0), vel = ips.reduce((a, p) => a + p.v, 0);
@@ -121,7 +123,9 @@
       V.chip('Từ khóa: ' + q + (only ? ' · ' + only.size + ' sản phẩm đã chọn' : ''), { on: true }),
       h('span', { class: 'mute' }, `${U.int(rows.length)} mã cha · ${U.int(skus.size)} mã hàng · ${[...new Set(rows.map((r) => r.group).filter(Boolean))].length} nhóm hàng`)));
     body.append(V.kpiGrid({ marginBottom: '14px' },
-      V.kpi({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true }),
+      V.kpi(Object.assign({ title: 'Doanh thu 12 tháng', value: U.short(sum((r) => r.rev12)), sub: `${U.int(sum((r) => r.q12))} cái`, hero: true, spark: U.spark(monthly.slice(-12), { color: '#fff' }) },
+        /* đủ 24 tháng mới so được hai quãng 12 tháng */
+        monthly.length >= 24 ? { delta: C.pct(total(monthly.slice(-12)), total(monthly.slice(-24, -12))), cmpText: 'so 12 tháng trước đó' } : {})),
       V.kpi({ title: 'Bán gần đây (1T · 3T · 6T)', value: tot.map(U.int).join(' · '), unit: tr ? tr.t : '', sub: (tr && tr.tip ? tr.tip + '. ' : '') + 'Số cái bán tháng mới nhất / 3 / 6 tháng gần nhất.' }),
       ips.length ? V.kpi({ title: 'Tồn hiện tại', value: U.int(stock), unit: 'cái', sub: `${U.short(value)} giá vốn · ${coverV ? 'đủ ~' + U.int(coverV) + ' ngày bán' : 'không có tốc độ bán'}` }) : V.kpi({ title: 'Tồn hiện tại', value: '–', sub: 'không có trong file tồn' }),
       ips.length ? V.kpi({ title: 'Tình trạng', value: U.int(nNeed), unit: 'mã cần nhập', sub: `${U.int(nIdle)} mã tồn dư / không bán · ${U.int(ips.length)} mã có tồn` }) : null,
@@ -140,6 +144,7 @@
         { k: 'name', label: 'Tên', get: (r) => r.name, cls: 'wrap' },
         { k: 'group', label: 'Nhóm', get: (r) => r.group },
         { k: 'rev12', label: 'DT 12T', num: true, get: (r) => r.rev12, fmt: U.short },
+        V.sparkCol(S, (r) => r.code, { cm: 7, groups: null }),
         { k: 's0', label: V.m1(), num: true, get: (r) => r.s[0], fmt: U.int },
         { k: 's1', label: '3T', num: true, get: (r) => r.s[1], fmt: U.int },
         { k: 's2', label: '6T', num: true, get: (r) => r.s[2], fmt: U.int },

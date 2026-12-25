@@ -269,7 +269,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           cols: [
             { k: 'st', label: 'Tình trạng', get: (p) => C.SEV[p.status], fmt: (_, p) => pTag(p) },
             { k: 'code', label: 'Mã cha', get: (p) => p.code }, { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' }, { k: 'group', label: 'Nhóm', get: (p) => p.group },
-            ...sCols((p) => p.s),
+            ...sCols((p) => p.s), V.sparkCol(S, (p) => p.code, { cm: fCh, groups: null }),
             { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (p) => p.stock, fmt: U.int },
             { k: 'cover', label: 'Đủ bán (ngày)', num: true, get: (p) => (p.v > 0 ? p.cover : null), fmt: coverTxt },
             { k: 'value', label: 'Giá trị tồn', num: true, get: (p) => p.value, fmt: U.short },
@@ -298,7 +298,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
             { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' },
             { k: 'group', label: 'Nhóm', get: (p) => p.group },
             { k: 'abc', label: 'ABC', get: (p) => p._class, fmt: (v) => h('span', { class: 'tg abc-' + v }, v) },
-            ...sCols((p) => p.s),
+            ...sCols((p) => p.s), V.sparkCol(S, (p) => p.code, { cm: fCh, groups: null }),
             { k: 'sold', label: 'Đã bán ' + K.window.days + 'n', num: true, get: (p) => p.sold, fmt: U.int },
             { k: 'v', label: 'Bán/tuần', num: true, get: (p) => p.v * 7, fmt: (v) => (v ? U.dec1(v) : '–') },
             { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (p) => p.stock, fmt: U.int },

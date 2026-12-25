@@ -291,6 +291,7 @@
     const Ta = sum(every, 'a'), Tb = sum(every, 'b');
     const all = every.filter((o) => o.code !== NO_CODE);
     const { up, down, nw, stop } = V.movers(all);
+    const sp = history(j, p.months, p.have, (o) => o.code);
 
     root.append(V.kpiGrid(gapB,
       V.kpi({ title: 'Thay đổi doanh thu', value: U.short(Ta - Tb), delta: C.pct(Ta, Tb), cmpText: 'vs ' + p.prevName }),
@@ -309,6 +310,7 @@
         { k: 'b', label: 'Kỳ so sánh', num: true, get: (r) => r.b, fmt: U.vnd },
         { k: 'd', label: 'Chênh lệch', num: true, get: (r) => r.d, fmt: signed },
         kind === 'up' || kind === 'down' ? { k: 'p', label: 'Δ %', num: true, get: (r) => r.p, fmt: (v) => (v === null ? '' : U.delta(v)) } : null,
+        { k: 'sp', label: 'Theo tháng', title: sparkTitle, nosort: true, noCsv: true, get: (r) => r.code, fmt: (v, r) => U.spark(sp.get(r.code) || []) },
       ].filter(Boolean) }).el);
     root.append(h('div', { class: 'grid g2' },
       tbl('Tăng mạnh nhất', 'Đóng góp tăng doanh thu lớn nhất (món có bán ở cả hai kỳ)', up, 'up'),

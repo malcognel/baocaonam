@@ -65,3 +65,9 @@ test('lưu hồ sơ: bỏ ô trống; chặn số trùng, số che, email sai', 
   assert.match(C.validate({ phone: '0900000003', email: 'a@b' }), /Email/);
   assert.equal(C.validate({ phone: '0900000003' }), '');
 });
+
+test('chi theo tháng và 90 ngày của một khách', () => {
+  const row = (d, net) => ({ d, net, st: 'Hoàn thành', q: 1 });
+  const t = SD.customers.trend([row('2026-12-10', 100), row('2026-09-10', 40), row('2025-01-01', 7)], '2026-12-25');
+  assert.deepEqual([t.cur, t.base, t.months[11], t.months[8]], [100, 40, 100, 40]);
+});

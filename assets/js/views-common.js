@@ -282,17 +282,18 @@
   };
 
   /** doanh thu 12 tháng cuối theo khóa (cho sparkline) */
-  V.sparkMap = (S, keyFn) => {
+  V.sparkMap = (S, keyFn, over) => {
     const M = S.M;
     const months = M.months.slice(-12);
-    const g = C.groupBy(M, { from: months[0], to: months[months.length - 1], cm: S.flt.cm, groups: S.flt.groups }, keyFn);
+    const g = C.groupBy(M, Object.assign({ from: months[0], to: months[months.length - 1], cm: S.flt.cm, groups: S.flt.groups }, over), keyFn);
     return new Map(g.map((x) => [x.key, months.map((m) => (x.byMonth[m] ? x.byMonth[m].r : 0))]));
+  };
+  /* cột doanh thu 12 tháng theo mã cha cho các bảng tồn kho, biến động. over: ghi đè bộ lọc của sparkMap */
+  V.sparkCol = (S, codeOf, over) => {
+    const map = V.sparkMap(S, (F) => F.parent, over);
+    return { k: 'sp', label: 'Bán 12 tháng', title: 'Doanh thu theo tháng', nosort: true, noCsv: true, get: codeOf, fmt: (v, r) => U.spark(map.get(codeOf(r)) || []) };
   };
 
   /** thanh chia kênh */
-  V.chBar = (ch) => {
-    const t = ch[1] + ch[3] + ch[5] || 1;
-    return h('div', { class: 'bar', title: CH_NAME.map((n, i) => `${n}: ${U.pct0(ch[i * 2 + 1] / t, 0)}`).join(' · ') },
-      [0, 1, 2].map((i) => h('div', { style: { width: (ch[i * 2 + 1] / t) * 100 + '%', background: CH_COL[i] } })));
-  };
+  V.chBar = (ch) => SD.compare.mixBar(CH_NAME.map((name, i) => ({ name, value: ch[i * 2 + 1], color: CH_COL[i] })));
 })();

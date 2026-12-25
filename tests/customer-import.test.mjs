@@ -53,3 +53,12 @@ test('hồ sơ đã gõ tay trước khi nhập thì giữ, chỉ bù ô trống
   const p = plan(sheet(A), { 'kh:900000001': typed });
   assert.deepEqual([p.updated, p.changes['kh:900000001'].name, p.changes['kh:900000001'].gender, p.fields.name], [1, 'Gõ Tay', 'Nữ', 0]);
 });
+
+test('hồ sơ đã xóa trên web thì nhập lại không dựng lại; tạo lại bằng tay thì cập nhật bình thường', () => {
+  const data = C.readImport(sheet(A), 2026);
+  const gone = { 'gone:kh:900000001': { at: 'T0' } };
+  const off = C.importPlan(data, {}, online, 'T1', new Set(), gone);
+  assert.deepEqual([off.gone, off.added, Object.keys(off.changes)], [1, 0, []]);
+  const again = C.importPlan(data, { 'kh:900000001': { phone: '0900000001' } }, online, 'T1', new Set(), gone);
+  assert.deepEqual([again.gone, again.updated], [0, 1]);
+});

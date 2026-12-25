@@ -26,8 +26,10 @@
   }
 
   /* trộn với danh sách đang có: ô trống trong file không xóa dữ liệu đã nhập, biến thể cũ được giữ.
-     choices: mã các chỗ người dùng chọn lấy theo file */
-  function plan(items, incoming, now, choices = new Set()) {
+     choices: mã các chỗ người dùng chọn lấy theo file; gone: dấu hàng đã xóa trên web (doc.gone), không dựng lại */
+  function plan(items, incoming, now, choices = new Set(), gone = {}) {
+    const removed = new Set(Object.values(gone).flatMap((g) => g.skus || []));
+    let skippedGone = 0;
     const changes = {};
     const skipped = [];
     const rows = [];
@@ -38,6 +40,12 @@
     for (let g of incoming) {
       const id = [g.sku, ...g.variants.map((v) => v.sku)].map((s) => owner.get(s.toUpperCase())).find(Boolean);
       const old = id ? changes[id] || items[id] : null;
+      /* hàng đã xóa trên web: bỏ cả nhóm nếu mã cha đã xóa hoặc không còn mã nào; mã mới cùng nhóm vẫn vào */
+      if (!old) {
+        const left = g.variants.filter((v) => !removed.has(v.sku.toUpperCase()));
+        if (removed.has(g.sku.toUpperCase()) || (g.variants.length && !left.length)) { skippedGone++; continue; }
+        if (left.length < g.variants.length) { skippedGone += g.variants.length - left.length; g = Object.assign({}, g, { variants: left }); }
+      }
       /* file chỉ có một dòng biến thể của hàng đã có: cập nhật đúng biến thể đó */
       if (old && !g.variants.length && g.sku.toUpperCase() !== old.sku.toUpperCase()) {
         const { barcode, cost, price, ...set } = g.set;
@@ -88,9 +96,10 @@
       for (const s of skus(next)) owner.set(s, next.id);
       if (shown) rows.push({ product: next, isNew: !old });
     }
-    return { changes, rows, added, updated, same, skipped, conflicts };
+    return { changes, rows, added, updated, same, skipped, conflicts, gone: skippedGone };
   }
 
+  M.skusOf = skus;
   M.importer.plan = plan;
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

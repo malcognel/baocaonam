@@ -1,33 +1,37 @@
-# Bàn giao phiên (cập nhật 25/12/2026)
+# Bàn giao phiên (cập nhật 25/12/2026, cuối ngày)
 
-Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ.
+Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261225050215`, commit `00388e6`, đã đẩy `main`. 70 file JS qua `node --check`, 91/91 test đạt.
-- Apps Script: Version 9 (thêm tệp khách hàng và quyền). File CukCuk trên dự án Apps Script tên `Untitled.gs`, khác bản trong repo: không ghi đè.
+- Bản đang chạy: `20261225104947`, đã đẩy `main`. 172/172 test đạt, mọi file JS qua `node --check`.
+- Apps Script: Version 18. File CukCuk trên dự án Apps Script tên `Untitled.gs`, khác bản trong repo: không ghi đè.
+- Mới trong bản này: số trên đỉnh mọi biểu đồ cột (`common/bar-values.js`); icon Marketing thành biểu đồ cột; bấm lại mục menu đang mở thì tải lại trang; nhập file đơn báo đơn có tag/sửa sắp biến mất; hàng và hồ sơ khách xóa trên web (từ bản này trở đi) không bị file dựng lại. Không cần deploy Apps Script.
+- So kỳ và biểu đồ nhỏ: ô chỉ số và bảng chi tiết ở Doanh số Online, Marketing, Khách hàng, Sản phẩm, Tổng quan chung, SUNDAY, moments, Biến động, Tồn kho, Tìm sản phẩm. Kỳ so: từ ngày 01 thì cùng những ngày tháng trước, còn lại là khoảng liền trước (`SD.compare`).
+- Chưa commit: `SPEC.md`, `DASHBOARD_SPEC.md` (chỉ commit khi người dùng bảo).
 
-## Đã làm gần nhất
-- Sửa tính tiền đơn: cộng "Thu khác", trừ phiếu chuyển hoàn, đơn "thất bại" tính như hủy.
-- Trang Khách hàng (CRM phase 1): `assets/js/customers/`, `customers.json`, quyền theo vai.
-- Doanh số Online: thêm phân tích (`orders/analysis.js`, `analysis-cards.js`); bảng cuộn, quá 50 dòng mới phân trang.
-- Bỏ badge số ở menu trái.
-- Nhận cột địa chỉ của file mshopkeeper theo tên tiêu đề (`orders/model.js`).
+## Đã làm trong ngày
+- Marketing: phân tích theo ngày, gắn sản phẩm cho bài quảng cáo, ngày tạo bài, danh sách bài cần gắn sản phẩm.
+- Khách hàng: nhập file danh mục khách (nút "Nhập khẩu", chỉ Quản lý), địa chỉ hồ sơ hiện trên phiếu đơn, ô tìm nhanh, cột chỉ số lên trước.
+- Nhập lại file: phần sửa trên web lưu riêng. Đơn hàng: tiền, số lượng, trạng thái lệch thì theo file; người nhận, địa chỉ, ghi chú giữ web. Sản phẩm và khách: giữ web. Chỗ lệch được liệt kê để chọn.
+- Hai máy sửa hai ô của cùng một đơn thì gộp. Bảng nào cũng cắt chữ dài bằng "…".
 
-## Đang tạm dừng: địa chỉ khách
-- Web chưa có địa chỉ đơn mshopkeeper vì file xuất đơn không có cột địa chỉ (đã kiểm: thống kê theo đơn hàng, bảng kê hóa đơn và đơn hàng, chi tiết doanh thu theo hóa đơn và mặt hàng).
-- Đơn KiotViet (Shopee) bị che địa chỉ ngay trong file xuất, chỉ đọc được khu vực.
-- Địa chỉ giao có ở màn Đơn hàng của mshopkeeper, cửa hàng "SUNDAY Online" (không phải "SUNDAY IN HOI AN"); màn này không có nút xuất kèm địa chỉ.
-- Danh bạ Khách hàng xuất được và có địa chỉ. File đã xuất: `..\Báo cáo khách hàng\Danh sanh khach hang_xuat khau.xlsx` (dữ liệu cá nhân, không đưa vào repo). Tiêu đề cột ở dòng 4: `Điện thoại (*)`, `Số nhà, đường phố`, `Phường/Xã`, `Quận/Huyện`, `Tỉnh thành`.
-- Chờ người dùng chọn: lấy theo từng đơn (tạo file Số HĐ + địa chỉ, ghép theo số hóa đơn) hay theo danh bạ (ghép theo số điện thoại). Cả hai: chỉ điền địa chỉ, không ghi đè thứ đã gõ, có xác nhận và Hoàn tác. Chưa viết code.
-- Không nhập file địa chỉ bằng nút nhập đơn hàng: nhập đơn thay cả tháng.
+## Chờ người dùng
+- Trên phần mềm bán hàng, lọc "Đã hủy": file xuất mshopkeeper không có đơn hủy nào, cần biết phần mềm có đơn hủy không.
+- Trang Marketing bấm "Cập nhật ngay" một lần để có ngày tạo bài thật (chưa kiểm là đã bấm chưa).
+- Phiên phụ "SUNDAY: KiotViet, phí giao hàng, đơn lệch ngày" đang đứng yên, chờ file xuất mshopkeeper.
+- Hồ sơ Shopee Open Platform chờ duyệt (hẹn 28/12/2026).
 
-## Việc còn mở khác
-- Phí giao hàng thu khách chưa được tính: cần bản xuất mshopkeeper có cột phí đó và tiền cọc.
-- Một đơn lệch ngày giữa web và hóa đơn thật, chưa rõ nguyên nhân.
-- Cần nhập lại file KiotViet để có "Thu khác".
+## Cần kiểm ở lần sau
+- Sau lần nhập file tiếp theo: trên Drive có file `...truoc-nhap-<ngày giờ>.json` không (bản sao trước khi nhập, chưa thấy chạy thật).
+- Luật nhập file mới chỉ thử bằng dữ liệu giả, chưa nhập file thật.
+
+## Còn mở
+- Hàng, hồ sơ khách đã xóa trên web TRƯỚC bản `20261225104947` không có dấu xóa, nhập lại file vẫn dựng lại.
+- Ô lọc: "Loại giảm giá" trống với đơn từ file; "Thu khác" chưa đơn nào có số (cần nhập lại file KiotViet); "Địa chỉ" trống với đơn mshopkeeper (file xuất không có cột); danh sách trạng thái khi sửa thiếu "Đã thanh toán", "Chưa thanh toán". Kênh "Tại cửa hàng" ghi loại "Giao hàng" là đúng (người dùng xác nhận có gửi hàng).
+- Phí giao hàng thu khách: cần bản xuất mshopkeeper có cột phí đó và tiền cọc. Một đơn lệch ngày giữa web và hóa đơn thật, chưa rõ nguyên nhân.
+- CRM: công nợ tạm bỏ (người dùng chọn); phân hạng và nhật ký chăm sóc mới là chỗ giữ (`SPEC.md`, giai đoạn 2, 3).
 - Còn dùng `confirm()` và ô chọn màu tag mặc định của trình duyệt.
-- 14 file cũ quá 200 dòng (`calc.js`, `view-moments*.js`, `parse.js`, `app.css`...), chưa tách.
-- CRM phase 2, 3 (`SPEC.md`, không commit): chưa được yêu cầu.
+- File quá 200 dòng, chưa tách: 13 file JS (`calc.js`, `view-moments*.js`, `parse.js`...), `Code.gs`, `CukCuk.gs`, `app.css`.
 - Giới hạn số lần gửi mã đăng nhập mỗi ngày: người dùng để sau.
 
 ## Lịch sử (15–16/12/2026)

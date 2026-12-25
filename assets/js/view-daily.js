@@ -67,18 +67,42 @@
 
       const empty = () => rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
 
-      if (goods) { goods.setSales(list); rootEl.append(h('div', { style: gap }, goods.el)); return; }
+      if (goods) {
+        const to = flt.to < last ? flt.to : last;
+        const r = flt.preset !== 'all' && flt.from <= to ? SD.compare.prevRange(flt.from, to) : null;
+        const before = r && days[0] <= r.from ? all.filter((l) => l.d >= r.from && l.d <= r.to).filter(STATUS[flt.st][1]) : null;
+        goods.setSales(list, before && { lines: before, vs: `${U.dateS(r.from)}–${U.dateS(r.to)}` });
+        rootEl.append(h('div', { style: gap }, goods.el));
+        return;
+      }
       if (sheet) { sheet.setKeys(new Set(list.map((l) => l.key))); rootEl.append(h('div', { style: gap }, sheet.el)); return; }
 
       const A = SD.orders.analysis;
       const net = sum(list, 'net'), n = A.orderKeys(list).length, draft = inRange.filter((l) => isDraft(l.st));
       const disc = sum(list, 'disc') + sum(list, 'voucher'), gross = sum(list, 'gross');
+      /* so kỳ: chỉ so khi dữ liệu phủ hết kỳ trước; kỳ đang xem cắt ở ngày có đơn mới nhất để không so lệch số ngày */
+      const K = SD.compare;
+      const same = all.filter((l) => ch === 'all' || l.ch === ch);
+      const counted = same.filter(STATUS[flt.st][1]); // đúng kênh và trạng thái đang lọc, mọi ngày
+      const end = flt.to < last ? flt.to : last;
+      const range = flt.preset !== 'all' && flt.from <= end ? K.prevRange(flt.from, end) : null;
+      const inPrev = (l) => l.d >= range.from && l.d <= range.to;
+      const prev = range && days[0] <= range.from ? counted.filter(inPrev) : null;
+      const sparkDays = flt.from <= end && K.daysOf(flt.from, end).length >= 14 ? K.daysOf(flt.from, end) : K.daysOf(K.addDays(end, -29), end);
+      const perDay = new Map(A.group(counted.filter((l) => l.d >= sparkDays[0] && l.d <= end), (l) => l.d).map((r) => [r.key, r]));
+      const measured = prev && A.measure(prev);
+      const vs = range ? `vs ${U.dateS(range.from)}–${U.dateS(range.to)}` : '';
+      const trend = (cur, base, pick, more) => Object.assign(
+        measured ? { delta: K.change(cur, base), cmpText: vs } : {},
+        { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0)), more) });
+      const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
       rootEl.append(V.kpiGrid(gap,
-        V.kpi({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }),
-        V.kpi({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }),
-        V.kpi({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }),
-        V.kpi({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '' }),
-        V.kpi({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng') })));
+        V.kpi(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net, (r) => r.net, { color: '#fff' }))),
+        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders))),
+        V.kpi(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : 0, measured && measured.aov, (r) => r.aov))),
+        V.kpi(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc, (r) => r.disc))),
+        V.kpi({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng'),
+          delta: prev ? K.change(A.orderKeys(draft).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true })));
       if (!list.length) { empty(); return; }
 
       /* biểu đồ */
@@ -105,7 +129,7 @@
         const want = new Set(keys);
         SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
       };
-      rootEl.append(...A.cards({ list, may: S.perms.orders, csv, open, gap }));
+      rootEl.append(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
     };
 
     if (store) draw();

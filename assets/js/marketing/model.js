@@ -54,6 +54,15 @@
     };
   }
 
+  /* tổng một khoảng ngày, cùng cách tính với dòng MTD; khoảng đó không có số quảng cáo thì null */
+  function between({ days, lines, block, orderKeys }, from, to) {
+    const inside = (d) => d >= from && d <= to;
+    const ads = Object.keys(days).filter(inside);
+    if (!ads.length) return null;
+    const mine = lines.filter((l) => inBlock(block, saleBlock(l.ch)));
+    return add(days, mine, [...new Set([...ads, ...mine.map((l) => l.d).filter(inside)])].sort(), block, orderKeys);
+  }
+
   /* mỗi chiến dịch một dòng, cộng trong tháng đến ngày end */
   function campaigns({ days, month, block, end }) {
     const by = {};
@@ -69,6 +78,6 @@
       .sort((a, b) => b.spend - a.spend);
   }
 
-  SD.marketing = Object.assign(SD.marketing || {}, { BLOCKS, campBlock, saleBlock, months, build, campaigns });
+  SD.marketing = Object.assign(SD.marketing || {}, { BLOCKS, campBlock, saleBlock, months, build, between, campaigns });
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.marketing;
 })(typeof window !== 'undefined' ? window : globalThis);

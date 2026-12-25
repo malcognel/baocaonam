@@ -182,17 +182,20 @@
       if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- chỉ số --- */
+      /* biểu đồ nhỏ trên thẻ: bình quân/ngày của tối đa 12 kỳ tính đến kỳ đang chọn (để kỳ chưa hết không tụt giả) */
+      const trail = periods.filter((k) => k <= flt.to).slice(-12).map(periodRow);
+      const line = (k, f, hero) => U.spark(trail.map((r) => daily(r, k, f)), hero ? { color: '#fff' } : undefined);
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
       const kpiRow = (f, vat) => {
         const kpi = (title, k, hero) => {
           const v = tot[k], d = change(tot, prev, k, f);
-          return V.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' });
+          return V.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu', spark: line(k, f, hero) });
         };
         const dayNow = daily(tot, 'all', f);
         const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
         return V.kpiGrid({ marginTop: '14px' },
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
-          V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
+          V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName, spark: line('all', f) }));
       };
       root.append(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
@@ -229,6 +232,10 @@
       if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
         fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgDaily ? small('BQ/ngày') : null]) });
 
+      const parts = cols.filter((c) => !c.strong);
+      const mixOf = (get) => parts.map((c) => ({ name: c.name, value: (get(c.k) || { x: 0 }).x, color: c.color }));
+      tcols.push(SD.compare.mixCol('Cơ cấu', (r) => mixOf((k) => r[k])));
+
       const foot = (rs) => {
         const sum = {};
         cols.forEach((c) => { sum[c.k] = rs.reduce((t, r) => add(t, r[c.k]), null); });
@@ -236,6 +243,7 @@
           if (i === 0) return ['Tổng cộng', small('tỷ trọng')];
           const v = sum[c.k];
           if (c.k === 'chg') return '';
+          if (c.k === 'mix') return SD.compare.mixBar(mixOf((k) => sum[k]));
           return v ? tint(c.k, [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')]) : '–';
         });
       };
@@ -261,25 +269,9 @@
       let prog = progRows();
       const progData = () => ({ labels: prog.map((r) => unit.short(r.key)), datasets: series.map((c) => ({ label: c.name,
         data: prog.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: prog.map((r) => c.color + (r.partial ? '80' : '')) })) });
-      const totalOnTop = { id: 'totalOnTop', afterDatasetsDraw(chart) {
-        const bars = chart.getDatasetMeta(0).data;
-        if (!bars.length || chart.chartArea.width / bars.length < 46) return; // cột quá hẹp thì xem số bằng cách chạm vào cột
-        const ctx = chart.ctx;
-        ctx.save();
-        ctx.font = '700 11px ' + Chart.defaults.font.family;
-        ctx.fillStyle = Chart.defaults.color;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        bars.forEach((bar, i) => {
-          const sum = chart.data.datasets.reduce((t, d, j) => t + (chart.isDatasetVisible(j) ? d.data[i] : 0), 0);
-          if (sum) ctx.fillText(U.short(sum), bar.x, chart.scales.y.getPixelForValue(sum) - 4);
-        });
-        ctx.restore();
-      } };
       const progBox = series.length ? U.chart({
         type: 'bar',
         data: progData(),
-        plugins: [totalOnTop],
         options: {
           interaction: { mode: 'index', intersect: false },
           plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: U.moneyTip.callbacks.label,
@@ -310,7 +302,6 @@
       const chartFrom = flt.unit === 'year' ? periods[0] : unit.key((endYear - (flt.unit === 'quarter' ? 1 : 0)) + '-01');
       const lo = flt.from < chartFrom ? flt.from : chartFrom;
       const histRows = () => all.filter((r) => (flt.year !== 'all' ? r.key.slice(0, 4) === flt.year : r.key >= lo && r.key <= flt.to)).reverse();
-      const parts = cols.filter((c) => !c.strong);
       if (!parts.length || !histRows().length) return;
       histData = () => {
         const rows = histRows();

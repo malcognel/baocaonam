@@ -59,13 +59,25 @@
       V.filterSum(`${st.len > 1 ? U.dateVN(r.from) + ' – ' : ''}${U.dateVN(r.to)}${r.to === today ? ' (hôm nay, số chưa đủ)' : ''} · số từng bài có từ ${U.dateVN(dates[0])} · đơn gồm đơn tạm, đã bỏ đơn hủy · chi chỉ gồm Meta (Shopee Ads chỉ có số cả tháng)`));
 
     const t = r.total;
+    const K = SD.compare;
     const vs = (k, invert) => ({ delta: r.delta[k], invert, cmpText: r.delta[k] === undefined ? '' : 'so TB 7 ngày trước' });
+    const upTo = r.series.filter((x) => x.d <= r.to).slice(-30);
+    const series = (key) => U.spark(upTo.map((x) => x[key]));
+    const spark = { sales: upTo.map((x) => x.sale), spend: upTo.map((x) => x.spend), mer: upTo.map((x) => (x.spend ? x.sale / x.spend : 0)), cir: upTo.map((x) => (x.sale ? x.spend / x.sale : 0)) };
+    /* 30 ngày tính đến ngày cuối đang xem: số bán theo sản phẩm, số chi theo bài */
+    const month = K.daysOf(K.addDays(r.to, -29), r.to);
+    const goods = M.day.catalog(lines);
+    const sold = K.series(lines.filter((l) => block === 'all' || M.saleBlock(l.ch) === block), goods.of, r.to, 30, (l) => l.q);
+    const spentBy = (id) => month.map((d) => ((ads.days[d] || []).find((x) => x[0] === id) || [0, 0])[1]);
+    /* số bán so đúng số ngày liền trước */
+    const soldBefore = new Map();
+    for (const l of lines) if (l.d >= K.addDays(r.from, -st.len) && l.d < r.from && (block === 'all' || M.saleBlock(l.ch) === block)) soldBefore.set(goods.of(l), (soldBefore.get(goods.of(l)) || 0) + l.q);
     const kpis = h('div', null,
-      SD.hub.kpis(dayFigures(r, goals, block), { style: gap, cmpText: 'so TB 7 ngày trước' }),
+      SD.hub.kpis(dayFigures(r, goals, block), { style: gap, cmpText: 'so TB 7 ngày trước', spark }),
       V.kpiGrid(gap,
-        V.kpi({ title: 'Bài có chạy', value: U.int(t.running) }),
-        V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs) }),
-        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders) }, vs('orders')))));
+        V.kpi({ title: 'Bài có chạy', value: U.int(t.running), spark: series('running') }),
+        V.kpi(Object.assign({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), spark: series('msgs') }, vs('msgs'))),
+        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders), spark: series('orders') }, vs('orders')))));
 
     const A = M.advice;
     const ceil = goals.ceiling(r.to.slice(0, 7));
@@ -79,6 +91,8 @@
         { k: 'verdict', label: 'Đánh giá', get: (x) => (VERDICT[x.verdict] ? VERDICT[x.verdict][1] : ''), fmt: (v, x) => badge(x) },
         num('ads', 'Số bài', U.int), num('spend', 'Chi Meta', U.vnd), num('msgs', 'Tin nhắn', U.int), num('clicks', 'Bấm link', U.int),
         num('qty', 'Đã bán', U.int), num('orders', 'Số đơn', U.int, { sum: false }), num('sale', 'Doanh thu', U.vnd),
+        K.deltaCol('dqty', 'Δ đã bán', (x) => (x.key ? K.change(x.qty, soldBefore.get(x.key) || 0) : undefined)),
+        K.sparkCol('Bán 30 ngày', (x) => sold.get(x.key)),
         Object.assign(rate('cir', 'Chi / doanh thu', null), { fmt: (v, x) => (v === null || v === undefined ? '–' : U.tip(U.pct0(v, 2), x && x.key ? A.product(x, ceil) : null)) }),
       ] }).el);
 
@@ -113,6 +127,7 @@
         num('msgs', 'Tin nhắn', U.int), marked(rate('cpmsg', 'Chi mỗi tin', U.vnd)), num('clicks', 'Bấm link', U.int), marked(rate('cpc', 'Chi mỗi bấm', U.vnd)),
         marked({ k: 'change', label: 'Giá so 7 ngày', num: true, sum: false, get: (x) => x.change, fmt: change }),
         marked(rate('qty', 'SP đã bán', U.int)), marked(rate('colorSold', 'Bán cùng màu', U.int)),
+        K.sparkCol('Chi 30 ngày', (x) => (x.id ? spentBy(x.id) : null)),
       ] }).el);
 
     return [filters, M.tags.undoBanner(redraw) || '', kpis, toTag, h('div', { style: gap }, products), h('div', { style: gap }, chart), h('div', { style: gap }, perAd)];

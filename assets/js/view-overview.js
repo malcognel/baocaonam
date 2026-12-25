@@ -17,6 +17,11 @@
     const perDay = T.days ? T.r / T.days : 0;
     const perDay0 = base && base.days ? base.r / base.days : null;
     const online = T.r ? T.ch[5] / (T.ch[1] + T.ch[3] + T.ch[5]) : 0;
+    /* biểu đồ nhỏ: các tháng trong kỳ; kỳ ngắn hơn 6 tháng thì lấy 12 tháng tính đến tháng cuối kỳ */
+    const trail = inPeriod.length >= 6 ? inPeriod : ser.filter((s) => s.m <= f.to).slice(-12);
+    const per = trail.map((s) => C.totals(M, Object.assign({}, f, { from: s.m, to: s.m })));
+    const line = (get, color) => U.spark(per.map(get), { color });
+    const share = (t) => (t.r ? t.ch[5] / (t.ch[1] + t.ch[3] + t.ch[5]) : 0);
     const online0 = base && base.r ? base.ch[5] / (base.ch[1] + base.ch[3] + base.ch[5]) : null;
     const cmpText = base ? 'vs ' + S.cmpLabel() : '';
 
@@ -24,12 +29,12 @@
     V.periodNotes(S).forEach((n) => root.append(n));
 
     root.append(V.kpiGrid({ marginBottom: '14px' },
-      V.kpi({ hero: true, title: 'Doanh thu', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText, spark: U.spark(inPeriod.map((s) => s.r), { color: '#ffffff' }) }),
-      V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText, spark: U.spark(inPeriod.map((s) => s.perDay), { color: '#3fc1c9' }) }),
-      V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText }),
-      V.kpi({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: base && base.q ? C.pct(T.r / T.q, base.r / base.q) : undefined, cmpText }),
-      V.kpi({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: base ? C.pct(T.nParent, base.nParent) : undefined, cmpText }),
-      V.kpi({ title: 'Tỷ trọng Online', value: U.pct0(online), delta: online0 !== null ? C.pct(online, online0) : undefined, cmpText })));
+      V.kpi({ hero: true, title: 'Doanh thu', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText, spark: U.spark(trail.map((s) => s.r), { color: '#ffffff' }) }),
+      V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText, spark: U.spark(trail.map((s) => s.perDay), { color: '#3fc1c9' }) }),
+      V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText, spark: line((t) => t.q) }),
+      V.kpi({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: base && base.q ? C.pct(T.r / T.q, base.r / base.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }),
+      V.kpi({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: base ? C.pct(T.nParent, base.nParent) : undefined, cmpText, spark: line((t) => t.nParent) }),
+      V.kpi({ title: 'Tỷ trọng Online', value: U.pct0(online), delta: online0 !== null ? C.pct(online, online0) : undefined, cmpText, spark: line(share) })));
 
     /* --- insight --- */
     const ins = [];

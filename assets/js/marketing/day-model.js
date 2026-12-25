@@ -133,10 +133,14 @@
     const delta = {};
     if (base.length >= 3) for (const k of ['spend', 'orders', 'sale']) if (past[k]) delta[k] = total[k] / ((past[k] / base.length) * len) - 1;
 
-    const series = Object.keys(ads.days).sort().map((d) => ({
-      d, running: (ads.days[d] || []).filter((r) => r[1] > 0 && shown(r[0])).length,
-      qty: mine.filter((l) => l.d === d).reduce((a, l) => a + l.q, 0),
-    }));
+    const series = Object.keys(ads.days).sort().map((d) => {
+      const live = (ads.days[d] || []).filter((r) => shown(r[0]));
+      const ls = mine.filter((l) => l.d === d);
+      return {
+        d, running: live.filter((r) => r[1] > 0).length, spend: live.reduce((a, r) => a + r[1], 0), msgs: live.reduce((a, r) => a + r[4], 0),
+        orders: orderKeys(ls).length, sale: ls.reduce((a, l) => a + l.net, 0), qty: ls.reduce((a, l) => a + l.q, 0),
+      };
+    });
     return { from: want[0], to: day, ads: adRows.sort((a, b) => b.spend - a.spend), products, total, delta, series };
   }
 

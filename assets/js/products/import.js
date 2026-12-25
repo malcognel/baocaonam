@@ -10,14 +10,15 @@
     return rows;
   }
 
-  /* open({ items(): hàng đang có, commit(changes, câu báo): Promise<boolean> }) */
-  M.importDialog = ({ items, commit }) => {
+  /* open({ items(): hàng đang có, gone(): dấu hàng đã xóa, commit(changes, câu báo): Promise<boolean> }) */
+  M.importDialog = ({ items, gone, commit }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
     const I = M.importer;
     let file = null; // { name, rows, header, map }
     let merge = true;
+    let revive = false; // nhập lại cả hàng đã xóa trên web
     let error = null;
     let busy = false;
     let choices = new Set(); // chỗ lệch chọn lấy theo file
@@ -28,7 +29,7 @@
     async function pick(files) {
       if (!files[0]) return;
       error = null;
-      choices = new Set(); table = {};
+      choices = new Set(); table = {}; revive = false;
       try {
         const rows = await readFile(files[0]);
         file = Object.assign({ name: files[0].name, rows }, I.guess(rows));
@@ -62,14 +63,17 @@
     function result() {
       if (file.map.sku === undefined || file.map.name === undefined) return [V.banner('warn', 'Chọn cột "Mã SKU" và "Tên hàng hóa" để xem trước.')];
       const read = I.readRows(file.rows, file.header, file.map);
-      const made = () => I.plan(items(), I.group(read.list, merge), new Date().toISOString(), choices);
+      const list = I.group(read.list, merge);
+      const made = () => I.plan(items(), list, new Date().toISOString(), choices, revive ? {} : gone());
       const plan = made();
+      const dead = revive ? I.plan(items(), list, new Date().toISOString(), choices, gone()).gone : plan.gone;
       const bad = [...read.skipped, ...plan.skipped];
       const count = plan.added + plan.updated;
       const writes = Object.keys(plan.changes).length;
       return [
         h('div', { class: 'fsec' }, 'Xem trước'),
         h('p', null, h('b', null, `Thêm mới ${U.int(plan.added)} · Cập nhật ${U.int(plan.updated)} · Không đổi ${U.int(plan.same)} · Bỏ qua ${U.int(bad.length)}`), ` (từ ${U.int(read.list.length)} dòng trong file)`),
+        dead ? h('div', { class: 'fchecks' }, h('label', null, h('input', { type: 'checkbox', checked: revive, onchange: (e) => { revive = e.target.checked; draw(); } }), `Nhập lại cả ${U.int(dead)} hàng hóa đã xóa trên web`)) : null,
         plan.rows.length ? preview(plan) : null,
         plan.rows.length > PREVIEW ? h('div', { class: 'mute' }, `…và ${U.int(plan.rows.length - PREVIEW)} hàng hóa nữa.`) : null,
         bad.length ? V.issues(bad.slice(0, PREVIEW).map((text) => ({ level: 'warn', text })).concat(bad.length > PREVIEW ? [{ level: 'warn', text: `…và ${bad.length - PREVIEW} dòng nữa.` }] : [])) : null,

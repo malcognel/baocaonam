@@ -99,9 +99,19 @@
     return out;
   }
 
-  /* orders: đơn đang có; next: đơn sau khi ghi file; trả { edits (bản mới, không đụng bản cũ), conflicts, lost, dups } */
+  /* đơn file mới không còn mà trên web đang gắn tag hoặc có sửa/bổ sung: đơn sẽ biến khỏi web, cần báo */
+  function vanishing(orders, next, edits) {
+    const all = edits || {};
+    return Object.entries(orders).filter(([k]) => !next[k]).map(([key, o]) => {
+      const tags = ((all['tags:' + key] || {}).ids || []).map((id) => (all['tag:' + id] || {}).name).filter(Boolean);
+      const entry = all[key] || {};
+      return { id: o.id, tags, edited: !entry.del && Object.keys(entry).length > 0 };
+    }).filter((x) => x.tags.length || x.edited);
+  }
+
+  /* orders: đơn đang có; next: đơn sau khi ghi file; trả { edits (bản mới, không đụng bản cũ), conflicts, lost, gone, dups } */
   function reconcile(orders, next, edits, choices = new Set()) {
-    const out = { edits: Object.assign({}, edits), conflicts: [], lost: [], dups: manualDups(orders, next, edits) };
+    const out = { edits: Object.assign({}, edits), conflicts: [], lost: [], gone: vanishing(orders, next, edits), dups: manualDups(orders, next, edits) };
     for (const [key, entry] of Object.entries(edits || {})) {
       const old = orders[key], now = next[key];
       if (!old || !now || old === now || entry.del || JSON.stringify(old) === JSON.stringify(now)) continue;

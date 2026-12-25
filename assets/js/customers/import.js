@@ -104,14 +104,16 @@
     return { record: Object.assign(rec, { file, updatedAt: now }), added, changed };
   }
 
-  /* parsed: kết quả read; items: bản ghi customers.json; list: khách của SD.customers.build */
-  function plan(parsed, items, list, now, choices = new Set()) {
+  /* parsed: kết quả read; items: bản ghi customers.json; list: khách của SD.customers.build;
+     gone: dấu hồ sơ đã xóa trên web (doc.gone), không dựng lại */
+  function plan(parsed, items, list, now, choices = new Set(), gone = {}) {
     const online = new Set(list.filter((c) => c.history.length).map((c) => c.key));
-    const out = { changes: {}, rows: [], conflicts: [], matched: 0, added: 0, updated: 0, same: 0, outside: 0, fields: { addresses: 0, name: 0, birthday: 0, gender: 0, email: 0 } };
+    const out = { changes: {}, rows: [], conflicts: [], matched: 0, added: 0, updated: 0, same: 0, outside: 0, gone: 0, fields: { addresses: 0, name: 0, birthday: 0, gender: 0, email: 0 } };
     for (const [key, inc] of parsed.people) {
       if (!online.has(key)) { out.outside++; continue; }
       out.matched++;
       const id = C.PROFILE + key;
+      if (!items[id] && gone['gone:' + id]) { out.gone++; continue; }
       const next = merge(key, inc, items[id], now, choices, out.conflicts);
       if (next) out.changes[id] = next.record;
       if (!next || !next.changed) { out.same++; continue; }

@@ -95,3 +95,17 @@ test('file mshopkeeper: tiêu đề hai tầng, tên mẫu mã, cột Ngừng ki
   const stopped = run({}, data.slice(0, 5)).plan;
   assert.equal(bySku(stopped.changes, 'BK1').active, false);
 });
+
+test('hàng đã xóa trên web thì nhập lại không dựng lại; bỏ dấu thì thêm được', () => {
+  const list = [{ sku: 'GIFT-001', name: 'Hộp quà', set: { price: 1 }, variants: [] }];
+  const gone = { 'gone:x': { skus: ['GIFT-001'] } };
+  const off = SD.products.importer.plan({}, list, 'T1', new Set(), gone);
+  assert.deepEqual([off.gone, off.added, Object.keys(off.changes)], [1, 0, []]);
+  assert.equal(SD.products.importer.plan({}, list, 'T1').added, 1);
+});
+
+test('cùng nhóm: chỉ mã đã xóa bị bỏ, mã mới vẫn vào', () => {
+  const list = [{ sku: 'AO', name: 'Áo', set: {}, variants: [{ sku: 'AO-DO' }, { sku: 'AO-XANH' }] }];
+  const r = SD.products.importer.plan({}, list, 'T1', new Set(), { 'gone:x': { skus: ['AO-DO'] } });
+  assert.deepEqual([r.gone, r.added, Object.values(r.changes)[0].variants.map((v) => v.sku)], [1, 1, ['AO-XANH']]);
+});

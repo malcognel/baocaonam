@@ -92,7 +92,9 @@
         `Giá trị tính theo giá vốn. "Đủ bán" = tồn chia tốc độ bán ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}). Tồn dư = đủ bán trên ${st.overDays} ngày; không bán = có tồn nhưng không bán trong cửa sổ tính. Bấm vào biểu đồ để lọc nhanh.`));
 
       root.append(V.kpiGrid({ marginBottom: '14px' },
-        V.kpi({ title: 'Giá trị tồn kho', value: U.short(sum(L, (p) => p.value)), sub: `${U.int(stockQ)} cái`, hero: true }),
+        V.kpi(Object.assign({ title: 'Giá trị tồn kho', value: U.short(sum(L, (p) => p.value)), sub: `${U.int(stockQ)} cái`, hero: true },
+          /* lịch sử chỉ có số toàn kho nên đang lọc thì không so */
+          !isFiltered() && hist.length > 1 ? { delta: C.pct(hist[hist.length - 1].v, hist[hist.length - 2].v), cmpText: `so lần cập nhật ${U.dateS(hist[hist.length - 2].d)}`, spark: U.spark(hist.map((x) => x.v), { color: '#fff' }) } : {})),
         V.kpi({ title: 'Mã cha có tồn', value: U.int(L.filter((p) => p.stock > 0).length), unit: 'mã cha', sub: `${U.int(nSku)} mã hàng có tồn` }),
         V.kpi({ title: 'Đủ bán', value: cover ? U.int(cover) : '–', unit: 'ngày', sub: `bán ${U.int(vSum * 7)} cái/tuần` }),
         V.kpi({ title: 'Tồn dư + không bán', value: U.pct0(idleVal / tot, 0), sub: `${U.short(idleVal)} nằm kho, khó quay vòng` }),
@@ -163,6 +165,7 @@
         cols: [
           { k: 'code', label: 'Mã cha', get: (p) => p.code },
           { k: 'name', label: 'Tên', get: (p) => p.name, cls: 'wrap' },
+          V.sparkCol(S, (p) => p.code, { cm: F.ch, groups: null }),
           { k: 'group', label: 'Nhóm', get: (p) => gName(p) },
           { k: 'cl', label: 'Hạng', get: (p) => p._class },
           { k: 'stock', label: 'Tồn', num: true, cls: 'stk', get: (p) => p.stock, fmt: U.int },

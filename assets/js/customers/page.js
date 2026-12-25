@@ -88,15 +88,15 @@
       const what = have.length === 1 ? `hồ sơ khách ${have[0].name || have[0].phone}` : `${have.length} hồ sơ khách`;
       if (!confirm(`Xóa ${what}? Đơn hàng giữ nguyên. Ngay sau đó có thể Hoàn tác.`)) return undefined;
       if (beforeWrite) beforeWrite();
-      if (await commit(Object.fromEntries(have.map((c) => [c.id, null])), `Đã xóa ${what}`)) { selected.clear(); draw(); }
+      if (await commit(SD.cloudStore.removal(have.map((c) => c.id), () => ({}), new Date().toISOString()), `Đã xóa ${what}`)) { selected.clear(); draw(); }
       return undefined;
     }
 
     /* đọc lại Drive trước khi ghi, để không đè hồ sơ máy khác vừa sửa */
-    async function importPlan(parsed, choices) {
+    async function importPlan(parsed, choices, revive) {
       doc = await store().pull();
       draw();
-      return C.importPlan(parsed, doc.items, data.list, new Date().toISOString(), choices);
+      return C.importPlan(parsed, doc.items, data.list, new Date().toISOString(), choices, revive ? {} : doc.gone);
     }
 
     const picked = () => data.list.filter((c) => selected.has(c.key));
@@ -148,6 +148,7 @@
           num('aov', 'Trung bình mỗi đơn', U.vnd, false), // cộng các số trung bình thì vô nghĩa
           num('recency', 'Số ngày chưa mua'),
           num('freq', 'Đơn trong 12 tháng'),
+          ...C.trendCols(SD.periods.today()),
           { k: 'source', label: 'Nguồn', filter: 'text', get: (c) => c.source, edit: inline('Nguồn', 'select', (c) => c.source, (v) => ({ source: v }), () => sources().map((x) => [x, x])) },
           { k: 'email', label: 'Email', filter: 'text', get: (c) => c.email, edit: inline('Email', 'text', (c) => c.email, (v) => ({ email: v })) },
         ],
@@ -164,11 +165,7 @@
         note,
         problem ? V.banner('err', `Chưa đọc được hồ sơ khách: ${problem}. Số liệu từ đơn hàng vẫn đúng; chưa lưu được hồ sơ.`) : null,
         undo ? V.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, ''); }) : null,
-        V.kpiGrid({ marginBottom: '14px' },
-          V.kpi({ title: 'Số khách', value: U.int(data.list.length) }),
-          V.kpi({ title: 'Mua từ 2 đơn', value: U.int(data.list.filter((c) => c.orders > 1).length) }),
-          V.kpi({ title: 'Đang mua', value: U.int(data.list.filter((c) => c.status === 'active').length), sub: 'có đơn trong 90 ngày' }),
-          V.kpi({ title: 'Đơn không gắn được khách', value: U.int(data.hidden + data.noPhone), sub: `${U.int(data.hidden)} bị che số · ${U.int(data.noPhone)} không có số` })),
+        C.kpis(data, orders, doc.items, SD.periods.today()),
       ].filter(Boolean));
       drawList();
     }

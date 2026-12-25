@@ -26,6 +26,7 @@
           { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
           { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
           { k: 'ch', label: 'Kênh', nosort: true, get: (r) => r.ch, fmt: V.chBar, noCsv: true },
+          V.sparkCol(S, (r) => r.key),
         ] }).el)));
     U.modal('Nhóm hàng · ' + g, body, { width: '1100px' });
   }
@@ -195,7 +196,7 @@
     for (const k of keys) {
       if (M.parents[k].isOther) continue;
       const a = cur.get(k) ? cur.get(k).r : 0, b = prev.get(k) ? prev.get(k).r : 0;
-      all.push({ key: k, a, b, d: a - b, p: C.pct(a, b), qa: cur.get(k) ? cur.get(k).q : 0 });
+      all.push({ key: k, a, b, d: a - b, p: C.pct(a, b), qa: cur.get(k) ? cur.get(k).q : 0, ch: (cur.get(k) || prev.get(k)).ch });
     }
     const T = C.totals(M, f), T0 = C.totals(M, cf);
     const { up, down, nw, stop } = V.movers(all);
@@ -217,6 +218,8 @@
         { k: 'b', label: 'Kỳ so sánh', num: true, get: (r) => r.b, fmt: U.vnd },
         { k: 'd', label: 'Chênh lệch', num: true, get: (r) => r.d, fmt: (v) => h('span', { class: v >= 0 ? 'up-t' : 'down-t' }, (v > 0 ? '+' : '') + U.vnd(v)) },
         kind === 'up' || kind === 'down' ? { k: 'p', label: 'Δ %', num: true, get: (r) => r.p, fmt: (v) => (v === null ? '' : U.delta(v)) } : null,
+        { k: 'ch', label: 'Kênh', title: kind === 'stop' ? 'Chia kênh ở kỳ so sánh' : 'Chia kênh ở kỳ này', nosort: true, noCsv: true, get: (r) => r.ch, fmt: V.chBar },
+        V.sparkCol(S, (r) => r.key),
       ].filter(Boolean) }).el);
     root.append(h('div', { class: 'grid g2' },
       tbl('Tăng mạnh nhất', 'Đóng góp tăng doanh thu lớn nhất (mã có bán ở cả hai kỳ)', up, 'up'),

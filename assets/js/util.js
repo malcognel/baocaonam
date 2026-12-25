@@ -159,7 +159,7 @@
         config.options.scales.y = Object.assign({}, config.options.scales.y, { ticks: Object.assign({ autoSkip: false }, (config.options.scales.y || {}).ticks) });
       }
       config.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: 250 } }, config.options || {});
-      const c = new Chart(cv, config);
+      const c = new Chart(cv, SD.barValues ? SD.barValues.attach(config) : config);
       live.push(c);
     });
     return box;

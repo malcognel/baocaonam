@@ -41,14 +41,14 @@
 
   V.issues = (list) => (list && list.length ? h('ul', { class: 'iss' }, list.map((i) => h('li', { class: i.level }, i.text))) : null);
 
-  V.applyBar = (n, onApply, onCancel) => h('div', { style: { display: 'flex', gap: '10px' } },
+  V.applyBar = (n, onApply, onCancel) => h('div', { class: 'applybar', style: { display: 'flex', gap: '10px' } },
     h('button', { class: 'btn pri', disabled: !n, onclick: onApply }, `Ghi vào hệ thống (${n} file)`),
     h('button', { class: 'btn', onclick: onCancel }, 'Hủy'));
 
   V.doneBanner = (lines, extra) => h('div', { class: 'banner ok' }, h('div', null, h('b', null, 'Đã cập nhật: '), lines.map((x) => h('div', null, '• ' + x)), extra || null));
 
   /** báo việc vừa làm kèm nút Hoàn tác (bỏ onUndo nếu không hoàn tác được) */
-  V.undoBanner = (lines, onUndo) => V.doneBanner(lines, onUndo ? h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: onUndo }, 'Hoàn tác') : null);
+  V.undoBanner = (lines, onUndo) => V.doneBanner(lines, onUndo ? h('button', { class: 'btn undo-btn', style: { marginTop: '8px' }, onclick: onUndo }, 'Hoàn tác') : null);
 
   /** lưới 12 tháng theo năm; cell('YYYY-MM') trả null hoặc { cls, title, value, note } */
   V.monthGrid = (title, hint, years, cell) => h('div', { class: 'card' }, h('h3', null, title), h('div', { class: 'hint' }, hint),

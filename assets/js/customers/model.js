@@ -87,6 +87,30 @@
     return { list, hidden, noPhone };
   }
 
+  /* danh sách khách tại một ngày đã qua: chỉ đơn đến ngày đó; hồ sơ của người mãi sau mới mua thì chưa tính */
+  function buildAt(orders, items, date) {
+    const phone = (r) => SD.orders.customer.phoneKey(r.tel);
+    const earlier = orders.filter((r) => r.d <= date);
+    const known = new Set(earlier.map(phone));
+    const later = new Set(orders.filter((r) => r.d > date).map(phone).filter((k) => !known.has(k)));
+    return build(earlier, Object.fromEntries(Object.entries(items).filter(([id]) => !(id.startsWith(PROFILE) && later.has(id.slice(PROFILE.length))))), date);
+  }
+
+  /* chi của một khách: months = 12 tháng gần nhất (cũ → mới), cur/base = 90 ngày gần nhất và 90 ngày trước đó */
+  function trend(rows, today) {
+    const monthNo = (d) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+    const months = new Array(12).fill(0);
+    let cur = 0, base = 0;
+    for (const r of rows.filter((x) => bought(x) || slip(x))) {
+      const m = 11 - (monthNo(today) - monthNo(r.d));
+      if (m >= 0 && m < 12) months[m] += r.net;
+      const age = dayNo(today) - dayNo(r.d);
+      if (age >= 0 && age < IDLE_DAYS) cur += r.net;
+      else if (age >= IDLE_DAYS && age < IDLE_DAYS * 2) base += r.net;
+    }
+    return { months, cur, base };
+  }
+
   /* form → bản ghi để lưu, bỏ ô trống */
   function record(key, form, old, now) {
     const out = { phone: phoneText(key), createdAt: (old && old.createdAt) || now, updatedAt: now };
@@ -109,6 +133,6 @@
     return '';
   }
 
-  SD.customers = { PROFILE, STATUS, GENDERS, keyOf, phoneText, metrics, topGoods, build, record, validate };
+  SD.customers = { PROFILE, STATUS, GENDERS, keyOf, phoneText, metrics, topGoods, build, buildAt, trend, record, validate };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.customers;
 })(typeof window !== 'undefined' ? window : globalThis);

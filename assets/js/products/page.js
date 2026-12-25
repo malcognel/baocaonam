@@ -13,7 +13,7 @@
 
   const NONE = { orders: 0, q: 0, gross: 0, disc: 0, net: 0 };
 
-  /* host: khung trang (rời trang thì thôi theo dõi). Trả { el, setSales(dòng đơn đã lọc) } */
+  /* host: khung trang (rời trang thì thôi theo dõi). Trả { el, setSales(dòng đơn đã lọc, kỳ trước { lines, vs } hoặc null) } */
   SD.products.section = ({ host, may }) => {
     const readOnly = !may.edit;
     const U = SD.u;
@@ -22,7 +22,7 @@
     let rows = []; // toàn bộ hàng hóa kèm số bán
     let shown = []; // sau bộ lọc chi tiết
     let doc = SD.cloudStore.empty();
-    let lines = [];
+    let lines = [], prev = null;
     let problem = null;
     let loading = true;
     let busy = false;
@@ -81,7 +81,7 @@
       edit: () => one() && openForm(one(), editTitle),
       remove,
       reload,
-      import: () => M.importDialog({ items: () => doc.items, commit }),
+      import: () => M.importDialog({ items: () => doc.items, gone: () => doc.gone || {}, commit }),
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
     });
@@ -92,7 +92,8 @@
       const what = list.length === 1 ? `hàng hóa ${list[0].sku}` : `${list.length} hàng hóa`;
       if (!confirm(`Xóa ${what}? Ngay sau đó có thể Hoàn tác.`)) return undefined;
       if (beforeWrite) beforeWrite();
-      const ok = await commit(Object.fromEntries(list.map((p) => [p.id, null])), `Đã xóa ${what}`);
+      const byId = new Map(list.map((p) => [p.id, p]));
+      const ok = await commit(SD.cloudStore.removal([...byId.keys()], (id) => ({ skus: M.skusOf(byId.get(id)), sku: '', name: '', variants: [] }), new Date().toISOString()), `Đã xóa ${what}`);
       if (ok) { list.forEach((p) => selected.delete(p.id)); draw(); notice.scrollIntoView({ block: 'center' }); } // cho thấy nút Hoàn tác
       return undefined;
     }
@@ -127,6 +128,7 @@
           { k: 'state', label: 'Trạng thái', filter: [['on|new', 'Chưa ngừng bán'], ...M.STATES], get: M.stateOf, fmt: (v) => (v === 'new' ? h('span', { class: 'pill' }, M.stateName(v)) : M.stateName(v)), csv: (r) => M.stateName(M.stateOf(r)) },
           sold('q', 'SL bán', U.int),
           sold('net', 'Doanh thu', U.vnd),
+          ...(prev ? [SD.compare.deltaCol('chg', 'Δ DT', (r) => (r && r.sale ? SD.compare.change(r.sale.net, r.was || 0) : undefined), { title: 'Doanh thu so ' + prev.vs })] : []),
           sold('orders', 'Số đơn', U.int),
           sold('gross', 'Tiền hàng', U.vnd),
           sold('disc', 'Giảm giá', U.vnd),
@@ -153,9 +155,11 @@
     }
     function draw() {
       const { stats, unlisted } = M.salesRows(doc.items, lines);
+      const past = prev && M.salesRows(doc.items, prev.lines);
+      const was = new Map(past ? [...[...past.stats].map(([id, sale]) => [id, sale.net]), ...past.unlisted.map((u) => [u.key, u.sale.net])] : []);
       rows = [
-        ...Object.values(doc.items).map((p) => Object.assign({}, p, { sale: stats.get(p.id) || NONE })),
-        ...unlisted.map((u) => Object.assign({}, u.draft, { id: u.key, unlisted: true, draft: u.draft, sale: u.sale })),
+        ...Object.values(doc.items).map((p) => Object.assign({}, p, { sale: stats.get(p.id) || NONE, was: was.get(p.id) })),
+        ...unlisted.map((u) => Object.assign({}, u.draft, { id: u.key, unlisted: true, draft: u.draft, sale: u.sale, was: was.get(u.key) })),
       ];
       notice.replaceChildren(...[
         problem ? V.banner('err', 'Không đọc được danh sách trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
@@ -174,6 +178,6 @@
     SD.live.watch('products', host, follow);
 
     store().cached().then((c) => { doc = c; draw(); reload(); });
-    return { el, setSales(next) { lines = next; draw(); } };
+    return { el, setSales(next, before) { lines = next; prev = before || null; draw(); } };
   };
 })();
