@@ -140,6 +140,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | `U.undoStack` (`ui-sheet.js`) | Hoàn tác thứ vừa bỏ trong popup chưa lưu (dòng hàng, màu, size, biến thể) | `U.undoStack()` → `{ el, push(câu, lấyLại), clear() }` | Popup đơn hàng, hàng hóa |
 | `V.undoBanner` | Báo việc vừa làm kèm Hoàn tác | `V.undoBanner([câu], onUndo)` | Sản phẩm, Đơn hàng, Nhập đơn hàng |
 | `SD.orders.actions` | Dữ liệu đổi thế nào ở từng hành động đơn (có test) | `saveChanges`, `removeChanges`, `commit` | Đơn hàng |
+| `SD.invoiceList` (`orders/invoice-list.js`, `invoice-card.js`) | Bảng kê hóa đơn mshopkeeper: điền phí giao vào "Thu khác" và ngày hóa đơn (có test) | `read`, `plan`, `apply`, `card` | Nhập đơn hàng |
 
 ## Tài khoản và khung trang
 

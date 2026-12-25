@@ -16,8 +16,9 @@
     for (const f of files) {
       try {
         const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-        const res = Y.parse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false }));
-        out.push({ name: f.name, res, include: true });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false });
+        const list = SD.invoiceList.read(rows);
+        out.push(list ? { name: f.name, list, include: true } : { name: f.name, res: Y.parse(rows), include: true });
       } catch (e) { console.warn(e); out.push({ name: f.name, error: e.message }); }
     }
     return out;
@@ -56,15 +57,24 @@
     return true;
   }
 
+  const picked = () => waiting.filter((x) => (x.res || x.list) && x.include);
+
   function apply(store, redraw) {
-    const chosen = waiting.filter((x) => x.res && x.include);
+    const chosen = picked();
     if (!chosen.length) { U.toast('Chưa chọn file nào để ghi.'); return; }
-    const p = Y.plan(store.orders, chosen, store.edits);
+    const p = Y.plan(store.orders, chosen.filter((x) => x.res), store.edits); // ghi đơn trước, bảng kê điền sau
     const at = new Date().toISOString();
-    const log = chosen.map((x) => ({ name: x.name, src: x.res.src, orders: Object.keys(x.res.orders).length, lines: x.res.nLines, at }));
-    undo = store; waiting = [];
-    result = p.items.map((i) => `${i.item.res.src} ${scopeText(i.scopes)}: ${U.int(i.after.n)} đơn, ${U.vnd(i.after.rev)} đ (${U.int(i.added)} đơn mới)`);
-    write({ orders: p.next, files: store.files.concat(log), updatedAt: at, edits: store.edits }, redraw);
+    const log = chosen.filter((x) => x.res).map((x) => ({ name: x.name, src: x.res.src, orders: Object.keys(x.res.orders).length, lines: x.res.nLines, at }));
+    const done = p.items.map((i) => `${i.item.res.src} ${scopeText(i.scopes)}: ${U.int(i.after.n)} đơn, ${U.vnd(i.after.rev)} đ (${U.int(i.added)} đơn mới)`);
+    let edits = store.edits;
+    for (const x of chosen.filter((c) => c.list)) {
+      const f = SD.invoiceList.plan(p.next, edits, x.list);
+      edits = SD.invoiceList.apply(edits, f.changes);
+      log.push({ name: x.name, src: 'Bảng kê hóa đơn', orders: x.list.length, lines: 0, at });
+      done.push(`Bảng kê: ${U.int(f.date)} đơn đổi ngày, ${U.int(f.fee)} đơn thêm phí giao (${U.vnd(f.feeSum)} đ)`);
+    }
+    undo = store; waiting = []; result = done;
+    write({ orders: p.next, files: store.files.concat(log), updatedAt: at, edits }, redraw);
   }
 
   SD.views['d-import'] = () => {
@@ -92,6 +102,7 @@
           'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
           'Kéo file vào ô bên dưới. Web đọc đơn và so với bản đang có, chưa ghi gì.',
           'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
+          'Kéo thêm bảng kê hóa đơn và đơn hàng của mshopkeeper để điền phí giao và ngày hóa đơn. Bảng kê không thay đơn.',
           'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
         ]),
         V.statusCard('Đồng bộ qua Google Drive giữa các máy đã đăng nhập', [
@@ -99,17 +110,23 @@
           ['Cập nhật lần cuối', store.updatedAt && orders.length ? U.dtVN(store.updatedAt) : '—'],
         ])));
 
-      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: chi tiết đặt hàng của KiotViet · thống kê hàng hóa theo đơn hàng của mshopkeeper (.xlsx) · chọn được nhiều file cùng lúc',
+      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: chi tiết đặt hàng của KiotViet · thống kê hàng hóa theo đơn hàng và bảng kê hóa đơn của mshopkeeper (.xlsx) · chọn được nhiều file cùng lúc',
         async (files) => { add(store, await readFiles(files)); result = null; draw(); }));
 
       if (waiting.length) {
         const box = h('div', { style: { marginTop: '16px' } });
         const info = Y.plan(store.orders, waiting.filter((x) => x.res), store.edits).items;
+        const next = Y.plan(store.orders, waiting.filter((x) => x.res && x.include), store.edits).next;
+        let edits = store.edits;
         for (const it of waiting) {
           if (it.error) box.append(h('div', { class: 'banner err' }, h('div', null, h('b', null, it.name + ': '), it.error)));
-          else box.append(previewCard(info.find((i) => i.item === it), draw));
+          else if (it.list) {
+            const f = SD.invoiceList.plan(next, edits, it.list);
+            box.append(SD.invoiceList.card(it, f, next, edits, draw));
+            if (it.include) edits = SD.invoiceList.apply(edits, f.changes);
+          } else box.append(previewCard(info.find((i) => i.item === it), draw));
         }
-        box.append(V.applyBar(waiting.filter((x) => x.res && x.include).length, () => apply(store, draw), () => { waiting = []; draw(); }));
+        box.append(V.applyBar(picked().length, () => apply(store, draw), () => { waiting = []; draw(); }));
         root.append(box);
       }
       if (!orders.length) return;
