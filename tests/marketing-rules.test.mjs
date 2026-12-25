@@ -53,3 +53,11 @@ test('Apps Script: gộp số từng bài với trạng thái và ngân sách', 
   assert.deepEqual(out.days['2026-12-24'], [['1', 1000, 0, 0, 3]]);
   assert.deepEqual([out.info['1'].active, out.info['1'].budget, out.info['1'].shared, out.info['1'].freq], [true, 300000, true, 2.5]);
 });
+
+test('địa chỉ gọi Meta không còn ký tự Apps Script từ chối', () => {
+  const urls = [];
+  Object.assign(globalThis, { metaBase_: () => 'https://graph.facebook.com/v/act_1', metaPages_: (u) => (urls.push(u), []), metaShift_: (d) => d });
+  require('../apps-script/MarketingAds.gs').fetch('2026-12-25');
+  assert.equal(urls.length, 3);
+  for (const u of urls) assert.doesNotMatch(u, /[{}\[\]" ]/);
+});

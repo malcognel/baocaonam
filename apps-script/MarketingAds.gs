@@ -36,10 +36,10 @@ function metaAdsFetch_(today) {
     + '&fields=ad_id,ad_name,campaign_name,objective,spend,impressions,inline_link_clicks,actions' + range(META_ADS_DAYS));
   var freq = metaPages_(base + '/insights?level=ad&limit=500&fields=ad_id,frequency' + range(META_FREQ_DAYS));
   var live = metaPages_(base + '/ads?limit=200&effective_status=' + encodeURIComponent('["ACTIVE"]')
-    + '&fields=id,adset{daily_budget},campaign{daily_budget}');
+    + '&fields=' + encodeURIComponent('id,adset{daily_budget},campaign{daily_budget}')); // UrlFetchApp không nhận dấu {}
   return metaAds_(daily, freq, live);
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ads: metaAds_ };
+  module.exports = { ads: metaAds_, fetch: metaAdsFetch_ };
 }
