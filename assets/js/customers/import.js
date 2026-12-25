@@ -7,6 +7,7 @@
   const C = SD.customers;
   const HEAD = { tel: 'Tel', name: 'CustomerName', code: 'CustomerCode', group: 'CustomerCategoryCode', birthday: 'Birthday', gender: 'Gender', email: 'Email', address: 'Address', village: 'ExportVillage', district: 'ExportDistrict', province: 'ExportProvince' };
   const SCALARS = ['name', 'birthday', 'gender', 'email'];
+  const TITLES = { name: 'Tên khách', birthday: 'Ngày sinh', gender: 'Giới tính', email: 'Email' };
   const CUSTOM = [['code', 'Mã khách'], ['group', 'Nhóm khách']]; // ghi vào "trường tự thêm" của hồ sơ
 
   const text = (v) => String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
@@ -70,42 +71,50 @@
   }
 
   /* một khách trong file + hồ sơ đang có → hồ sơ mới, hoặc null nếu không có gì đổi */
-  function merge(key, inc, old, now) {
+  function merge(key, inc, old, now, choices, conflicts) {
     const was = (old && old.file) || {};
     const rec = old ? Object.assign({}, old) : { phone: C.phoneText(key), createdAt: now };
     const file = Object.assign({}, was);
     const added = {};
-    let changed = false;
-    const take = (label, value, current, set) => {
+    let changed = false, asked = false;
+    const take = (label, value, current, set, title) => {
       if (!value) return;
       file[label] = value;
-      if (current === was[label] && current !== value) { set(value); added[label] = true; changed = true; }
+      if (current === value) return;
+      if (current !== was[label]) { // đã sửa tay: file không đổi thì thôi, file ghi khác thì hỏi
+        if (value === was[label]) return;
+        const id = `${key}|${label}`;
+        conflicts.push({ id, who: rec.phone, field: title, web: current, file: value });
+        asked = true;
+        if (!choices.has(id)) return;
+      }
+      set(value); added[label] = true; changed = true;
     };
-    for (const k of SCALARS) take(k, inc[k], rec[k], (v) => { rec[k] = v; });
+    for (const k of SCALARS) take(k, inc[k], rec[k], (v) => { rec[k] = v; }, TITLES[k]);
     const fields = [...(rec.fields || [])];
     for (const [k, label] of CUSTOM) {
       const i = fields.findIndex((f) => f.label === label);
-      take(label, inc[k], i < 0 ? undefined : fields[i].value, (v) => { if (i < 0) fields.push({ label, value: v }); else fields[i] = { label, value: v }; rec.fields = fields; });
+      take(label, inc[k], i < 0 ? undefined : fields[i].value, (v) => { if (i < 0) fields.push({ label, value: v }); else fields[i] = { label, value: v }; rec.fields = fields; }, label);
     }
     const seen = [...(was.addresses || []), ...(rec.addresses || [])]; // đã nhập rồi mà bị bỏ thì không thêm lại
     const fresh = inc.addresses.filter((a) => !seen.includes(a));
     if (inc.addresses.length) file.addresses = [...new Set([...(was.addresses || []), ...inc.addresses])];
     if (fresh.length) { rec.addresses = [...(rec.addresses || []), ...fresh]; added.addresses = true; changed = true; }
-    if (!changed) return null;
-    return { record: Object.assign(rec, { file, updatedAt: now }), added };
+    if (!changed && !asked) return null; // hỏi rồi mà giữ bản web thì vẫn ghi mốc, để lần sau không hỏi lại
+    return { record: Object.assign(rec, { file, updatedAt: now }), added, changed };
   }
 
   /* parsed: kết quả read; items: bản ghi customers.json; list: khách của SD.customers.build */
-  function plan(parsed, items, list, now) {
+  function plan(parsed, items, list, now, choices = new Set()) {
     const online = new Set(list.filter((c) => c.history.length).map((c) => c.key));
-    const out = { changes: {}, rows: [], matched: 0, added: 0, updated: 0, same: 0, outside: 0, fields: { addresses: 0, name: 0, birthday: 0, gender: 0, email: 0 } };
+    const out = { changes: {}, rows: [], conflicts: [], matched: 0, added: 0, updated: 0, same: 0, outside: 0, fields: { addresses: 0, name: 0, birthday: 0, gender: 0, email: 0 } };
     for (const [key, inc] of parsed.people) {
       if (!online.has(key)) { out.outside++; continue; }
       out.matched++;
       const id = C.PROFILE + key;
-      const next = merge(key, inc, items[id], now);
-      if (!next) { out.same++; continue; }
-      out.changes[id] = next.record;
+      const next = merge(key, inc, items[id], now, choices, out.conflicts);
+      if (next) out.changes[id] = next.record;
+      if (!next || !next.changed) { out.same++; continue; }
       out.rows.push(next.record);
       if (items[id]) out.updated++; else out.added++;
       for (const k of Object.keys(out.fields)) if (next.added[k]) out.fields[k]++;

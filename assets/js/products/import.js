@@ -20,12 +20,15 @@
     let merge = true;
     let error = null;
     let busy = false;
+    let choices = new Set(); // chỗ lệch chọn lấy theo file
+    let table = {};
     const body = h('div');
     const box = U.modal('Nhập khẩu hàng hóa', body, { width: '1100px' });
 
     async function pick(files) {
       if (!files[0]) return;
       error = null;
+      choices = new Set(); table = {};
       try {
         const rows = await readFile(files[0]);
         file = Object.assign({ name: files[0].name, rows }, I.guess(rows));
@@ -37,7 +40,7 @@
       const what = `${plan.added} hàng hóa mới, cập nhật ${plan.updated}`;
       if (busy || !confirm(`Thêm ${what} vào danh sách chung của mọi cửa hàng? Ngay sau đó có thể Hoàn tác.`)) return;
       busy = true; draw();
-      const ok = await commit(plan.changes, `Đã nhập từ file: thêm ${what}`);
+      const ok = await commit(plan.changes, `Đã nhập từ file: thêm ${what}`, { backup: true });
       busy = false;
       if (ok) box.close(); else draw();
     }
@@ -59,17 +62,20 @@
     function result() {
       if (file.map.sku === undefined || file.map.name === undefined) return [V.banner('warn', 'Chọn cột "Mã SKU" và "Tên hàng hóa" để xem trước.')];
       const read = I.readRows(file.rows, file.header, file.map);
-      const plan = I.plan(items(), I.group(read.list, merge), new Date().toISOString());
+      const made = () => I.plan(items(), I.group(read.list, merge), new Date().toISOString(), choices);
+      const plan = made();
       const bad = [...read.skipped, ...plan.skipped];
       const count = plan.added + plan.updated;
+      const writes = Object.keys(plan.changes).length;
       return [
         h('div', { class: 'fsec' }, 'Xem trước'),
         h('p', null, h('b', null, `Thêm mới ${U.int(plan.added)} · Cập nhật ${U.int(plan.updated)} · Không đổi ${U.int(plan.same)} · Bỏ qua ${U.int(bad.length)}`), ` (từ ${U.int(read.list.length)} dòng trong file)`),
         plan.rows.length ? preview(plan) : null,
         plan.rows.length > PREVIEW ? h('div', { class: 'mute' }, `…và ${U.int(plan.rows.length - PREVIEW)} hàng hóa nữa.`) : null,
         bad.length ? V.issues(bad.slice(0, PREVIEW).map((text) => ({ level: 'warn', text })).concat(bad.length > PREVIEW ? [{ level: 'warn', text: `…và ${bad.length - PREVIEW} dòng nữa.` }] : [])) : null,
+        SD.conflictCard({ list: plan.conflicts, take: choices, state: table, label: 'Mã SKU' }),
         h('div', { class: 'mfoot' },
-          h('button', { class: 'btn pri', disabled: busy || !count, onclick: () => save(plan) }, U.ico('up'), busy ? 'Đang lưu…' : `Nhập ${U.int(count)} hàng hóa`),
+          h('button', { class: 'btn pri', disabled: busy || !writes, onclick: () => save(made()) }, U.ico('up'), busy ? 'Đang lưu…' : count || !writes ? `Nhập ${U.int(count)} hàng hóa` : 'Ghi nhớ lựa chọn'),
           U.btn('close', 'Hủy bỏ', () => box.close())),
       ];
     }

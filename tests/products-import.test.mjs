@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 globalThis.SD = globalThis.SD || {};
 require('../assets/js/products/model.js');
 const imp = require('../assets/js/products/import-model.js');
+require('../assets/js/products/import-merge.js');
 
 const HEAD = ['STT', 'Mã SKU (*)', 'Mã vạch', 'Tên hàng hóa (*)', 'Nhóm hàng hóa', 'Đơn vị tính', 'Thương hiệu', 'Giá mua', 'Giá bán', 'Trạng thái'];
 const rows = [

@@ -29,7 +29,7 @@
     return {
       cached: async () => (await SD.data.kvGet(key).catch(() => null)) || empty(),
       pull: () => call('get'),
-      save: (changes) => call('patch', { changes }),
+      save: (changes, opt) => call('patch', Object.assign({ changes }, opt)), // opt.backup: máy chủ sao lưu tệp trước khi ghi
     };
   }
 

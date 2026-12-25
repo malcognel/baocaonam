@@ -5,7 +5,7 @@
   const C = SD.customers;
   const PREVIEW = 8;
 
-  /* open({ plan(parsed): Promise<kế hoạch>, commit(changes, câu báo): Promise<boolean> }) */
+  /* open({ plan(parsed, choices): Promise<kế hoạch>, commit(changes, câu báo, tùy chọn): Promise<boolean> }) */
   C.importDialog = ({ plan, commit }) => {
     const U = SD.u;
     const h = U.h;
@@ -13,16 +13,18 @@
     let file = null; // { name, parsed, plan }
     let error = null;
     let busy = '';
+    let choices = new Set(); // chỗ lệch chọn lấy theo file
+    let table = {};
     const body = h('div');
     const box = U.modal('Nhập khẩu khách hàng', body, { width: '900px' });
 
     async function pick(files) {
       if (!files[0] || busy) return;
-      error = null; file = null; busy = 'Đang đọc file…'; draw();
+      error = null; file = null; choices = new Set(); table = {}; busy = 'Đang đọc file…'; draw();
       try {
         const parsed = C.readImport(await SD.products.readSheet(XLSX, files[0]), new Date().getFullYear());
         if (!parsed) throw new Error('Không thấy cột Tel và CustomerName. Chọn file "Danh mục khách hàng" xuất từ phần mềm bán hàng.');
-        file = { name: files[0].name, parsed, plan: await plan(parsed) };
+        file = { name: files[0].name, parsed, plan: await plan(parsed, choices) };
       } catch (e) { error = e.message; }
       busy = ''; draw();
     }
@@ -33,8 +35,8 @@
       if (busy || !confirm(`Thêm ${what}? Ngay sau đó có thể Hoàn tác.`)) return;
       busy = 'Đang lưu…'; draw();
       try {
-        const fresh = await plan(file.parsed); // tính lại trên bản mới nhất
-        if (await commit(fresh.changes, `Đã nhập từ file: thêm ${U.int(fresh.added)} hồ sơ khách mới, cập nhật ${U.int(fresh.updated)}`)) return box.close();
+        const fresh = await plan(file.parsed, choices); // tính lại trên bản mới nhất
+        if (await commit(fresh.changes, `Đã nhập từ file: thêm ${U.int(fresh.added)} hồ sơ khách mới, cập nhật ${U.int(fresh.updated)}`, { backup: true })) return box.close();
       } catch (e) { error = e.message; }
       busy = ''; draw();
       return undefined;
@@ -43,6 +45,7 @@
     function result() {
       const p = file.plan;
       const count = p.added + p.updated;
+      const writes = Object.keys(p.changes).length;
       const line = (label, n) => h('tr', null, h('td', null, label), h('td', { class: 'num' }, U.int(n)));
       return [
         h('div', { class: 'fsec' }, 'Xem trước'),
@@ -54,8 +57,9 @@
         p.rows.length ? U.sheet.table([['SĐT'], ['Tên khách'], ['Địa chỉ']], p.rows.slice(0, PREVIEW).map((r) => h('tr', null,
           h('td', null, r.phone), h('td', null, r.name || ''), h('td', { class: 'wrap' }, (r.addresses || []).join(' · '))))) : null,
         count > PREVIEW ? h('div', { class: 'mute' }, `…và ${U.int(count - PREVIEW)} khách nữa.`) : null,
+        SD.conflictCard({ list: p.conflicts, take: choices, state: table, label: 'SĐT' }),
         h('div', { class: 'mfoot' },
-          h('button', { class: 'btn pri', disabled: !!busy || !count, onclick: save }, U.ico('up'), busy || `Nhập ${U.int(count)} khách`),
+          h('button', { class: 'btn pri', disabled: !!busy || !writes, onclick: save }, U.ico('up'), busy || (count || !writes ? `Nhập ${U.int(count)} khách` : 'Ghi nhớ lựa chọn')),
           U.btn('close', 'Hủy bỏ', () => box.close())),
       ];
     }

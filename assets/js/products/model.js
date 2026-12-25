@@ -50,7 +50,7 @@
       const tail = v.sku.startsWith(p.sku) ? v.sku.slice(p.sku.length) : '-' + v.sku;
       return Object.assign({}, v, { sku: freeSku(sku + tail, used), barcode: '' });
     });
-    return Object.assign({}, p, { id: newId(), sku, barcode: '', variants, colors: [...p.colors], sizes: [...p.sizes] });
+    return Object.assign({}, p, { file: undefined, id: newId(), sku, barcode: '', variants, colors: [...p.colors], sizes: [...p.sizes] });
   }
 
   /* trả câu báo lỗi, hoặc null nếu lưu được. taken(MÃ) thay cho items khi kiểm hàng loạt (đỡ quét lại cả danh sách) */

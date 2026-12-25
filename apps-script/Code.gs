@@ -214,6 +214,8 @@ function doPost(e) {
       if (!ok) return out_(denied);
       const doc = applyPatch_(before, ok.changes, new Date().toISOString());
       if (old && old !== '{}') file_(FILES[p.what].replace('.json', '.prev.json'), true).setContent(old);
+      // lần ghi do nhập file: giữ thêm một bản có ngày giờ, không bị lần ghi sau đè
+      if (p.backup && old && old !== '{}') file_(FILES[p.what].replace('.json', '.truoc-nhap-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json'), true).setContent(old);
       f.setContent(JSON.stringify(doc));
       stamp_(p.what, doc.updatedAt);
       return out_({ ok: true, data: redact_(perms, p.what, doc), skipped: ok.skipped });

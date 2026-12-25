@@ -34,12 +34,12 @@
     }
 
     /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác */
-    async function commit(changes, message) {
+    async function commit(changes, message, opt) {
       if (busy) return false;
       busy = true;
       const back = SD.cloudStore.inverse(doc, changes);
       try {
-        doc = await store().save(changes);
+        doc = await store().save(changes, opt);
         undo = message ? { message, changes: back } : null;
         doneBy = doc.updatedAt;
         problem = null;

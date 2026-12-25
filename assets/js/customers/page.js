@@ -35,12 +35,12 @@
     const box = h('div');
 
     /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác */
-    async function commit(changes, message) {
+    async function commit(changes, message, opt) {
       if (busy) return false;
       busy = true;
       const back = SD.cloudStore.inverse(doc, changes);
       try {
-        doc = await store().save(changes);
+        doc = await store().save(changes, opt);
         undo = message ? { message, changes: back } : null;
         busy = false; draw();
         return true;
@@ -93,10 +93,10 @@
     }
 
     /* đọc lại Drive trước khi ghi, để không đè hồ sơ máy khác vừa sửa */
-    async function importPlan(parsed) {
+    async function importPlan(parsed, choices) {
       doc = await store().pull();
       draw();
-      return C.importPlan(parsed, doc.items, data.list, new Date().toISOString());
+      return C.importPlan(parsed, doc.items, data.list, new Date().toISOString(), choices);
     }
 
     const picked = () => data.list.filter((c) => selected.has(c.key));

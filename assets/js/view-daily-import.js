@@ -10,6 +10,9 @@
   let waiting = []; // file đã đọc, chờ ghi
   let result = null; // thông báo sau lần ghi hoặc xóa gần nhất
   let undo = null; // { before, after } của lần đó, để hoàn tác
+  let take = new Set(); // chỗ lệch chọn lấy theo file
+  let table = {};
+  const reset = () => { waiting = []; take = new Set(); table = {}; };
 
   async function readFiles(files) {
     const out = [];
@@ -66,7 +69,8 @@
     const at = new Date().toISOString();
     const log = chosen.filter((x) => x.res).map((x) => ({ name: x.name, src: x.res.src, orders: Object.keys(x.res.orders).length, lines: x.res.nLines, at }));
     const done = p.items.map((i) => `${i.item.res.src} ${scopeText(i.scopes)}: ${U.int(i.after.n)} đơn, ${U.vnd(i.after.rev)} đ (${U.int(i.added)} đơn mới)`);
-    let edits = store.edits;
+    const r = SD.orders.reimport.reconcile(store.orders, p.next, store.edits, take);
+    let edits = r.edits;
     for (const x of chosen.filter((c) => c.list)) {
       const f = SD.invoiceList.plan(p.next, edits, x.list);
       edits = SD.invoiceList.apply(edits, f.changes);
@@ -74,7 +78,8 @@
       done.push(`Bảng kê: ${U.int(f.date)} đơn đổi ngày, ${U.int(f.fee)} đơn thêm phí giao (${U.vnd(f.feeSum)} đ)`);
     }
     const after = { orders: p.next, files: store.files.concat(log), updatedAt: at, edits };
-    undo = { before: store, after }; waiting = []; result = done;
+    undo = { before: store, after }; reset(); result = done;
+    Y.backup = true;
     write(after, redraw);
   }
 
@@ -103,7 +108,7 @@
           'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
           'Kéo file vào ô bên dưới. Web đọc đơn và so với bản đang có, chưa ghi gì.',
           'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
-          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn).',
+          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn). Ô đã sửa mà file ghi khác thì được liệt kê để chọn, mặc định giữ bản web.',
           'Kéo thêm bảng kê hóa đơn và đơn hàng của mshopkeeper để điền phí giao và ngày hóa đơn. Bảng kê không thay đơn.',
           'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
         ]),
@@ -119,7 +124,8 @@
         const box = h('div', { style: { marginTop: '16px' } });
         const info = Y.plan(store.orders, waiting.filter((x) => x.res), store.edits).items;
         const next = Y.plan(store.orders, waiting.filter((x) => x.res && x.include), store.edits).next;
-        let edits = store.edits;
+        const rec = SD.orders.reimport.reconcile(store.orders, next, store.edits, take);
+        let edits = rec.edits;
         for (const it of waiting) {
           if (it.error) box.append(h('div', { class: 'banner err' }, h('div', null, h('b', null, it.name + ': '), it.error)));
           else if (it.list) {
@@ -128,7 +134,7 @@
             if (it.include) edits = SD.invoiceList.apply(edits, f.changes);
           } else box.append(previewCard(info.find((i) => i.item === it), draw));
         }
-        box.append(V.applyBar(picked().length, () => apply(store, draw), () => { waiting = []; draw(); }));
+        box.append(...SD.orders.reimportNotes(rec, take, table), V.applyBar(picked().length, () => apply(store, draw), () => { reset(); draw(); }));
         root.append(box);
       }
       if (!orders.length) return;
@@ -161,7 +167,7 @@
         h('button', { class: 'btn danger', onclick: () => {
           if (!confirm('Xóa toàn bộ đơn hàng (kể cả đơn nhập tay) và mọi chỉnh sửa? Đơn cũng bị xóa trên Drive và trên mọi máy khác.')) return;
           const after = { orders: {}, files: [], edits: {}, updatedAt: null };
-          undo = { before: store, after }; waiting = []; result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
+          undo = { before: store, after }; reset(); result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
           write(after, draw);
         } }, 'Xóa dữ liệu đã nhập'))));
     };

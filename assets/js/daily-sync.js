@@ -68,7 +68,7 @@
     const may = SD.state.perms.orders;
     const canWrite = may.add || may.edit || may.import;
     const pending = !canWrite ? {} : base ? diff(base, local) : firstChanges(local, doc.items);
-    if (Object.keys(pending).length) doc = await cloud.save(pending);
+    if (Object.keys(pending).length) { doc = await cloud.save(pending, Y.backup ? { backup: true } : null); Y.backup = false; }
     // máy chủ bỏ thay đổi vai này không được làm: bản trên máy quay về đúng Drive
     if (doc.skipped) SD.u.toast(`${doc.skipped} thay đổi không được phép nên đã bỏ.`, 6000);
     const now = toItems(await D.loadOrders());
