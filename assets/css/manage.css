@@ -14,8 +14,8 @@ table.t.sheet td .link,.link{color:var(--brand);font-weight:550}
 .fc{display:flex;gap:3px;align-items:center}
 .fc .fop{width:34px;flex:none;min-height:30px;border:1px solid var(--line);border-radius:var(--radius-xs);background:var(--glass2);padding:0 2px;appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer;font-weight:400}
 .pg .sp{flex:1}
-.frow .dtime{display:flex;gap:8px}
-.frow .dtime .datebox{flex:1}
+.frow .dtime{display:flex;flex-wrap:wrap;gap:8px}
+.frow .dtime .datebox{flex:1 1 118px}
 .frow .dtime .inp{width:130px;flex:none}
 .fc .datebox{flex:1}
 .pg .pno{width:68px;text-align:center}

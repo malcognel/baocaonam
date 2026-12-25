@@ -4,8 +4,9 @@
   const SD = window.SD;
   const NS = (SD.orders = SD.orders || {});
 
-  /* open({ title, order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận), onSave(đơn, 'save'|'copy'|'new') }) */
-  NS.form = ({ title, order, catalog, sold, channels, statuses, warn, onSave }) => {
+  /* open({ title, order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận),
+     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, onSave(đơn, 'save'|'copy'|'new', mã tag) }) */
+  NS.form = ({ title, order, catalog, sold, channels, statuses, warn, tags, onSave }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -33,6 +34,13 @@
     const goodsSum = () => o.lines.reduce((a, l) => a + (l.price * l.q - l.disc || 0), 0);
     const showTotal = () => { voucher.sync(); total.textContent = U.vnd(goodsSum() - (o.voucher || 0)) + ' đ'; };
     const voucher = NS.voucherDiscount(o, { sum: goodsSum, touch, onChange: () => showTotal() });
+
+    /* tag: cùng ô và cùng popup với cột Tag, chỉ ghi khi lưu đơn */
+    let tagIds = [...tags.ids];
+    const tagBox = h('div');
+    const tagged = () => tags.list().filter((t) => tagIds.includes(t.id));
+    const drawTags = () => tagBox.replaceChildren(NS.tags.cell(tagged(), () => tags.pick(tagIds, (ids) => { tagIds = ids; touch(); drawTags(); }, drawTags)));
+    drawTags();
 
     const rows = h('tbody');
     const undo = U.undoStack();
@@ -79,7 +87,7 @@
       if (!(o.voucher >= 0) || !((o.shipOff || 0) >= 0)) return U.toast('Giảm giá phải là số từ 0 trở lên.');
       if (!confirm(['Lưu đơn hàng này?', warn].filter(Boolean).join(' '))) return undefined;
       modal.close();
-      return onSave(o, mode);
+      return onSave(o, mode, tagged().map((t) => t.id));
     };
 
     drawLines();
@@ -99,6 +107,7 @@
             h('input', { class: 'inp', type: 'time', 'aria-label': 'Giờ tạo đơn', value: o.t.slice(11, 16), onchange: (e) => { if (e.target.value) { o.t = o.t.slice(0, 10) + 'T' + e.target.value; touch(); } } })), true),
           U.formRow('Ngày giao hàng', V.dateInput(o.ship || '', (v) => { o.ship = v; touch(); }, { clearable: true })),
           U.formRow('Trạng thái', pick('st', statuses)),
+          h('div', { class: 'frow' }, h('span', null, 'Tag'), tagBox),
           U.formRow('Kênh bán hàng', choose('ch', channels)),
           U.formRow('Đối tác giao hàng', choose('partner', O.distinct(sold, 'partner'))),
           U.formRow('Phí giao hàng', money('fee')),

@@ -21,15 +21,15 @@
     return { next, back };
   }
 
-  /* lưu popup đơn. key = null: đơn mới nhập tay với mã newId. Trả { id, changes } */
+  /* lưu popup đơn. key = null: đơn mới nhập tay với mã newId. Trả { id, key, changes } */
   function saveChanges(store, key, form, newId) {
     const old = key ? store.orders[key] : null;
     const id = old ? old.id : newId;
     const target = key || 'manual:' + id;
-    if (old && old.src !== SD.daily.MANUAL) return { id, changes: { edits: { [target]: SD.dailyEdits.diff(old, form) } } };
+    if (old && old.src !== SD.daily.MANUAL) return { id, key: target, changes: { edits: { [target]: SD.dailyEdits.diff(old, form) } } };
     const record = Object.assign({}, form, { src: SD.daily.MANUAL, id, lines: form.lines.map(SD.dailyEdits.lineOf) });
     COMPUTED.forEach((k) => delete record[k]);
-    return { id, changes: { orders: { [target]: record } } };
+    return { id, key: target, changes: { orders: { [target]: record } } };
   }
 
   /* đơn nhập tay bỏ hẳn; đơn từ file chỉ đánh dấu xóa để nhập lại file không sống lại */

@@ -49,17 +49,22 @@
     };
 
     /* key = null: đơn mới nhập tay */
-    function openForm(order, key, title) {
+    function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : []) {
+      const listTags = () => NS.tags.list(store().edits);
+      const pickTags = (ids, onDone, refresh) => NS.tags.popup({ row: { id: key ? store().orders[key].id : '', key }, edits: () => store().edits, write: after(refresh), draft: { ids, onDone } });
       // vai không xóa được thì đơn mới không có Hoàn tác (Hoàn tác = xóa), nói rõ ngay ở hộp xác nhận
       const keep = !key && !may.remove;
       SD.cloudStore.store('products').cached().then((catalog) => NS.form(Object.assign({
         title, order, catalog, sold: applied(), warn: keep ? 'Chỉ Quản lý xóa được đơn đã lưu.' : '',
-        onSave: async (form, mode) => {
-          const { id, changes } = NS.actions.saveChanges(store(), key, form, newId());
-          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title);
+        tags: { ids: tagIds, list: listTags, pick: pickTags },
+        onSave: async (form, mode, ids) => {
+          const { id, key: at, changes } = NS.actions.saveChanges(store(), key, form, newId());
+          const had = listTags().filter((t) => NS.tags.idsOf(store().edits, at).includes(t.id)).map((t) => t.id);
+          if (String(had) !== String(ids)) changes.edits = Object.assign({}, changes.edits, NS.tags.assignChanges(at, ids).edits);
+          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title, ids);
           if (keep) U.toast(`Đã thêm đơn ${id}`);
           if (mode === 'new') openForm(blank(), null, 'Thêm đơn hàng');
-          if (mode === 'copy') openForm(copyOf(form), null, 'Nhân bản đơn hàng');
+          if (mode === 'copy') openForm(copyOf(form), null, 'Nhân bản đơn hàng', ids);
           return undefined;
         },
       }, lists())));
@@ -82,7 +87,8 @@
       const edited = row.src !== Y.MANUAL && !!(store().edits && store().edits[row.key]);
       NS.invoice(row, {
         onEdit: may.edit ? () => editRow(row) : null,
-        onCopy: may.add ? () => openForm(copyOf(row), null, 'Nhân bản đơn hàng') : null,
+        onCopy: may.add ? () => copyRow(row) : null,
+        onTag: canTag ? (refresh) => tagRow(row, after(refresh)) : null,
         onRemove: may.remove ? (close) => removeRows([row], close) : null,
         onRevert: may.edit && edited ? () => write({ edits: { [row.key]: null } }, `Đã bỏ chỉnh sửa đơn ${row.id}`) : null,
         canExport: may.export,
@@ -90,14 +96,17 @@
     }
 
     const canTag = may.add || may.edit;
-    const tagRow = (row) => NS.tags.popup({ row, edits: () => store().edits, write });
+    const tagRow = (row, save = write) => NS.tags.popup({ row, edits: () => store().edits, write: save });
+    const copyRow = (row) => openForm(copyOf(row), null, 'Nhân bản đơn hàng', NS.tags.idsOf(store().edits, row.key));
+    /* ghi xong thì vẽ lại chỗ đang mở (phiếu, popup sửa) */
+    const after = (refresh) => async (changes, message) => { const ok = await write(changes, message); if (ok) refresh(); return ok; };
 
     const picked = () => shown.filter((r) => selected.has(r.key));
     const one = () => (picked().length === 1 ? picked()[0] : null);
     const bar = U.toolbar({
       readOnly,
       add: may.add ? () => openForm(blank(), null, 'Thêm đơn hàng') : null,
-      copy: may.add ? () => one() && openForm(copyOf(one()), null, 'Nhân bản đơn hàng') : null,
+      copy: may.add ? () => one() && copyRow(one()) : null,
       edit: () => one() && (readOnly ? view(one()) : editRow(one())),
       remove: may.remove ? () => removeRows(picked()) : null,
       reload: async () => { await Y.sync(); redraw(); },

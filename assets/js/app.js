@@ -180,9 +180,11 @@
     S.sales.log = S.sales.log || [];
     keyFromHash();
     rebuild();
-    /* mở web hoặc tải lại đều vào trang đầu (quản lý: Tổng quan chung), bỏ mục còn sót trên thanh địa chỉ */
-    S.route = sessionStorage.getItem('justReset') && SD.perms.canSee(S.perms, 'data') ? 'data' : SD.perms.home(S.perms); // vừa xóa dữ liệu trên máy: về lại trang đó để Hoàn tác
-    if (location.hash && location.hash !== '#' + S.route) history.replaceState(null, '', location.pathname + location.search + '#' + S.route);
+    /* tải lại thì ở nguyên trang đang xem (theo #… trên thanh địa chỉ); mở web không kèm #… thì vào trang đầu */
+    const asked = location.hash.slice(1);
+    const stay = ROUTES.some((r) => r.id === asked) && SD.perms.canSee(S.perms, asked);
+    S.route = stay ? asked : SD.perms.home(S.perms);
+    if (location.hash && !stay) history.replaceState(null, '', location.pathname + location.search + '#' + S.route);
     render();
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
     await refresh(true);

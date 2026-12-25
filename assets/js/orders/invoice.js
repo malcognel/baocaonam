@@ -4,7 +4,7 @@
   const SD = window.SD;
   const NS = (SD.orders = SD.orders || {});
 
-  /* row: một dòng từ SD.daily.orderRows; act: { onEdit, onCopy, onRemove, onRevert, canExport }; thiếu hàm nào thì không có nút đó */
+  /* row: một dòng từ SD.daily.orderRows; act: { onEdit, onCopy, onRemove, onRevert, canExport }; onTag(vẽ lại) mở popup gắn tag; thiếu hàm nào thì không có nút đó */
   NS.invoice = (row, act) => {
     const U = SD.u;
     const h = U.h;
@@ -15,6 +15,12 @@
 
     const COLS = [['STT'], ['Mã SKU'], ['Tên hàng hóa'], ['ĐVT'], ['Số lượng', 1], ['Đơn giá', 1], ['Tiền hàng', 1], ['Tiền KM', 1], ['Thành tiền', 1]];
     const D = NS.discount;
+    const tagBox = h('span');
+    const drawTags = () => {
+      const list = NS.tags.of(SD.daily.cached().edits, row.key);
+      tagBox.replaceChildren(act.onTag || list.length ? NS.tags.cell(list, act.onTag ? () => act.onTag(drawTags) : null) : '—');
+    };
+    drawTags();
     const kindName = (k) => D.KINDS[k] || '';
     const off = (l) => [money(l.disc), D.lineKind(l) ? h('small', { class: 'dk' }, kindName(D.lineKind(l))) : null];
     const cells = (l, i) => [i + 1, l.sku, l.name, l.unitName || '', U.int(l.q), money(l.price), money(l.gross), off(l), money(l.total)];
@@ -34,7 +40,8 @@
         info('Thu ngân', row.by), info('Điện thoại', row.tel),
         info('Khách hàng', row.cust), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
         info('Địa chỉ', row.addr), info('Kênh bán hàng', row.ch),
-        info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`)),
+        info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`),
+        info('Tag', tagBox)),
       lines,
       h('div', { class: 'bsum' },
         h('dl', null,

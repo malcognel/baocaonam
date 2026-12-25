@@ -15,12 +15,13 @@
       tags.length ? tags.map(T.chip) : h('span', { class: 'otag add' }, '+ Tag'));
   };
 
-  /* open({ row, edits(): store.edits, write(changes, thông báo) → Promise<bool> }) */
-  T.popup = ({ row, edits, write }) => {
+  /* open({ row, edits(): store.edits, write(changes, thông báo) → Promise<bool>, draft })
+     draft = { ids, onDone(ids) }: chọn trong popup sửa đơn, tag chỉ được gắn khi lưu đơn */
+  T.popup = ({ row, edits, write, draft }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
-    const saved = () => T.of(edits(), row.key).map((t) => t.id);
+    const saved = () => (draft ? T.list(edits()).filter((t) => draft.ids.includes(t.id)) : T.of(edits(), row.key)).map((t) => t.id);
     const picked = new Set(saved());
     const changed = () => saved().length !== picked.size || saved().some((id) => !picked.has(id));
     const body = h('div');
@@ -30,6 +31,7 @@
       const all = T.list(edits());
       const save = async () => {
         const ids = all.filter((t) => picked.has(t.id)).map((t) => t.id);
+        if (draft) { draft.onDone(ids); box.close(); return; }
         if (!confirm(`Lưu tag cho đơn ${row.id}?`)) return;
         if (await write(T.assignChanges(row.key, ids), `Đã lưu tag của đơn ${row.id}`)) box.close();
       };
@@ -40,7 +42,7 @@
             h('button', { class: 'btn', title: `Sửa tag ${t.name}`, 'aria-label': `Sửa tag ${t.name}`, onclick: () => editor(t) }, U.ico('edit'))))
             : h('div', { class: 'mute' }, 'Chưa có tag nào.')),
         h('div', { style: { marginTop: '12px' } }, U.btn('plus', 'Tạo tag', () => editor(null))),
-        h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'), U.btn('close', 'Đóng', () => (!changed() || confirm('Bỏ thay đổi chưa lưu?')) && box.close())));
+        h('div', { class: 'mfoot' }, U.btn('check', draft ? 'Chọn' : 'Lưu', save, 'pri'), U.btn('close', 'Đóng', () => (!changed() || confirm('Bỏ thay đổi chưa lưu?')) && box.close())));
     }
 
     function editor(tag) {
@@ -82,6 +84,6 @@
     }
 
     chooser();
-    box = U.modal(`Tag · đơn ${row.id}`, body, { width: '520px', guard: () => !changed() || confirm('Bỏ thay đổi chưa lưu?') });
+    box = U.modal(row.id ? `Tag · đơn ${row.id}` : 'Tag · đơn mới', body, { width: '520px', guard: () => !changed() || confirm('Bỏ thay đổi chưa lưu?') });
   };
 })();
