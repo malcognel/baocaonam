@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('../assets/js/marketing/model.js');
 require('../assets/js/marketing/rules.js');
-const { report } = require('../assets/js/marketing/day-model.js');
+const { report, needsTag } = require('../assets/js/marketing/day-model.js');
 const { problem, spread } = require('../assets/js/marketing/tags.js');
 
 const line = (d, sku, name, q) => ({ d, sku, name, q, ch: 'Facebook', net: q * 100, key: d + sku });
@@ -36,6 +36,21 @@ test('chưa gắn thì bài nằm ở dòng chưa gắn sản phẩm', () => {
   const r = run({});
   assert.equal(r.ads[0].parts.length, 0);
   assert.equal(r.products.find((p) => !p.key).spend, 200);
+});
+
+test('bài mới: theo ngày tạo, chưa có thì theo ngày đầu chi tiền; mới mà chưa lưu thì cần xem', () => {
+  const info = (name, created) => ({ name, campaign: 'Sunday_Engagement', objective: 'OUTCOME_ENGAGEMENT', created });
+  const data = {
+    info: { old: info('Vỏ gối lụa_IMG'), fresh: info('Chăn sợi tre_IMG'), made: info('Vỏ gối lụa_VID', '2026-12-19') },
+    days: { '2026-12-18': [['old', 1, 1, 0, 0]], '2026-12-20': [['old', 1, 1, 0, 0], ['fresh', 1, 1, 0, 0], ['made', 1, 1, 0, 0]] },
+  };
+  const get = (tags) => report({ ads: data, lines, day: '2026-12-20', len: 1, block: 'all', orderKeys, tags, today: '2026-12-21' }).ads;
+  const by = Object.fromEntries(get({}).map((a) => [a.id, a]));
+  assert.deepEqual(['old', 'fresh', 'made'].map((id) => [by[id].born, by[id].isNew, needsTag(by[id])]), [
+    [null, false, false], ['2026-12-20', true, true], ['2026-12-19', true, true],
+  ]);
+  const saved = get({ fresh: { parts: [{ key: 'chăn sợi tre', name: 'Chăn sợi tre', pct: 100 }] } }).find((a) => a.id === 'fresh');
+  assert.equal(needsTag(saved), false);
 });
 
 test('tỷ trọng phải đủ 100%, không trùng, không trống; chia đều phần còn lại', () => {

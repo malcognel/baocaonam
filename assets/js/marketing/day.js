@@ -4,7 +4,7 @@
   const SD = window.SD;
   const M = SD.marketing;
   const st = { day: null, len: 1 };
-  const tables = { products: {}, ads: {} }; // giữ thứ tự bảng khi vẽ lại
+  const tables = { products: {}, ads: {}, todo: {} }; // giữ thứ tự bảng khi vẽ lại
 
   const VERDICT = { waste: ['down', 'Chi mà chưa bán'], free: ['near', 'Bán mà không chạy'], ok: ['up', 'Có chạy, có bán'] };
 
@@ -39,9 +39,10 @@
     if (!dates.length) return [V.filterCard(blockRow), h('div', { style: gap }, V.banner('info', 'Chưa có số từng bài quảng cáo. Bấm "Cập nhật ngay".'))];
     const today = SD.periods.today();
     if (!dates.includes(st.day)) st.day = dates.filter((d) => d < today).pop() || dates[dates.length - 1]; // mặc định ngày trọn gần nhất
-    const r = M.day.report({ ads, lines, day: st.day, len: st.len, block, orderKeys: SD.orders.analysis.orderKeys, tags: M.tags.items() });
+    const r = M.day.report({ ads, lines, day: st.day, len: st.len, block, orderKeys: SD.orders.analysis.orderKeys, tags: M.tags.items(), today });
+    const mayTag = M.tags.mayEdit();
     const when = st.len > 1 ? `trong ${st.len} ngày ${U.dateS(r.from)}–${U.dateS(r.to)}` : `ngày ${U.dateVN(r.to)}`;
-    const open = (x) => M.adPopup({ ad: x, advice: A.ad(x, avg), options: M.tags.options(M.day.catalog(lines)), stats: (key) => r.products.find((p) => p.key === key), when, redraw });
+    const open = (x, from = r, period = when) => M.adPopup({ ad: x, advice: A.ad(x, A.averages(from.ads)), options: M.tags.options(M.day.catalog(lines)), stats: (key) => from.products.find((p) => p.key === key), when: period, redraw });
     const productText = (v, x) => {
       if (!x || !x.id) return v;
       if (!x.parts.length) return h('span', { class: 'mute' }, 'Chưa gắn');
@@ -90,10 +91,23 @@
       options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true }, qty: { position: 'right', beginAtZero: true, grid: { display: false } } } },
     }));
 
+    /* bài cần gắn soát trên toàn bộ số đang có, không phụ thuộc ngày đang chọn */
+    const span = (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / 86400000 + 1;
+    const all = M.day.report({ ads, lines, day: dates[dates.length - 1], len: span, block, orderKeys: SD.orders.analysis.orderKeys, tags: M.tags.items(), today });
+    const waiting = all.ads.filter(M.day.needsTag).sort((a, b) => (b.born || '').localeCompare(a.born || '') || b.spend - a.spend);
+    const bornCol = { k: 'born', label: 'Ngày tạo', sum: false, get: (x) => x.born || '', fmt: (v, x) => (!x || !x.id ? '' : !x.born ? '–' : h('span', null, (x.made ? '' : 'chạy từ ') + U.dateS(x.born), x.isNew ? h('span', { class: 'dl near' }, 'Mới') : null)) };
+    const toTag = waiting.length && mayTag ? h('div', { style: gap }, V.card(`Bài cần gắn sản phẩm (${waiting.length})`, `Bài mới tạo trong 3 ngày chưa ai lưu, hoặc tên bài không ghi sản phẩm; soát cả ${span} ngày đang có số. Bấm tên bài để gắn; bài mới đã đúng sẵn thì bấm Lưu`, U.dataTable({
+      rows: waiting, state: tables.todo, cols: [
+        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, null, () => open(x, all, `trong ${span} ngày`)) : v) },
+        bornCol, num('spend', 'Chi Meta', U.vnd),
+        { k: 'product', label: 'Đang nhận là', get: (x) => x.product || '–', cls: 'wrap', sum: false },
+      ] }).el)) : '';
+
     const change = (v) => (v === null || v === undefined ? '–' : U.delta(v, { invert: true }));
     const perAd = V.card('Theo bài', 'Xanh là tốt, vàng cần để ý, đỏ cần xử lý; rê chuột hoặc chạm để xem đề xuất. Bấm tên bài để xem chỉ số chi tiết, sản phẩm trong bài và tỷ trọng. "Giá so 7 ngày" là giá mỗi tin nhắn (hoặc mỗi lượt bấm) so với 7 ngày trước đó, xanh là rẻ hơn. "Bán cùng màu" đếm sản phẩm đúng màu ghi trong tên bài', U.dataTable({
       rows: r.ads, state: tables.ads, cols: [
         { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, A.ad(x, avg), () => open(x)) : v) },
+        bornCol,
         { k: 'product', label: 'Sản phẩm', get: (x) => x.product || '–', cls: 'wrap', fmt: productText },
         num('spend', 'Chi Meta', U.vnd), num('impr', 'Hiển thị', U.int), marked(rate('ctr', 'CTR', (v) => U.pct0(v, 2))),
         num('msgs', 'Tin nhắn', U.int), marked(rate('cpmsg', 'Chi mỗi tin', U.vnd)), num('clicks', 'Bấm link', U.int), marked(rate('cpc', 'Chi mỗi bấm', U.vnd)),
@@ -101,6 +115,6 @@
         marked(rate('qty', 'SP đã bán', U.int)), marked(rate('colorSold', 'Bán cùng màu', U.int)),
       ] }).el);
 
-    return [filters, M.tags.undoBanner(redraw) || '', kpis, h('div', { style: gap }, products), h('div', { style: gap }, chart), h('div', { style: gap }, perAd)];
+    return [filters, M.tags.undoBanner(redraw) || '', kpis, toTag, h('div', { style: gap }, products), h('div', { style: gap }, chart), h('div', { style: gap }, perAd)];
   };
 })();

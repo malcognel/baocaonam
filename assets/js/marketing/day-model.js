@@ -6,6 +6,7 @@
   const M = SD.marketing || (SD.marketing = {});
 
   const PREV_DAYS = 7;
+  const NEW_DAYS = 3; // bài tạo trong ngần này ngày (tính cả hôm nay) là bài mới
   const NOT_COLOR = /^(all|dark|light|boost|img|vid|car|mul|product focus|\d+)$/i;
   const ratio = (a, b) => (b ? a / b : null);
   const shiftDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -62,9 +63,16 @@
     return by;
   }
 
+  /* bài cần người xem lại: chưa nhận ra sản phẩm nào, hoặc bài mới mà chưa ai lưu */
+  const needsTag = (a) => !a.parts.length || (a.isNew && !a.manual);
+
   /* ads = doc.ads { days, info }; lines: đơn đã bỏ hủy; day: ngày cuối; len: số ngày gộp;
      tags: sản phẩm gắn tay { id bài: { parts: [{ key, name, pct }] } }, có thì thay cho việc đoán theo tên bài */
-  function report({ ads, lines, day, len, block, orderKeys, tags }) {
+  function report({ ads, lines, day, len, block, orderKeys, tags, today }) {
+    /* ngày tạo bài lấy từ Meta; chưa có thì lấy ngày đầu tiên thấy bài chi tiền (bài chạy từ trước khi có số thì để trống) */
+    const dates = Object.keys(ads.days).sort(), firstRun = {};
+    for (const d of dates) for (const [id, spend] of ads.days[d]) if (spend > 0 && !firstRun[id]) firstRun[id] = d;
+    const newFrom = today ? shiftDay(today, 1 - NEW_DAYS) : null;
     const inBlock = (b) => block === 'all' || block === b;
     const mine = lines.filter((l) => inBlock(M.saleBlock(l.ch)));
     const names = catalog(lines);
@@ -87,7 +95,9 @@
       /* màu ghi trong tên bài chỉ có nghĩa khi bài vẫn là đúng một sản phẩm đó */
       const color = one && found && one.key === found.key ? found.color : null;
       const colorSold = color ? nowLines.filter((l) => names.of(l) === one.key && norm(l.name).includes(norm(color))).reduce((a, l) => a + l.q, 0) : null;
+      const made = !!i.created, born = i.created || (firstRun[id] > dates[0] ? firstRun[id] : null);
       return Object.assign({}, x, {
+        born, made, isNew: !!(born && newFrom && born >= newFrom),
         id, name: i.name, campaign: i.campaign, goal, parts, manual: !!(tag && tag.length), key: parts.length ? parts.map((t) => t.key).join('|') : null,
         product: parts.map((t) => t.name).join(', '), soldKinds: parts.filter((t) => t.sold).length, color, ctr: ratio(x.clicks, x.impr), cpmsg: ratio(x.spend, x.msgs), cpc: ratio(x.spend, x.clicks),
         change: cost && prevCost ? cost / prevCost - 1 : null, // giá mỗi kết quả so 7 ngày trước đó, âm là tốt lên
@@ -130,6 +140,6 @@
     return { from: want[0], to: day, ads: adRows.sort((a, b) => b.spend - a.spend), products, total, delta, series };
   }
 
-  M.day = { productName, norm, catalog, match, report };
+  M.day = { productName, norm, catalog, match, needsTag, report };
   if (typeof module !== 'undefined' && module.exports) module.exports = M.day;
 })(typeof window !== 'undefined' ? window : globalThis);

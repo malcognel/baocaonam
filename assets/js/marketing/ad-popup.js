@@ -24,6 +24,7 @@
       ['Bấm link', U.int(ad.clicks)], ['Chi mỗi bấm', opt(ad.cpc, money)],
       ['Giá so 7 ngày trước', opt(ad.change, (v) => U.delta(v, { invert: true }))],
       ['SP đã bán', opt(ad.qty, U.int)],
+      ad.born ? [ad.made ? 'Ngày tạo bài' : 'Bắt đầu chạy', U.dateVN(ad.born)] : null,
       ad.color ? ['Bán cùng màu ' + ad.color, opt(ad.colorSold, U.int)] : null,
     ].filter(Boolean);
 
@@ -57,7 +58,8 @@
     };
 
     const save = () => {
-      if (!changed) return modal.close(); // chỉ xem thì không biến bản tự nhận theo tên thành bản gắn tay
+      /* chỉ xem thì không biến bản tự nhận theo tên thành bản gắn tay; riêng bài mới thì Lưu là xác nhận đã xem */
+      if (!changed && !(ad.isNew && !ad.manual && parts.length)) return modal.close();
       const wrong = M.tags.problem(parts);
       if (wrong) return U.toast(wrong);
       if (!confirm(parts.length ? 'Lưu sản phẩm cho bài này?' : 'Bỏ sản phẩm đã gắn, để web tự nhận theo tên bài?')) return undefined;

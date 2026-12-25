@@ -66,8 +66,9 @@ test('Apps Script: gộp số từng bài với trạng thái và ngân sách', 
   globalThis.META_MSG = 'onsite_conversion.messaging_conversation_started_7d';
   const { ads } = require('../apps-script/MarketingAds.gs');
   const out = ads([{ date_start: '2026-12-24', ad_id: '1', ad_name: 'A', campaign_name: 'C', objective: 'OUTCOME_ENGAGEMENT', spend: '1000', actions: [{ action_type: globalThis.META_MSG, value: '3' }] }],
-    [{ ad_id: '1', frequency: '2.5' }], [{ id: '1', campaign: { daily_budget: '300000' } }]);
+    [{ ad_id: '1', frequency: '2.5' }], [{ id: '1', created_time: '2026-12-23T09:00:00+0700', campaign: { daily_budget: '300000' } }]);
   assert.deepEqual(out.days['2026-12-24'], [['1', 1000, 0, 0, 3]]);
+  assert.equal(out.info['1'].created, '2026-12-23');
   assert.deepEqual([out.info['1'].active, out.info['1'].budget, out.info['1'].shared, out.info['1'].freq], [true, 300000, true, 2.5]);
 });
 

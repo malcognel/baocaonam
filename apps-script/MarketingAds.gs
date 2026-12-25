@@ -23,6 +23,7 @@ function metaAds_(daily, freq, live) {
     var set = (a.adset && a.adset.daily_budget) || 0;
     var camp = (a.campaign && a.campaign.daily_budget) || 0;
     x.active = true;
+    x.created = String(a.created_time || '').slice(0, 10);
     x.budget = Number(set || camp); // đồng Việt Nam không có phần lẻ
     x.shared = !set && Boolean(camp); // ngân sách đặt chung ở chiến dịch
   });
@@ -36,7 +37,7 @@ function metaAdsFetch_(today) {
     + '&fields=ad_id,ad_name,campaign_name,objective,spend,impressions,inline_link_clicks,actions' + range(META_ADS_DAYS));
   var freq = metaPages_(base + '/insights?level=ad&limit=500&fields=ad_id,frequency' + range(META_FREQ_DAYS));
   var live = metaPages_(base + '/ads?limit=200&effective_status=' + encodeURIComponent('["ACTIVE"]')
-    + '&fields=' + encodeURIComponent('id,adset{daily_budget},campaign{daily_budget}')); // UrlFetchApp không nhận dấu {}
+    + '&fields=' + encodeURIComponent('id,created_time,adset{daily_budget},campaign{daily_budget}')); // UrlFetchApp không nhận dấu {}
   return metaAds_(daily, freq, live);
 }
 
