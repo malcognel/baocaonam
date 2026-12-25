@@ -9,7 +9,7 @@
 
   let waiting = []; // file đã đọc, chờ ghi
   let result = null; // thông báo sau lần ghi hoặc xóa gần nhất
-  let undo = null; // dữ liệu trước lần đó, để hoàn tác
+  let undo = null; // { before, after } của lần đó, để hoàn tác
 
   async function readFiles(files) {
     const out = [];
@@ -73,8 +73,9 @@
       log.push({ name: x.name, src: 'Bảng kê hóa đơn', orders: x.list.length, lines: 0, at });
       done.push(`Bảng kê: ${U.int(f.date)} đơn đổi ngày, ${U.int(f.fee)} đơn thêm phí giao (${U.vnd(f.feeSum)} đ)`);
     }
-    undo = store; waiting = []; result = done;
-    write({ orders: p.next, files: store.files.concat(log), updatedAt: at, edits }, redraw);
+    const after = { orders: p.next, files: store.files.concat(log), updatedAt: at, edits };
+    undo = { before: store, after }; waiting = []; result = done;
+    write(after, redraw);
   }
 
   SD.views['d-import'] = () => {
@@ -88,7 +89,7 @@
       const lines = Y.flatten(store.orders, store.edits);
 
       if (result) {
-        root.append(V.undoBanner(result, undo ? () => { const back = undo; undo = null; result = null; write(back, draw); } : null));
+        root.append(V.undoBanner(result, undo ? () => { const { before, after } = undo; undo = null; result = null; write(Y.revert(Y.cached(), before, after), draw); } : null));
       }
 
       const src = (name) => {
@@ -102,6 +103,7 @@
           'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
           'Kéo file vào ô bên dưới. Web đọc đơn và so với bản đang có, chưa ghi gì.',
           'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
+          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn).',
           'Kéo thêm bảng kê hóa đơn và đơn hàng của mshopkeeper để điền phí giao và ngày hóa đơn. Bảng kê không thay đơn.',
           'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
         ]),
@@ -158,8 +160,9 @@
         h('div', { class: 'hint' }, 'Xóa hết đơn đã nhập và đơn nhập tay. Bấm "Hoàn tác" ngay sau đó để lấy lại; tải lại trang thì không lấy lại được.'),
         h('button', { class: 'btn danger', onclick: () => {
           if (!confirm('Xóa toàn bộ đơn hàng (kể cả đơn nhập tay) và mọi chỉnh sửa? Đơn cũng bị xóa trên Drive và trên mọi máy khác.')) return;
-          undo = store; waiting = []; result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
-          write({ orders: {}, files: [], updatedAt: null }, draw);
+          const after = { orders: {}, files: [], edits: {}, updatedAt: null };
+          undo = { before: store, after }; waiting = []; result = ['Đã xóa toàn bộ đơn hàng đã nhập'];
+          write(after, draw);
         } }, 'Xóa dữ liệu đã nhập'))));
     };
 

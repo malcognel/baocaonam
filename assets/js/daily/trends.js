@@ -1,0 +1,48 @@
+/* Doanh số Online · Xu hướng & mùa vụ. Doanh thu đơn hàng đã bỏ đơn hủy, gồm đơn tạm; vẽ bằng common/trends.js. */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const flt = { metric: 'r', ch: 'all' };
+
+  /* mỗi ngày từ đơn đầu đến đơn cuối một dòng, ngày không có đơn tính 0 để tháng không bị coi là thiếu ngày */
+  function perDay(lines, orderKeys) {
+    const by = {};
+    for (const l of lines) (by[l.d] || (by[l.d] = [])).push(l);
+    const have = Object.keys(by).sort();
+    const out = [];
+    if (!have.length) return out;
+    for (let t = Date.parse(have[0] + 'T00:00:00Z'); t <= Date.parse(have[have.length - 1] + 'T00:00:00Z'); t += 86400000) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      const list = by[d] || [];
+      out.push({ d, r: list.reduce((a, l) => a + l.net, 0), q: orderKeys(list).length });
+    }
+    return out;
+  }
+
+  (SD.views = SD.views || {})['d-trends'] = () => {
+    const U = SD.u;
+    const h = U.h;
+    const V = SD.vc;
+    const root = h('div');
+    const draw = () => {
+      const store = SD.daily.cached();
+      if (!store) { root.replaceChildren(V.banner('info', 'Đang tải đơn hàng…')); return; }
+      U.destroyCharts();
+      root.replaceChildren();
+      const sync = SD.daily.syncNote();
+      if (sync) root.append(sync);
+      const all = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
+      if (!all.length) { root.append(V.banner('info', 'Chưa có đơn hàng nào.')); return; }
+      const channels = SD.orders.analysis.group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
+      if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
+      const chip = (v, name) => V.chip(name, { on: flt.ch === v, onClick: () => { flt.ch = v; draw(); } });
+      root.append(V.filterCard(V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
+      const days = perDay(flt.ch === 'all' ? all : all.filter((l) => l.ch === flt.ch), SD.orders.analysis.orderKeys);
+      V.trendReport(root, { days, metric: flt.metric, onMetric: (k) => { flt.metric = k; draw(); }, note: 'Đã bỏ đơn hủy, gồm đơn tạm. Ô có dấu * là tháng chưa đủ ngày.',
+        count: 'Số đơn', countShort: 'Số đơn', perCount: 'TB/đơn', csv: 'online-doanh-thu-theo-thang' });
+    };
+    draw();
+    SD.daily.load().then(() => { if (root.isConnected) draw(); SD.daily.watch(root, () => { if (root.isConnected) draw(); }); });
+    return root;
+  };
+})();

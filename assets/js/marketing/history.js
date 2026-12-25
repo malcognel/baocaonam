@@ -39,7 +39,8 @@
     });
   }
 
-  function card(rows) {
+  /* ceiling(tháng) trả trần CIR hoặc null; có thì cột CIR được tô màu */
+  function card(rows, ceiling) {
     const U = SD.u, V = SD.vc;
     const money = (v) => (v === null ? '–' : U.vnd(v));
     return V.card('Lịch sử theo tháng', 'Chi phí chưa gồm thuế và phí quản lý. Dấu * là tháng thiếu số Shopee Ads nên CIR thấp hơn thực tế', U.dataTable({
@@ -50,7 +51,7 @@
         { k: 'fb', label: 'Meta (FB, IG)', num: true, get: (r) => r.fb, fmt: U.vnd },
         { k: 'shopee', label: 'Shopee Ads', num: true, get: (r) => r.shopee, fmt: money },
         { k: 'spend', label: 'Tổng chi', num: true, get: (r) => r.spend, fmt: U.vnd },
-        { k: 'cir', label: 'CIR%', num: true, sum: false, get: (r) => r.cir, fmt: (v, r) => U.pct0(v, 2) + (r && r.missing ? ' *' : '') },
+        { k: 'cir', label: 'CIR%', num: true, sum: false, get: (r) => r.cir, fmt: (v, r) => { const text = U.pct0(v, 2) + (r && r.missing ? ' *' : ''); return r && r.m && ceiling ? U.tip(text, SD.marketing.advice.cir(v, ceiling(r.m), 'month', r.missing)) : text; } },
         { k: 'fee', label: 'Thuế, phí FB', num: true, get: (r) => r.fee, fmt: money },
       ] }).el);
   }

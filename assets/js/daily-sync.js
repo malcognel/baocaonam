@@ -41,7 +41,11 @@
     return Object.fromEntries(Object.entries(local).filter(([k, v]) => !(k in server) && !(isOrder(k) && have.has(month(v)))));
   }
 
-  const logic = { toItems, fromItems, diff, patch, firstChanges };
+  /* hoàn tác một lần ghi (before → after): chỉ trả lại các bản ghi lần đó đã đổi; tag, sửa tay, đơn gõ sau đó giữ nguyên */
+  const revert = (current, before, after) => fromItems(patch(toItems(current), diff(toItems(after), toItems(before))), before.updatedAt);
+  if (SD.daily) SD.daily.revert = revert;
+
+  const logic = { toItems, fromItems, diff, patch, firstChanges, revert };
   if (typeof module !== 'undefined' && module.exports) module.exports = logic;
   if (!root.document) return;
 

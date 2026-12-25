@@ -28,6 +28,12 @@
       for (const [m, t] of Object.entries(H.goals.items())) if (t.shopee !== undefined) out[m] = Object.assign({}, out[m], { shopee: t.shopee });
       return out;
     },
+    /* trần CIR (0.15) của tháng; tháng chưa đặt thì lấy tháng gần nhất trước đó; null nếu chưa từng đặt */
+    ceiling(month) {
+      const items = H.goals.items();
+      const m = Object.keys(items).filter((k) => k <= month && items[k].cir).sort().pop();
+      return m ? items[m].cir / 100 : null;
+    },
     problem: () => problem,
     cached: async () => { if (mayRead() && !doc) doc = await store().cached(); },
     async pull() {

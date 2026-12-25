@@ -9,7 +9,7 @@
   const VERDICT = { waste: ['down', 'Chi mà chưa bán'], free: ['near', 'Bán mà không chạy'], ok: ['up', 'Có chạy, có bán'] };
 
   /* các khối của màn, theo thứ tự từ trên xuống. blockRow: hàng chọn khối và nút cập nhật của trang */
-  M.dayView = ({ doc, lines, block, blockRow, redraw }) => {
+  M.dayView = ({ doc, lines, block, blockRow, redraw, ceiling }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -39,14 +39,19 @@
       V.kpi(Object.assign({ title: 'Số đơn', value: U.int(t.orders) }, vs('orders'))),
       V.kpi(Object.assign({ title: 'Doanh thu', value: U.short(t.sale) }, vs('sale'))));
 
-    const badge = (v) => (VERDICT[v] ? h('span', { class: 'dl ' + VERDICT[v][0] }, VERDICT[v][1]) : '–');
-    const products = V.card('Theo sản phẩm', 'Không biết đơn nào đến từ bài nào: đây là so cùng sản phẩm trong cùng khoảng ngày. Chi / doanh thu chỉ tính các bài ghi tên sản phẩm', U.dataTable({
+    const A = M.advice;
+    const ceil = ceiling(r.to.slice(0, 7));
+    const avg = A.averages(r.ads);
+    const badge = (x) => (x && VERDICT[x.verdict] ? U.tip(h('span', { class: 'dl ' + VERDICT[x.verdict][0] }, VERDICT[x.verdict][1]), A.product(x, ceil)) : '–');
+    /* dòng tổng gọi fmt với dòng rỗng nên chỉ tô màu khi có id hoặc key của dòng thật */
+    const marked = (col) => Object.assign(col, { fmt: ((plain) => (v, x) => (x && x.id ? U.tip(plain(v), A.adCell(col.k, x, avg)) : plain(v)))(col.fmt) });
+    const products = V.card('Theo sản phẩm', 'Rê chuột (hoặc chạm) vào chữ màu để xem nhận xét. Không biết đơn nào đến từ bài nào: đây là so cùng sản phẩm trong cùng khoảng ngày. Chi / doanh thu chỉ tính các bài ghi tên sản phẩm', U.dataTable({
       rows: r.products, state: tables.products, cols: [
         { k: 'name', label: 'Sản phẩm', get: (x) => x.name, cls: 'wrap' },
-        { k: 'verdict', label: 'Đánh giá', get: (x) => (VERDICT[x.verdict] ? VERDICT[x.verdict][1] : ''), fmt: (v, x) => badge(x && x.verdict) },
+        { k: 'verdict', label: 'Đánh giá', get: (x) => (VERDICT[x.verdict] ? VERDICT[x.verdict][1] : ''), fmt: (v, x) => badge(x) },
         num('ads', 'Số bài', U.int), num('spend', 'Chi Meta', U.vnd), num('msgs', 'Tin nhắn', U.int), num('clicks', 'Bấm link', U.int),
         num('qty', 'Đã bán', U.int), num('orders', 'Số đơn', U.int, { sum: false }), num('sale', 'Doanh thu', U.vnd),
-        rate('cir', 'Chi / doanh thu', (v) => U.pct0(v, 2)),
+        Object.assign(rate('cir', 'Chi / doanh thu', null), { fmt: (v, x) => (v === null || v === undefined ? '–' : U.tip(U.pct0(v, 2), x && x.key ? A.product(x, ceil) : null)) }),
       ] }).el);
 
     const chart = V.card('Số bài chạy và số sản phẩm bán', 'Cột là số bài có chi tiền, đường là số sản phẩm bán (trục bên phải)', U.chart({
@@ -59,14 +64,14 @@
     }));
 
     const change = (v) => (v === null || v === undefined ? '–' : U.delta(v, { invert: true }));
-    const perAd = V.card('Theo bài', '"Giá so 7 ngày" là giá mỗi tin nhắn (hoặc mỗi lượt bấm) so với 7 ngày trước đó, xanh là rẻ hơn. "Bán cùng màu" đếm sản phẩm đúng màu ghi trong tên bài', U.dataTable({
+    const perAd = V.card('Theo bài', 'Xanh là tốt, vàng cần để ý, đỏ cần xử lý; rê chuột hoặc chạm để xem đề xuất. "Giá so 7 ngày" là giá mỗi tin nhắn (hoặc mỗi lượt bấm) so với 7 ngày trước đó, xanh là rẻ hơn. "Bán cùng màu" đếm sản phẩm đúng màu ghi trong tên bài', U.dataTable({
       rows: r.ads, state: tables.ads, cols: [
-        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap' },
+        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, A.ad(x, avg)) : v) },
         { k: 'product', label: 'Sản phẩm', get: (x) => x.product || '–', cls: 'wrap' },
-        num('spend', 'Chi Meta', U.vnd), num('impr', 'Hiển thị', U.int), rate('ctr', 'CTR', (v) => U.pct0(v, 2)),
-        num('msgs', 'Tin nhắn', U.int), rate('cpmsg', 'Chi mỗi tin', U.vnd), num('clicks', 'Bấm link', U.int), rate('cpc', 'Chi mỗi bấm', U.vnd),
-        { k: 'change', label: 'Giá so 7 ngày', num: true, sum: false, get: (x) => x.change, fmt: change },
-        rate('qty', 'SP đã bán', U.int), rate('colorSold', 'Bán cùng màu', U.int),
+        num('spend', 'Chi Meta', U.vnd), num('impr', 'Hiển thị', U.int), marked(rate('ctr', 'CTR', (v) => U.pct0(v, 2))),
+        num('msgs', 'Tin nhắn', U.int), marked(rate('cpmsg', 'Chi mỗi tin', U.vnd)), num('clicks', 'Bấm link', U.int), marked(rate('cpc', 'Chi mỗi bấm', U.vnd)),
+        marked({ k: 'change', label: 'Giá so 7 ngày', num: true, sum: false, get: (x) => x.change, fmt: change }),
+        marked(rate('qty', 'SP đã bán', U.int)), marked(rate('colorSold', 'Bán cùng màu', U.int)),
       ] }).el);
 
     return [filters, kpis, h('div', { style: gap }, products), h('div', { style: gap }, chart), h('div', { style: gap }, perAd)];

@@ -27,6 +27,7 @@
   };
 
   H.channelCard = (r) => {
+    const A = SD.marketing.advice;
     const U = SD.u;
     const h = U.h;
     const head = [['Kênh'], ['Doanh thu', true], ['Số đơn', true], ['Chi Meta', true], ['Shopee Ads', true], ['CIR', true], ['CPM Meta', true], ['CPC Meta', true]];
@@ -34,7 +35,7 @@
     const opt = (v, fmt) => (v === null ? '–' : fmt(v));
     const rows = r.channels.map((c) => h('tr', null, h('td', null, c.name, ' ', badge(c.cir === null || !r.goal.cir ? null : H.light('cir', c.cir, r.goal.cir / 100, 1, c.missing))),
       num(U.vnd(c.sales)), num(U.int(c.orders)), num(opt(c.meta, U.vnd)), num(c.shopeeAds === null ? (c.missing ? 'chưa nhập' : '–') : U.vnd(c.shopeeAds)),
-      num(opt(c.cir, (v) => U.pct0(v, 2) + (c.missing ? ' *' : ''))), num(opt(c.cpm, U.vnd)), num(opt(c.cpc, U.vnd))));
+      num(c.cir === null ? '–' : U.tip(U.pct0(c.cir, 2) + (c.missing ? ' *' : ''), A.cir(c.cir, r.goal.cir ? r.goal.cir / 100 : null, 'channel', c.missing))), num(opt(c.cpm, U.vnd)), num(opt(c.cpc, U.vnd))));
     return SD.vc.card('Theo kênh', 'Chi Meta ở dòng Shopee là quảng cáo Facebook, Instagram dẫn về Shopee, không phải Shopee Ads. Dấu * là còn thiếu Shopee Ads nên CIR thấp hơn thực tế', U.sheet.table(head, rows));
   };
 

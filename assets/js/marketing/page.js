@@ -36,7 +36,7 @@
       const tab = ([id, name]) => V.chip(name, { on: flt.view === id, onClick: () => { flt.view = id; draw(); } });
       root.append(h('div', { style: { marginBottom: '10px' } }, V.chipRow('Xem', [['month', 'Cả tháng'], ['day', 'Theo ngày']].map(tab))));
       const chip = ([id, name]) => V.chip(name, { on: flt.block === id, onClick: () => { flt.block = id; draw(); } });
-      if (flt.view === 'day') { root.append(...M.dayView({ doc, lines, block: flt.block, blockRow: V.chipRow('Khối', M.BLOCKS.map(chip), sync), redraw: draw })); return; }
+      if (flt.view === 'day') { root.append(...M.dayView({ doc, lines, block: flt.block, blockRow: V.chipRow('Khối', M.BLOCKS.map(chip), sync), redraw: draw, ceiling: G.ceiling })); return; }
       const months = M.months(doc.days, lines);
       if (!months.includes(flt.month)) flt.month = months[0];
       const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });
@@ -47,7 +47,7 @@
         V.chipRow('Khối', M.BLOCKS.map(chip), sync, G.button(flt.month, draw)),
         V.filterSum(old ? `Số cả tháng ${U.monthVN(flt.month)} · chi phí quảng cáo lấy theo tháng từ file báo cáo` : `MTD tính đến ${U.dateVN(view.end)} · quảng cáo đến ${U.dateVN(view.adsEnd)} · đơn đến ${U.dateVN(view.salesEnd)} · kéo lúc ${U.dtVN(doc.updatedAt)}`)));
 
-      const history = past.length ? h('div', { style: gap }, M.historyCard(past)) : null;
+      const history = past.length ? h('div', { style: gap }, M.historyCard(past, G.ceiling)) : null;
       /* khối Tất cả: hàng thẻ và bảng Theo kênh có mục tiêu tháng; chọn một khối thì chỉ còn số của khối đó */
       const all = flt.block === 'all';
       if (all) {
@@ -92,18 +92,26 @@
         ['Trung bình mỗi đơn', 'aov', U.vnd], ['Chi phí mỗi đơn', 'cpo', U.vnd], ['Tin nhắn', 'msgs', U.int], ['Chi phí mỗi tin', 'cpmsg', U.vnd],
         social ? ['Tỷ lệ chốt (đơn / tin)', 'cr', (v) => U.pct0(v, 2)] : null, ['Lượt hiển thị', 'impr', U.int], ['Lượt bấm link', 'clicks', U.int], ['CTR', 'ctr', (v) => U.pct0(v, 2)]].filter(Boolean);
       const cell = (text) => h('td', { class: 'num' }, text);
+      const A = M.advice;
+      const ceil = G.ceiling(flt.month);
+      const judge = (key, r) => (key === 'cir' ? A.cir(r.cir, ceil, 'day') : key === 'cpmsg' ? A.price(r.cpmsg, t.cpmsg, r.msgs) : null);
       root.append(h('div', { style: gap }, V.card('Theo ngày', 'Cuộn ngang để xem hết tháng', U.sheet.table(
         [['Chỉ số'], ['MTD', true], ...view.rows.map((r) => [U.dateS(r.d), true])],
-        metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), view.rows.map((r) => cell(fmt(r[key]))))),
+        metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), view.rows.map((r) => cell(U.tip(fmt(r[key]), judge(key, r)))))),
         null, 'matrix'))));
 
+      /* chỉ chấm giá tin nhắn cho chiến dịch có mục tiêu nhắn tin (biết được với các bài trong 14 ngày gần đây) */
+      const rows = M.campaigns({ days: doc.days, month: flt.month, block: flt.block, end: view.end });
+      const msgGoal = new Set(Object.values((doc.ads && doc.ads.info) || {}).filter((i) => M.goalOf(i.objective) === 'msgs').map((i) => i.campaign));
+      const chats = rows.filter((c) => msgGoal.has(c.name));
+      const mean = chats.reduce((a, c) => a + c.msgs, 0) ? chats.reduce((a, c) => a + c.spend, 0) / chats.reduce((a, c) => a + c.msgs, 0) : null;
       root.append(h('div', { style: gap }, V.card('Theo chiến dịch', 'Cộng từ đầu tháng đến ngày tính MTD', U.dataTable({
-        rows: M.campaigns({ days: doc.days, month: flt.month, block: flt.block, end: view.end }), state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
+        rows, state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
           { k: 'name', label: 'Chiến dịch', get: (r) => r.name, cls: 'wrap' },
           { k: 'block', label: 'Khối', get: (r) => (r.block === 'shopee' ? 'Shopee' : 'Social') },
           { k: 'spend', label: 'Chi Meta', num: true, get: (r) => r.spend, fmt: U.vnd },
           { k: 'msgs', label: 'Tin nhắn', num: true, get: (r) => r.msgs, fmt: U.int },
-          { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: U.vnd },
+          { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: (v, r) => (v === null || v === undefined ? '–' : U.tip(U.vnd(v), r && msgGoal.has(r.name) ? A.price(v, mean, r.msgs) : null)) },
           { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },
           { k: 'ctr', label: 'CTR', num: true, sum: false, get: (r) => r.ctr, fmt: (v) => U.pct0(v, 2) },
         ] }).el)));
