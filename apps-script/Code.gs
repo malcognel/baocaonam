@@ -188,7 +188,8 @@ function doPost(e) {
       if (!canRead_(perms, p.what)) return out_(denied);
       const f = file_(FILES[p.what], false);
       if (!f) return out_({ ok: true, data: null });
-      return out_({ ok: true, data: redact_(perms, p.what, JSON.parse(f.getBlob().getDataAsString('UTF-8'))) });
+      const found = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+      return out_({ ok: true, data: redact_(perms, p.what, p.what === 'marketing' ? withHistory_(found) : found) });
     }
     if (req.action === 'put') {
       if (!p.data || typeof p.data !== 'object') return out_({ ok: false, error: 'Thiếu dữ liệu' });

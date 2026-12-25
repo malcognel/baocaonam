@@ -34,12 +34,24 @@
       const months = M.months(doc.days, lines);
       if (!months.includes(flt.month)) flt.month = months[0];
       const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });
+      const past = M.monthly({ history: doc.history, days: doc.days, lines, block: flt.block, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock, end: view.end });
+      const old = past.find((r) => r.m === flt.month && !r.daily); // tháng trước khi có số Meta theo ngày
       const chip = ([id, name]) => V.chip(name, { on: flt.block === id, onClick: () => { flt.block = id; draw(); } });
       root.append(V.filterCard(
         V.fields(V.field('Tháng', V.select(months.map((m) => [m, U.monthVN(m)]), flt.month, (v) => { flt.month = v; draw(); }))),
         V.chipRow('Khối', M.BLOCKS.map(chip), sync),
-        V.filterSum(`MTD tính đến ${U.dateVN(view.end)} · quảng cáo đến ${U.dateVN(view.adsEnd)} · đơn đến ${U.dateVN(view.salesEnd)} · kéo lúc ${U.dtVN(doc.updatedAt)}`)));
+        V.filterSum(old ? `Số cả tháng ${U.monthVN(flt.month)} · chi phí quảng cáo lấy theo tháng từ file báo cáo` : `MTD tính đến ${U.dateVN(view.end)} · quảng cáo đến ${U.dateVN(view.adsEnd)} · đơn đến ${U.dateVN(view.salesEnd)} · kéo lúc ${U.dtVN(doc.updatedAt)}`)));
 
+      const history = past.length ? h('div', { style: gap }, M.historyCard(past)) : null;
+      if (old) {
+        root.append(V.kpiGrid(gap,
+          V.kpi({ hero: true, title: 'Chi phí quảng cáo', value: U.short(old.spend), sub: U.vnd(old.spend) + ' đ, chưa gồm thuế và phí' }),
+          V.kpi({ title: 'Doanh thu', value: U.short(old.sale), sub: U.vnd(old.sale) + ' đ' }),
+          V.kpi({ title: 'CIR (chi tiêu / doanh thu)', value: U.pct0(old.cir, 2), sub: old.missing ? 'thiếu số Shopee Ads' : '' }),
+          V.kpi({ title: 'Số đơn', value: U.int(old.orders) }),
+          V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(old.cpo) })), history);
+        return;
+      }
       const t = view.total;
       root.append(V.kpiGrid(gap,
         V.kpi({ hero: true, title: 'Chi tiêu quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' }),
@@ -48,7 +60,7 @@
         V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
         V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
         V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' })));
-      if (!view.rows.length) return;
+      if (!view.rows.length) { if (history) root.append(history); return; }
 
       const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });
       root.append(h('div', { style: gap }, V.card('Doanh thu và chi tiêu theo ngày', 'Đường là CIR%, trục bên phải', U.chart({
@@ -81,6 +93,7 @@
           { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },
           { k: 'ctr', label: 'CTR', num: true, sum: false, get: (r) => r.ctr, fmt: (v) => U.pct0(v, 2) },
         ] }).el)));
+      if (history) root.append(history);
     };
 
     /* get: M.api.pull hoặc M.api.sync. Lỗi thì giữ số đang có và báo ở đầu trang */

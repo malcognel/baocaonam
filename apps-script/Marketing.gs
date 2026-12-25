@@ -109,7 +109,14 @@ function syncMetaNow_() {
   var cache = CacheService.getScriptCache();
   if (cache.get('meta_now')) return { ok: false, error: 'Vừa cập nhật xong, chờ khoảng 1 phút rồi bấm lại' };
   cache.put('meta_now', '1', 60);
-  try { return { ok: true, data: syncMeta() }; } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  try { return { ok: true, data: withHistory_(syncMeta()) }; } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+}
+
+/** chi phí quảng cáo theo tháng từ trước khi có Meta API: tệp riêng, syncMeta không ghi đè */
+function withHistory_(doc) {
+  var f = file_('marketing-history.json', false);
+  if (f && doc) doc.history = JSON.parse(f.getBlob().getDataAsString('UTF-8')).months;
+  return doc;
 }
 
 /** chạy một lần trong trình sửa: tự kéo mỗi ngày khoảng 6 giờ sáng */
