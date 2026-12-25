@@ -15,9 +15,20 @@
   const goalOf = (objective) => (/TRAFFIC|LINK_CLICKS/i.test(objective) ? 'clicks' : /AWARENESS|REACH|SALES|CONVERSIONS/i.test(objective) ? null : 'msgs');
   const UNIT = { msgs: 'tin nhắn', clicks: 'lượt bấm' };
 
-  /* tên bài hoặc chiến dịch ghi một đợt đã qua (BlackFriday, tên tháng tiếng Anh) trong 6 tháng trở lại */
+  /* ngày cuối của khoảng ghi trong tên, ví dụ "(21 - 23/12)"; thiếu năm thì lấy năm gần today nhất */
+  function endDate(text, today) {
+    const m = /\d{1,2}(?:\/\d{1,2})?(?:\/\d{4})?\s*-\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/.exec(text);
+    if (!m) return null;
+    const gap = Number(m[2]) - Number(today.slice(5, 7));
+    const year = m[3] || Number(today.slice(0, 4)) + (gap > 6 ? -1 : gap < -6 ? 1 : 0);
+    return `${year}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  }
+
+  /* tên bài hoặc chiến dịch ghi một đợt đã qua: khoảng ngày đã hết, hoặc BlackFriday, tên tháng tiếng Anh trong 6 tháng trở lại */
   function expired(text, today) {
     const low = text.toLowerCase(), now = Number(today.slice(5, 7)) - 1;
+    const end = endDate(low, today);
+    if (end) return end < today;
     const past = (m) => { const gap = (now - m + 12) % 12; return gap >= 1 && gap <= 6; };
     if (/black\s*friday/.test(low)) return past(10);
     return MONTHS.some((name, m) => new RegExp('\\b' + name + '\\b').test(low.replace(/_/g, ' ')) && past(m));
@@ -63,7 +74,9 @@
   function suggest(ads, today, limits) {
     const L = Object.assign({}, LIMITS, limits);
     const dates = Object.keys(ads.days).filter((d) => d < today).sort().slice(-L.days);
-    const live = Object.keys(ads.info).filter((id) => ads.info[id].active);
+    /* Meta vẫn báo ACTIVE cho bài đã hết lịch, nên "đang chạy" còn phải có tiêu tiền ngày trọn gần nhất hoặc hôm nay */
+    const spent = [dates[dates.length - 1], today].flatMap((d) => (ads.days[d] || []).filter((r) => r[1] > 0).map((r) => r[0]));
+    const live = Object.keys(ads.info).filter((id) => ads.info[id].active && spent.includes(id));
     const avg = {};
     for (const goal of ['msgs', 'clicks']) {
       let spend = 0, results = 0;

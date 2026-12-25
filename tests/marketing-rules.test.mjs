@@ -39,6 +39,20 @@ test('nhận ra đợt đã qua theo tên', () => {
   assert.equal(expired('Promo_November', '2026-12-25'), true);
 });
 
+test('nhận ra khoảng ngày đã hết ghi trong tên bài', () => {
+  assert.equal(expired('B2G1 (21 - 23/12)_Vỏ gối', '2026-12-25'), true);
+  assert.equal(expired('Sale30% (10-20/12)_Chăn Ga', '2026-12-20'), false);
+  assert.equal(expired('Sale30% (23/12/2026 - 3/1/2027)', '2026-12-25'), false);
+  assert.equal(expired('Tết (28/12 - 3/1)', '2026-12-30'), false);
+});
+
+test('Meta báo ACTIVE nhưng đã ngừng tiêu thì không tính là đang chạy', () => {
+  const ads = make([(i) => ['het', i < 6 ? 100000 : 0, 1000, 10, 20], () => ['re', 100000, 1000, 10, 2]], { het: info('Hết lịch'), re: info('Còn chạy') });
+  const r = suggest(ads, '2026-12-25');
+  assert.equal(r.live, 1);
+  assert.deepEqual(r.items.map((x) => x.name).filter((n) => n === 'Hết lịch'), []);
+});
+
 test('ngày gần nhất so với trung bình 7 ngày trước, bỏ ngày hôm nay', () => {
   const days = { '2026-12-22': [['a', 100, 0, 0, 2]], '2026-12-23': [['a', 300, 0, 0, 2]], '2026-12-24': [['a', 500, 0, 0, 5]], '2026-12-25': [['a', 9, 0, 0, 0]] };
   const p = pulse(days, '2026-12-25');
