@@ -1,4 +1,36 @@
-# Bàn giao phiên (cập nhật 15/12/2026, cuối ngày)
+# Bàn giao phiên (cập nhật 25/12/2026)
+
+Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ.
+
+## Trạng thái
+- Bản đang chạy: `20261225050215`, commit `00388e6`, đã đẩy `main`. 70 file JS qua `node --check`, 91/91 test đạt.
+- Apps Script: Version 9 (thêm tệp khách hàng và quyền). File CukCuk trên dự án Apps Script tên `Untitled.gs`, khác bản trong repo: không ghi đè.
+
+## Đã làm gần nhất
+- Sửa tính tiền đơn: cộng "Thu khác", trừ phiếu chuyển hoàn, đơn "thất bại" tính như hủy.
+- Trang Khách hàng (CRM phase 1): `assets/js/customers/`, `customers.json`, quyền theo vai.
+- Doanh số Online: thêm phân tích (`orders/analysis.js`, `analysis-cards.js`); bảng cuộn, quá 50 dòng mới phân trang.
+- Bỏ badge số ở menu trái.
+- Nhận cột địa chỉ của file mshopkeeper theo tên tiêu đề (`orders/model.js`).
+
+## Đang tạm dừng: địa chỉ khách
+- Web chưa có địa chỉ đơn mshopkeeper vì file xuất đơn không có cột địa chỉ (đã kiểm: thống kê theo đơn hàng, bảng kê hóa đơn và đơn hàng, chi tiết doanh thu theo hóa đơn và mặt hàng).
+- Đơn KiotViet (Shopee) bị che địa chỉ ngay trong file xuất, chỉ đọc được khu vực.
+- Địa chỉ giao có ở màn Đơn hàng của mshopkeeper, cửa hàng "SUNDAY Online" (không phải "SUNDAY IN HOI AN"); màn này không có nút xuất kèm địa chỉ.
+- Danh bạ Khách hàng xuất được và có địa chỉ. File đã xuất: `..\Báo cáo khách hàng\Danh sanh khach hang_xuat khau.xlsx` (dữ liệu cá nhân, không đưa vào repo). Tiêu đề cột ở dòng 4: `Điện thoại (*)`, `Số nhà, đường phố`, `Phường/Xã`, `Quận/Huyện`, `Tỉnh thành`.
+- Chờ người dùng chọn: lấy theo từng đơn (tạo file Số HĐ + địa chỉ, ghép theo số hóa đơn) hay theo danh bạ (ghép theo số điện thoại). Cả hai: chỉ điền địa chỉ, không ghi đè thứ đã gõ, có xác nhận và Hoàn tác. Chưa viết code.
+- Không nhập file địa chỉ bằng nút nhập đơn hàng: nhập đơn thay cả tháng.
+
+## Việc còn mở khác
+- Phí giao hàng thu khách chưa được tính: cần bản xuất mshopkeeper có cột phí đó và tiền cọc.
+- Một đơn lệch ngày giữa web và hóa đơn thật, chưa rõ nguyên nhân.
+- Cần nhập lại file KiotViet để có "Thu khác".
+- Còn dùng `confirm()` và ô chọn màu tag mặc định của trình duyệt.
+- 14 file cũ quá 200 dòng (`calc.js`, `view-moments*.js`, `parse.js`, `app.css`...), chưa tách.
+- CRM phase 2, 3 (`SPEC.md`, không commit): chưa được yêu cầu.
+- Giới hạn số lần gửi mã đăng nhập mỗi ngày: người dùng để sau.
+
+## Lịch sử (15–16/12/2026)
 
 Web app báo cáo SUNDAY: sales + tồn kho từ MShopkeeper. Repo `malcognel/baocaonam`, Pages `https://malcognel.github.io/baocaonam/`. Dữ liệu nằm trên Google Drive (Apps Script), repo chỉ có code. Không commit `data/`.
 
