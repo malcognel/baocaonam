@@ -63,15 +63,18 @@
       const list = cur.mine.filter((l) => (chs ? chs.includes(l.ch) : !named.includes(l.ch)));
       const ads = cur.meta[id];
       const sales = list.reduce((a, l) => a + l.net, 0);
-      const spend = !ads || !cur.known ? null : ads.spend + (id === 'shopee' ? cur.shopeeAds || 0 : 0);
+      const meta = !ads || !cur.known ? null : ads.spend; // tiền trả Meta, gồm cả bài dẫn về Shopee
+      const shopeeAds = id === 'shopee' ? cur.shopeeAds : null;
+      const spend = meta === null ? null : meta + (shopeeAds || 0);
       return {
-        id, name, sales, orders: orderKeys(list).length, spend,
+        id, name, sales, orders: orderKeys(list).length, meta, shopeeAds, spend,
+        missing: id === 'shopee' && cur.missingShopee,
         cir: spend ? ratio(spend, sales) : null,
         cpm: ads && ads.impr ? (ads.spend / ads.impr) * 1000 : null,
         cpc: ads && ads.clicks ? ads.spend / ads.clicks : null,
       };
     });
-    return rows.filter((r) => r.sales || r.spend);
+    return rows.filter((r) => r.sales || r.spend || r.shopeeAds);
   }
 
   /* 'ok' | 'near' | 'miss' | 'unknown' | null (chưa đặt mục tiêu). Lệch đến 10% là gần đạt.

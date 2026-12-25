@@ -54,19 +54,19 @@
       }
       const t = view.total;
       root.append(V.kpiGrid(gap,
-        V.kpi({ hero: true, title: 'Chi tiêu quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' }),
+        V.kpi({ hero: true, title: 'Chi tiêu Meta', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' + (flt.block === 'shopee' ? ', quảng cáo Meta dẫn về Shopee' : '') }),
         V.kpi({ title: 'Doanh thu', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }),
-        V.kpi({ title: 'CIR (chi tiêu / doanh thu)', value: U.pct0(t.cir, 2) }),
+        V.kpi({ title: 'CIR (chi Meta / doanh thu)', value: U.pct0(t.cir, 2), sub: flt.block === 'all' || flt.block === 'shopee' ? 'chưa tính Shopee Ads' : '' }),
         V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
         V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
         V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' })));
       if (!view.rows.length) { if (history) root.append(history); return; }
 
       const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });
-      root.append(h('div', { style: gap }, V.card('Doanh thu và chi tiêu theo ngày', 'Đường là CIR%, trục bên phải', U.chart({
+      root.append(h('div', { style: gap }, V.card('Doanh thu và chi Meta theo ngày', 'Đường là CIR%, trục bên phải', U.chart({
         type: 'bar',
         data: { labels: view.rows.map((r) => U.dateS(r.d)), datasets: [
-          series('Doanh thu', 'sale', '#7a6cff'), series('Chi tiêu', 'spend', '#ffb26b'),
+          series('Doanh thu', 'sale', '#7a6cff'), series('Chi Meta', 'spend', '#ffb26b'),
           { type: 'line', label: 'CIR%', borderColor: '#ec5fb4', backgroundColor: '#ec5fb4', yAxisID: 'pct', data: view.rows.map((r) => (r.cir === null ? null : Math.round(r.cir * 1000) / 10)) },
         ] },
         options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.dataset.yAxisID ? c.parsed.y + '%' : U.vnd(c.parsed.y) + ' đ'}` } } },
@@ -74,7 +74,7 @@
       }))));
 
       const social = flt.block === 'social';
-      const metrics = [['Doanh thu', 'sale', U.vnd], ['Chi tiêu', 'spend', U.vnd], ['CIR%', 'cir', (v) => U.pct0(v, 2)], ['Số đơn', 'orders', U.int], ['Sản phẩm', 'units', U.int],
+      const metrics = [['Doanh thu', 'sale', U.vnd], ['Chi Meta', 'spend', U.vnd], ['CIR%', 'cir', (v) => U.pct0(v, 2)], ['Số đơn', 'orders', U.int], ['Sản phẩm', 'units', U.int],
         ['Trung bình mỗi đơn', 'aov', U.vnd], ['Chi phí mỗi đơn', 'cpo', U.vnd], ['Tin nhắn', 'msgs', U.int], ['Chi phí mỗi tin', 'cpmsg', U.vnd],
         social ? ['Tỷ lệ chốt (đơn / tin)', 'cr', (v) => U.pct0(v, 2)] : null, ['Lượt hiển thị', 'impr', U.int], ['Lượt bấm link', 'clicks', U.int], ['CTR', 'ctr', (v) => U.pct0(v, 2)]].filter(Boolean);
       const cell = (text) => h('td', { class: 'num' }, text);
@@ -87,7 +87,7 @@
         rows: M.campaigns({ days: doc.days, month: flt.month, block: flt.block, end: view.end }), state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
           { k: 'name', label: 'Chiến dịch', get: (r) => r.name, cls: 'wrap' },
           { k: 'block', label: 'Khối', get: (r) => (r.block === 'shopee' ? 'Shopee' : 'Social') },
-          { k: 'spend', label: 'Chi tiêu', num: true, get: (r) => r.spend, fmt: U.vnd },
+          { k: 'spend', label: 'Chi Meta', num: true, get: (r) => r.spend, fmt: U.vnd },
           { k: 'msgs', label: 'Tin nhắn', num: true, get: (r) => r.msgs, fmt: U.int },
           { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: U.vnd },
           { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },

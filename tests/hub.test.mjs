@@ -34,6 +34,9 @@ test('tính đến ngày cả hai nguồn đều có; chi gồm Meta và Shopee 
   assert.equal(r.mer, 10000 / 1050);
   assert.equal(r.cir, 0.105);
   assert.deepEqual(r.channels.map((c) => [c.id, c.sales, c.spend]), [['shopee', 2000, 150], ['social', 3000, 900], ['other', 5000, null]]);
+  assert.deepEqual(r.channels.map((c) => [c.meta, c.shopeeAds, c.missing]), [[100, 50, false], [900, null, false], [null, null, false]]);
+  const none = report({ ...base, targets: {} }).channels[0];
+  assert.deepEqual([none.meta, none.shopeeAds, none.missing], [100, null, true]);
 });
 
 test('tháng chưa hết: so cùng số ngày, chi chỉ so phần Meta', () => {

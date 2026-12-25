@@ -50,12 +50,13 @@
     }
 
     function channelCard(r) {
-      const head = [['Kênh'], ['Doanh thu', true], ['Số đơn', true], ['Chi quảng cáo', true], ['CIR', true], ['CPM Meta', true], ['CPC Meta', true]];
+      const head = [['Kênh'], ['Doanh thu', true], ['Số đơn', true], ['Chi Meta', true], ['Shopee Ads', true], ['CIR', true], ['CPM Meta', true], ['CPC Meta', true]];
       const num = (text) => h('td', { class: 'num' }, text);
       const opt = (v, fmt) => (v === null ? '–' : fmt(v));
-      const rows = r.channels.map((c) => h('tr', null, h('td', null, c.name, ' ', badge(c.cir === null || !r.goal.cir ? null : H.light('cir', c.cir, r.goal.cir / 100, 1, c.id === 'shopee' && r.cur.missingShopee))),
-        num(U.vnd(c.sales)), num(U.int(c.orders)), num(opt(c.spend, U.vnd)), num(opt(c.cir, (v) => U.pct0(v, 2))), num(opt(c.cpm, U.vnd)), num(opt(c.cpc, U.vnd))));
-      return V.card('Theo kênh', 'Kênh khác (Zalo, TikTok…) không chạy quảng cáo riêng', U.sheet.table(head, rows));
+      const rows = r.channels.map((c) => h('tr', null, h('td', null, c.name, ' ', badge(c.cir === null || !r.goal.cir ? null : H.light('cir', c.cir, r.goal.cir / 100, 1, c.missing))),
+        num(U.vnd(c.sales)), num(U.int(c.orders)), num(opt(c.meta, U.vnd)), num(c.shopeeAds === null ? (c.missing ? 'chưa nhập' : '–') : U.vnd(c.shopeeAds)),
+        num(opt(c.cir, (v) => U.pct0(v, 2) + (c.missing ? ' *' : ''))), num(opt(c.cpm, U.vnd)), num(opt(c.cpc, U.vnd))));
+      return V.card('Theo kênh', 'Chi Meta ở dòng Shopee là quảng cáo Facebook, Instagram dẫn về Shopee, không phải Shopee Ads. Dấu * là còn thiếu Shopee Ads nên CIR thấp hơn thực tế', U.sheet.table(head, rows));
     }
 
     function notes(r) {
@@ -103,7 +104,9 @@
       if (undo) root.append(V.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, ''); }));
       root.append(...notes(r), kpis(r), h('div', { style: gap }, channelCard(r)));
       if (M.todayCard && ads.ads) root.append(h('div', { style: gap }, M.todayCard(ads, redraw)));
-      const past = M.monthly({ history, days: ads.days, lines, block: 'all', orderKeys, campBlock: M.campBlock, end });
+      const merged = Object.assign({}, history); // bảng lịch sử cũng tính số Shopee Ads đã nhập ở Mục tiêu tháng
+      for (const [m, t] of Object.entries(targets)) if (t.shopee !== undefined) merged[m] = Object.assign({}, merged[m], { shopee: t.shopee });
+      const past = M.monthly({ history: merged, days: ads.days, lines, block: 'all', orderKeys, campBlock: M.campBlock, end });
       if (past.length) root.append(h('div', { style: gap }, M.historyCard(past)));
     }
 
