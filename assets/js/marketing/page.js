@@ -1,0 +1,102 @@
+/* Trang Marketing: chi tiêu quảng cáo Meta so với doanh thu đơn hàng, theo tháng và khối (Shopee, Social, Website). */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const M = SD.marketing;
+  const flt = { month: null, block: 'all' };
+  const table = {}; // giữ thứ tự bảng chiến dịch khi vẽ lại
+  let doc = null;
+  let problem = null;
+  let loading = false;
+
+  (SD.views = SD.views || {})['d-marketing'] = (S) => {
+    const U = SD.u;
+    const h = U.h;
+    const V = SD.vc;
+    const root = h('div');
+    const gap = { marginTop: '14px' };
+
+    const draw = () => {
+      if (!doc || !SD.daily.cached()) { root.replaceChildren(V.banner('info', 'Đang lấy số quảng cáo và đơn hàng…')); return; }
+      U.destroyCharts();
+      root.replaceChildren();
+      const note = SD.daily.syncNote();
+      if (note) root.append(note);
+      if (problem) root.append(V.banner('err', problem));
+      const store = SD.daily.cached();
+      const lines = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
+      const sync = h('button', { class: 'btn', disabled: loading, onclick: () => load(M.api.sync) }, U.ico('down'), loading ? ' Đang cập nhật…' : ' Cập nhật ngay');
+      if (!Object.keys(doc.days).length) {
+        root.append(V.banner('info', 'Chưa có số quảng cáo. Sau khi đặt token Meta trong Apps Script, bấm "Cập nhật ngay".'), h('div', { style: gap }, sync));
+        return;
+      }
+      const months = M.months(doc.days, lines);
+      if (!months.includes(flt.month)) flt.month = months[0];
+      const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });
+      const chip = ([id, name]) => V.chip(name, { on: flt.block === id, onClick: () => { flt.block = id; draw(); } });
+      root.append(V.filterCard(
+        V.fields(V.field('Tháng', V.select(months.map((m) => [m, U.monthVN(m)]), flt.month, (v) => { flt.month = v; draw(); }))),
+        V.chipRow('Khối', M.BLOCKS.map(chip), sync),
+        V.filterSum(`MTD tính đến ${U.dateVN(view.end)} · quảng cáo đến ${U.dateVN(view.adsEnd)} · đơn đến ${U.dateVN(view.salesEnd)} · kéo lúc ${U.dtVN(doc.updatedAt)}`)));
+
+      const t = view.total;
+      root.append(V.kpiGrid(gap,
+        V.kpi({ hero: true, title: 'Chi tiêu quảng cáo', value: U.short(t.spend), sub: U.vnd(t.spend) + ' đ' }),
+        V.kpi({ title: 'Doanh thu', value: U.short(t.sale), sub: U.vnd(t.sale) + ' đ' }),
+        V.kpi({ title: 'CIR (chi tiêu / doanh thu)', value: U.pct0(t.cir, 2) }),
+        V.kpi({ title: 'Số đơn', value: U.int(t.orders), sub: `${U.int(t.units)} sản phẩm` }),
+        V.kpi({ title: 'Chi phí mỗi đơn', value: U.short(t.cpo) }),
+        V.kpi({ title: 'Tin nhắn từ quảng cáo', value: U.int(t.msgs), sub: t.cpmsg ? U.vnd(t.cpmsg) + ' đ mỗi tin' : '' })));
+      if (!view.rows.length) return;
+
+      const series = (label, key, color) => ({ type: 'bar', label, backgroundColor: color, data: view.rows.map((r) => Math.round(r[key])) });
+      root.append(h('div', { style: gap }, V.card('Doanh thu và chi tiêu theo ngày', 'Đường là CIR%, trục bên phải', U.chart({
+        type: 'bar',
+        data: { labels: view.rows.map((r) => U.dateS(r.d)), datasets: [
+          series('Doanh thu', 'sale', '#7a6cff'), series('Chi tiêu', 'spend', '#ffb26b'),
+          { type: 'line', label: 'CIR%', borderColor: '#ec5fb4', backgroundColor: '#ec5fb4', yAxisID: 'pct', data: view.rows.map((r) => (r.cir === null ? null : Math.round(r.cir * 1000) / 10)) },
+        ] },
+        options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.dataset.yAxisID ? c.parsed.y + '%' : U.vnd(c.parsed.y) + ' đ'}` } } },
+          scales: { y: { ticks: { callback: U.shortAxis } }, pct: { position: 'right', beginAtZero: true, grid: { display: false }, ticks: { callback: (v) => v + '%' } } } },
+      }))));
+
+      const social = flt.block === 'social';
+      const metrics = [['Doanh thu', 'sale', U.vnd], ['Chi tiêu', 'spend', U.vnd], ['CIR%', 'cir', (v) => U.pct0(v, 2)], ['Số đơn', 'orders', U.int], ['Sản phẩm', 'units', U.int],
+        ['Trung bình mỗi đơn', 'aov', U.vnd], ['Chi phí mỗi đơn', 'cpo', U.vnd], ['Tin nhắn', 'msgs', U.int], ['Chi phí mỗi tin', 'cpmsg', U.vnd],
+        social ? ['Tỷ lệ chốt (đơn / tin)', 'cr', (v) => U.pct0(v, 2)] : null, ['Lượt hiển thị', 'impr', U.int], ['Lượt bấm link', 'clicks', U.int], ['CTR', 'ctr', (v) => U.pct0(v, 2)]].filter(Boolean);
+      const cell = (text) => h('td', { class: 'num' }, text);
+      root.append(h('div', { style: gap }, V.card('Theo ngày', 'Cuộn ngang để xem hết tháng', U.sheet.table(
+        [['Chỉ số'], ['MTD', true], ...view.rows.map((r) => [U.dateS(r.d), true])],
+        metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), view.rows.map((r) => cell(fmt(r[key]))))),
+        null, 'matrix'))));
+
+      root.append(h('div', { style: gap }, V.card('Theo chiến dịch', 'Cộng từ đầu tháng đến ngày tính MTD', U.dataTable({
+        rows: M.campaigns({ days: doc.days, month: flt.month, block: flt.block, end: view.end }), state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
+          { k: 'name', label: 'Chiến dịch', get: (r) => r.name, cls: 'wrap' },
+          { k: 'block', label: 'Khối', get: (r) => (r.block === 'shopee' ? 'Shopee' : 'Social') },
+          { k: 'spend', label: 'Chi tiêu', num: true, get: (r) => r.spend, fmt: U.vnd },
+          { k: 'msgs', label: 'Tin nhắn', num: true, get: (r) => r.msgs, fmt: U.int },
+          { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: U.vnd },
+          { k: 'clicks', label: 'Bấm link', num: true, get: (r) => r.clicks, fmt: U.int },
+          { k: 'ctr', label: 'CTR', num: true, sum: false, get: (r) => r.ctr, fmt: (v) => U.pct0(v, 2) },
+        ] }).el)));
+    };
+
+    /* get: M.api.pull hoặc M.api.sync. Lỗi thì giữ số đang có và báo ở đầu trang */
+    async function load(get) {
+      loading = true; problem = null; draw();
+      try { doc = await get(); } catch (e) { problem = 'Chưa lấy được số quảng cáo: ' + e.message; }
+      loading = false;
+      if (root.isConnected) draw();
+    }
+
+    draw();
+    Promise.all([M.api.cached(), SD.daily.load()]).then(([kept]) => {
+      doc = doc || kept;
+      draw();
+      load(M.api.pull);
+      SD.daily.watch(root, () => { if (root.isConnected) draw(); });
+    });
+    return root;
+  };
+})();

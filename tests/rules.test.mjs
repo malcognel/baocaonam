@@ -12,7 +12,8 @@ test('bảng quyền ba vai đúng như đã duyệt', () => {
   assert.deepEqual([m.data, m.manageData, m.accounts], [true, true, true]);
   assert.deepEqual([s.data, s.manageData, s.accounts], [false, false, false]);
   assert.deepEqual(s.pages, ['daily', 'd-products', 'd-orders', 'd-customers', 'd-import']);
-  assert.deepEqual(k.pages, ['daily', 'd-products', 'd-orders']);
+  assert.deepEqual(k.pages, ['daily', 'd-products', 'd-orders', 'd-marketing']);
+  assert.deepEqual(['manager', 'view', 'marketing', 'sales'].map((r) => R.canRead(perms(r), 'marketing')), [true, true, true, false]);
   assert.deepEqual(s.orders, { add: true, edit: true, remove: false, export: false, import: true, pii: true });
   assert.deepEqual(k.orders, { add: false, edit: false, remove: false, export: false, import: false, pii: false });
   for (const p of [s, k]) assert.deepEqual(p.products, { edit: false, export: false, cost: false });
@@ -124,7 +125,8 @@ test('đọc thẻ đăng nhập', () => {
 
 test('nhiều vai: quyền gộp lại, lưu theo thứ tự chuẩn, có Quản lý thì chỉ còn Quản lý', () => {
   const both = perms('sales,marketing'), sales = perms('sales');
-  for (const k of ['pages', 'data', 'manageData', 'accounts', 'orders', 'products']) assert.deepEqual(both[k], sales[k], k);
+  assert.deepEqual(both.pages, sales.pages.concat('d-marketing')); // Marketing thêm trang quảng cáo
+  for (const k of ['data', 'manageData', 'accounts', 'orders', 'products']) assert.deepEqual(both[k], sales[k], k);
   assert.equal(perms('marketing,manager').accounts, true);
   assert.equal(perms('sales,view'), null);
   assert.equal(perms(''), null);

@@ -118,3 +118,8 @@ table.t.vt td .combo{min-width:130px}
 .ffield>span:first-child{font-size:12px;color:var(--ink3)}
 .ffield .inp,.ffield .sel{width:100%;min-width:0}
 .frange{display:flex;gap:6px}
+/* biến thể: bảng chỉ số × ngày, ghim cột tên chỉ số khi cuộn ngang */
+table.t.matrix td,table.t.matrix th{white-space:nowrap}
+table.t.matrix td:first-child,table.t.matrix th:first-child{position:sticky;left:0;background:var(--bg);font-weight:600}
+table.t.matrix th:first-child{z-index:3}
+table.t.matrix td:first-child{z-index:1}

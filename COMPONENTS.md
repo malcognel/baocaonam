@@ -161,3 +161,12 @@ Test: `node --test tests/*.test.mjs` (dữ liệu giả).
 
 Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thêm dòng, gõ ô trong bản nháp thì không hỏi; "Hủy bỏ" lấy lại bản đã lưu.
 
+
+## Marketing (Doanh số Online)
+
+| Tên | Dùng khi | Cách gọi | Nơi đang dùng |
+|---|---|---|---|
+| `SD.views['d-marketing']` (`marketing/page.js`) | Chi tiêu quảng cáo Meta so với doanh thu đơn hàng | route `d-marketing`; quyền: Quản lý, Marketing, Chỉ xem | Doanh số Online · Marketing |
+| `SD.marketing` (`marketing/model.js`) | Gộp quảng cáo với đơn theo ngày, khối, chiến dịch (có test) | `build`, `campaigns`, `months` | Marketing |
+| `SD.marketing.api` (`marketing/api.js`) | Đọc `marketing.json`, gọi kéo mới từ Meta (có test) | `cached`, `pull`, `sync` | Marketing |
+| biến thể: bảng chỉ số × ngày | Bảng tĩnh cuộn ngang, ghim cột đầu | `U.sheet.table(cột, hàng, null, 'matrix')` | Marketing |

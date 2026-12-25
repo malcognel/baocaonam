@@ -23,7 +23,7 @@
  * Sửa file này xong phải "Triển khai → Quản lý triển khai → Sửa → Phiên bản mới" thì mới có hiệu lực.
  */
 
-const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json', customers: 'customers.json' };
+const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json', customers: 'customers.json', marketing: 'marketing.json' };
 const RECORDS = ['products', 'orders', 'customers']; // tệp dạng { items: { id: bản ghi } }, ghi từng bản ghi bằng "patch"
 
 /** áp changes { id: bản ghi | null (xóa) } lên tệp bản ghi */
@@ -167,6 +167,7 @@ function doPost(e) {
   if (req.action === 'put' && !perms.manageData) return out_(denied);
   // nút "Cập nhật ngay" (moments): chạy ngoài khóa chung vì momPut_ tự khóa
   if (req.action === 'sync') return out_(perms.data ? syncNow_() : denied);
+  if (req.action === 'metaSync') return out_(canRead_(perms, 'marketing') ? syncMetaNow_() : denied); // tự khóa khi ghi
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
