@@ -152,7 +152,7 @@
     return V.card('Chi tiết mặt hàng', sub, U.dataTable({
       rows: items, sort: { k: 'r', dir: 'desc' }, pageSize, csv, search: (o) => o.code + ' ' + o.name,
       cols: [
-        { k: 'code', label: 'Mã', get: (o) => o.code },
+        { k: 'code', label: 'Mã', get: (o) => (o.code === 'undefined' ? '' : o.code) }, // món CukCuk không có mã
         { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
         { k: 'q', label: 'SL', num: true, get: (o) => o.q, fmt: U.int },
         { k: 'r', label: 'Doanh thu (chưa VAT)', num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },

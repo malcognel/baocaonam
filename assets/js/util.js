@@ -132,8 +132,8 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   const csvCell = (v) => {
-    if (v === null || v === undefined) return '';
-    const s = typeof v === 'number' ? String(v) : String(v);
+    if (v === null || v === undefined || Number.isNaN(v)) return '';
+    const s = v === Infinity ? '∞' : String(v); // không bán trong kỳ: số ngày đủ bán là vô hạn, ghi như trên màn hình
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   function toCsv(head, rows) {
