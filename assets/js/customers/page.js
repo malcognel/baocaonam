@@ -138,14 +138,14 @@
         cols: [
           { k: 'name', label: 'Tên khách', filter: 'text', get: (c) => c.name || c.phone },
           { k: 'phone', label: 'SĐT', filter: 'text', get: (c) => c.phone },
-          { k: 'tags', label: 'Tag', filter: 'text', get: (c) => c.tags.map((t) => t.name).join(', '), fmt: (v, c) => SD.orders.tags.cell(c.tags, null) },
-          { k: 'status', label: 'Trạng thái', filter: Object.entries(C.STATUS), get: (c) => c.status, fmt: (v) => C.STATUS[v] },
           num('ltv', 'Tổng chi tiêu', U.vnd),
           num('orders', 'Đơn thành công'),
+          { k: 'lastAt', label: 'Lần mua cuối', filter: 'date', get: (c) => c.lastAt, fmt: (v) => (v ? U.dateVN(v) : '—') },
+          { k: 'status', label: 'Trạng thái', filter: Object.entries(C.STATUS), get: (c) => c.status, fmt: (v) => C.STATUS[v] },
+          { k: 'tags', label: 'Tag', filter: 'text', get: (c) => c.tags.map((t) => t.name).join(', '), fmt: (v, c) => SD.orders.tags.cell(c.tags, null) },
           num('pending', 'Đang xử lý'),
           num('cancelled', 'Hủy, hoàn'),
           num('aov', 'Trung bình mỗi đơn', U.vnd, false), // cộng các số trung bình thì vô nghĩa
-          { k: 'lastAt', label: 'Lần mua cuối', filter: 'date', get: (c) => c.lastAt, fmt: (v) => (v ? U.dateVN(v) : '—') },
           num('recency', 'Số ngày chưa mua'),
           num('freq', 'Đơn trong 12 tháng'),
           { k: 'source', label: 'Nguồn', filter: 'text', get: (c) => c.source, edit: inline('Nguồn', 'select', (c) => c.source, (v) => ({ source: v }), () => sources().map((x) => [x, x])) },
@@ -184,7 +184,7 @@
   };
 
   C.filterFields = () => [
-    { k: 'find', label: 'Tìm theo tên, SĐT', type: 'text', get: (c) => [c.name, c.phone, ...c.names] },
+    { k: 'find', label: 'Tìm theo tên, SĐT', type: 'text', quick: true, get: (c) => [c.name, c.phone, ...c.names] },
     { k: 'tags', label: 'Tag', type: 'multi', get: (c) => c.tags.map((t) => t.name) },
     { k: 'status', label: 'Trạng thái', type: 'multi', get: (c) => C.STATUS[c.status] },
     { k: 'tier', label: 'Hạng (giai đoạn 2)', type: 'multi', get: () => 'Chưa phân hạng' },

@@ -1,5 +1,6 @@
-/* Bộ lọc chi tiết dùng chung (Đơn hàng, Sản phẩm). Một trường:
+/* Bộ lọc chi tiết dùng chung (Đơn hàng, Sản phẩm, Khách hàng). Một trường:
    { k, label, type: 'multi' | 'range' | 'bool' | 'text', get(row) → giá trị hoặc mảng, options?(rows) → [{value, sub?}] }
+   Trường 'text' có quick: true là ô tìm nhanh, luôn hiện cạnh nút Bộ lọc.
    state = { open, values: {} } do trang giữ, để vẽ lại không mất lựa chọn. */
 (function (root) {
   'use strict';
@@ -52,6 +53,12 @@
     const values = state.values;
 
     const changed = () => { drawHead(); onChange(); };
+    /* ô tìm nhanh dựng một lần, ngoài phần vẽ lại, để đang gõ không mất con trỏ */
+    const quick = fields.find((f) => f.quick);
+    const search = quick ? h('input', { class: 'inp fquick', type: 'search', value: values[quick.k] || '', placeholder: quick.label, 'aria-label': quick.label, oninput: (e) => { values[quick.k] = e.target.value.trim(); changed(); } }) : null;
+    const tools = h('div', { class: 'ftools' });
+    if (search) head.append(search);
+    head.append(tools);
     const chip = (text, remove) => h('span', { class: 'pill' }, text, h('button', { class: 'tagx', type: 'button', title: 'Bỏ lọc ' + text, onclick: () => { remove(); drawGrid(); changed(); } }, '×'));
     function chips(f) {
       const v = values[f.k];
@@ -60,11 +67,11 @@
       return [chip(`${f.label}: ${shown}`, () => { delete values[f.k]; })];
     }
     function drawHead() {
-      const on = fields.filter((f) => isOn(f, values[f.k]));
-      head.replaceChildren(...[
+      const on = fields.filter((f) => f !== quick && isOn(f, values[f.k]));
+      tools.replaceChildren(...[
         h('button', { class: 'btn' + (state.open ? ' pri' : ''), type: 'button', 'aria-expanded': String(!!state.open), onclick: () => { state.open = !state.open; grid.hidden = !state.open; drawHead(); } }, U.ico('search'), on.length ? ` Bộ lọc (${on.length})` : ' Bộ lọc'),
         ...on.flatMap(chips),
-        on.length ? V.clearBtn(() => { Object.keys(values).forEach((k) => delete values[k]); drawGrid(); changed(); }) : null,
+        on.length ? V.clearBtn(() => { Object.keys(values).forEach((k) => delete values[k]); if (search) search.value = ''; drawGrid(); changed(); }) : null,
       ].filter(Boolean));
     }
 
@@ -82,7 +89,7 @@
       return box;
     }
     function drawGrid() {
-      grid.replaceChildren(...fields.map((f) => h('label', { class: 'ffield' }, h('span', null, f.label), control(f))));
+      grid.replaceChildren(...fields.filter((f) => f !== quick).map((f) => h('label', { class: 'ffield' }, h('span', null, f.label), control(f))));
     }
 
     grid.hidden = !state.open;

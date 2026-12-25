@@ -112,7 +112,11 @@
       for (const c of view.list()) {
         const raw = c.get ? c.get(r) : r[c.k];
         let f = c.fmt ? c.fmt(raw, r) : raw === null || raw === undefined ? '' : raw;
-        if (c.k === opt.openKey) f = h('button', { type: 'button', class: 'linkbtn', onclick: (e) => { e.stopPropagation(); opt.onRow(r); } }, f);
+        /* trình duyệt không giữ max-width của ô trong bảng: chữ dài phải cắt ở phần tử bên trong */
+        const long = typeof f === 'string' && f.length > 30 && !/\bwrap\b/.test(c.cls || '');
+        const tip = long && !c.tip ? f : null;
+        if (c.k === opt.openKey) f = h('button', { type: 'button', class: long ? 'linkbtn clip' : 'linkbtn', title: tip, onclick: (e) => { e.stopPropagation(); opt.onRow(r); } }, f);
+        else if (long) f = h('span', { class: 'clip', title: tip }, f);
         const can = c.edit && (!c.edit.can || c.edit.can(r));
         const td = h('td', { class: (c.num ? 'num ' : '') + (can ? 'ed ' : '') + (c.cls || '') + tone(c), title: c.tip ? c.tip(r) : null }, f);
         if (can) td.addEventListener('click', (e) => { if (!e.target.closest('button,a')) U.editCell(td, r, c.edit); });

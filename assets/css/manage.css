@@ -112,6 +112,8 @@ table.t.vt td .combo{min-width:130px}
 /* bộ lọc chi tiết (U.filterPanel) */
 .fpanel{margin-bottom:12px}
 .fpanel-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fpanel-head .fquick{flex:1 1 220px;max-width:380px;min-width:0}
+.ftools{display:contents}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-s)}
 .fgrid[hidden]{display:none}
 .ffield{display:grid;gap:4px;align-content:start;min-width:0}

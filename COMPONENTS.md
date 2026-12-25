@@ -32,7 +32,7 @@ Kênh bán luôn theo thứ tự Offline Hội An, Ký gửi, Online. Ngày luô
 | `V.clearBtn` | Bỏ mọi bộ lọc | `V.clearBtn(onClick)` | chỉ hiện khi đang lọc | `.btn` | mọi thẻ lọc trừ trang moments (tổng) |
 
 | `U.combo` (`common/combo.js`) | Ô chọn có tìm kiếm cho trường đã có dữ liệu | `U.combo({ value, options, free, onType, onChange, onPick, onEnter, label, placeholder, disabled, cls })`, `options` là mảng hoặc hàm trả `[chữ \| { value, sub }]` | `free: false` chỉ được chọn trong danh sách; tìm không dấu (`SD.combo.search`, có test); hiện tối đa 60 dòng; Esc chỉ đóng danh sách | `.combo`, `.combo-list` | popup đơn hàng, popup hàng hóa, biến thể, `U.filterPanel` |
-| `U.filterPanel` (`common/filter-panel.js`) | Nút "Bộ lọc" mở lưới lọc chi tiết trên bảng quản lý | `U.filterPanel({ fields, state, onChange })` trả `{ el, apply(dòng) }`; trường `multi \| range \| bool \| text` | đếm số trường đang lọc, chip bỏ từng giá trị, `V.clearBtn`; phần khớp `SD.filters` có test; danh sách trường ở `orders/filters.js`, `products/filters.js` | `.fpanel`, `.fgrid`, `.ffield`, `.frange` | Đơn hàng, Sản phẩm |
+| `U.filterPanel` (`common/filter-panel.js`) | Ô tìm nhanh (trường `text` có `quick: true`, class `fquick`) và nút "Bộ lọc" mở lưới lọc chi tiết trên bảng quản lý | `U.filterPanel({ fields, state, onChange })` trả `{ el, apply(dòng) }`; trường `multi \| range \| bool \| text` | đếm số trường đang lọc, chip bỏ từng giá trị, `V.clearBtn`; phần khớp `SD.filters` có test; danh sách trường ở `orders/filters.js`, `products/filters.js` | `.fpanel`, `.fgrid`, `.ffield`, `.frange` | Đơn hàng, Sản phẩm |
 
 Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng bằng `h('input', …)` ngay trong trang.
 
@@ -48,7 +48,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 | Tên | Dùng khi | Cách gọi | Nơi đang dùng |
 |---|---|---|---|
 | biến thể: cột tiền thu về | Cột số có nhãn "Doanh thu…" hoặc "Tổng thanh toán…" tự in đậm, màu chuỗi (SUNDAY xanh dương, moments cam), cả dòng tổng | không cần khai báo | mọi trang dùng `U.dataTable` (`td.rev`, `.c-sd`, `.c-mo`) |
-| `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang, chỗ cuộn | `U.dataTable({ rows, cols, …, onRow, openKey, state, id })`; có `openKey` thì chỉ link ở cột đó mở chi tiết | mọi trang |
+| `U.dataTable` (`ui-table.js`) | Mọi bảng: sắp xếp, tìm, phân trang, CSV; `onRow` mở chi tiết; `state` giữ từ khóa, bộ lọc, thứ tự, trang, chỗ cuộn; chữ dài quá 30 ký tự ở ô không `wrap` tự cắt bằng `.clip`, rê chuột thấy đủ | `U.dataTable({ rows, cols, …, onRow, openKey, state, id })`; có `openKey` thì chỉ link ở cột đó mở chi tiết | mọi trang |
 | biến thể: bảng báo cáo | Bảng không phải `sheet`: cuộn trong khung, quá 50 dòng mới sang trang (`pageSize` nhỏ hơn 50 bị nâng lên 50). `footer: false` khi cộng tổng vô nghĩa; cột `sum: false` thì không cộng | không cần khai báo | mọi bảng báo cáo, popup |
 | `U.columns` (`common/columns.js`) | Dời (kéo tiêu đề hoặc mũi tên), co kéo, ẩn hiện cột; nhớ theo từng bảng trên máy (`sd_cols`) | tự có trong `U.dataTable`; nút "Cột": `grid.columns(nút)` | mọi bảng `U.dataTable` |
 | `U.editCell` (`common/cell-edit.js`) | Sửa ngay trong ô (chữ, danh sách, ngày); Enter/bấm ra ngoài lưu, Esc bỏ | `cols[].edit = { type, label, value, options, can, save }`; khai báo ở `orders/cells.js`, `products/cells.js` | Đơn hàng, Sản phẩm |

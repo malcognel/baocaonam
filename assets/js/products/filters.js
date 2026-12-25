@@ -15,7 +15,7 @@
       return list.reduce((a, b) => a + b, 0) / list.length;
     };
     return [
-      { k: 'find', label: 'Tìm mã, mã vạch, tên (kể cả biến thể)', type: 'text', get: (r) => [r.sku, r.barcode, r.name, ...r.variants.flatMap((v) => [v.sku, v.barcode])] },
+      { k: 'find', label: 'Tìm mã, mã vạch, tên (kể cả biến thể)', type: 'text', quick: true, get: (r) => [r.sku, r.barcode, r.name, ...r.variants.flatMap((v) => [v.sku, v.barcode])] },
       multi('group', 'Nhóm hàng hóa'),
       multi('brand', 'Thương hiệu'),
       multi('colors', 'Màu sắc'),

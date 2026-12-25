@@ -15,7 +15,7 @@
       return [...names].map(([value, sub]) => ({ value, sub })).sort((a, b) => a.value.localeCompare(b.value));
     };
     return [
-      text('find', pii ? 'Tìm mã đơn, khách, SĐT, địa chỉ, ghi chú' : 'Tìm mã đơn', (r) => (pii ? [r.id, r.cust, r.tel, r.addr, r.note] : [r.id])),
+      Object.assign(text('find', pii ? 'Tìm mã đơn, khách, SĐT, địa chỉ, ghi chú' : 'Tìm mã đơn', (r) => (pii ? [r.id, r.cust, r.tel, r.addr, r.note] : [r.id])), { quick: true }),
       pii ? multi('cust', 'Khách hàng') : null,
       multi('ckind', 'Phân loại khách'),
       Object.assign(multi('sku', 'Hàng hóa (SKU)', (r) => r.lines.map((l) => l.sku)), { options: goodsOptions }),

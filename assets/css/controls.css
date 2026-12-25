@@ -66,6 +66,9 @@ table.t th.cdrop-r{box-shadow:inset -3px 0 0 var(--brand)}
 table.t.fixed{table-layout:fixed;min-width:0}
 table.t.fixed th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.t.fixed td{max-width:none}
+table.t td .clip{display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+table.t.fixed td .clip{max-width:100%}
+@media (max-width:700px){table.t td .clip{max-width:150px}}
 .colpop{position:fixed;z-index:75;max-height:min(420px,70vh);overflow:auto;background:var(--bg)}
 .colrow{display:flex;gap:4px;align-items:center}
 .colrow label{flex:1;min-width:0}
