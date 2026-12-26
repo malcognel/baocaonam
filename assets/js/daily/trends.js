@@ -39,7 +39,8 @@
       root.append(V.filterCard(V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
       const days = perDay(flt.ch === 'all' ? all : all.filter((l) => l.ch === flt.ch), SD.orders.analysis.orderKeys);
       V.trendReport(root, { days, metric: flt.metric, onMetric: (k) => { flt.metric = k; draw(); }, note: 'Đã bỏ đơn hủy, gồm đơn tạm. Ô có dấu * là tháng chưa đủ ngày.',
-        count: 'Số đơn', countShort: 'Số đơn', perCount: 'TB/đơn', csv: 'online-doanh-thu-theo-thang' });
+        count: 'Số đơn', countShort: 'Số đơn', perCount: 'TB/đơn', csv: 'online-doanh-thu-theo-thang',
+        guide: ['Đã bỏ đơn hủy, gồm đơn tạm.', 'Ngày không có đơn tính là 0; ngày chưa nhập file cũng ra 0.'] });
     };
     draw();
     SD.daily.load().then(() => { if (root.isConnected) draw(); SD.daily.watch(root, () => { if (root.isConnected) draw(); }); });

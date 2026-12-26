@@ -1,5 +1,7 @@
 /* U.tip(chữ, nhận xét): chữ tô màu theo mức; rê chuột, chạm hoặc Tab tới thì hiện hộp nhận xét và đề xuất.
-   nhận xét = { level: 'good' | 'warn' | 'bad' | 'info', title, why, todo }; không có thì trả lại chữ thường */
+   nhận xét = { level: 'good' | 'warn' | 'bad' | 'info', title, why, todo, rows, head, more, notes }; không có thì trả lại chữ thường.
+   rows, more = [[nhãn, giá trị]] (more đứng dưới dòng head); notes = [câu lưu ý].
+   U.tipOn(phần tử, nhận xét): gắn cùng hộp vào phần tử có sẵn. U.tipAt(neo, nhận xét, khung, khóa) và U.tipHide(neo): cho biểu đồ */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -12,19 +14,38 @@
     box = anchor = null;
   }
 
-  function show(el, info) {
-    if (anchor === el) return;
+  const table = (rows) => (rows && rows.length ? h('table', null, h('tbody', null, rows.map(([k, v]) => h('tr', null, h('th', null, k), h('td', null, v))))) : null);
+  let current = null;
+
+  /* at: khung để đặt hộp cạnh đó; bỏ trống thì lấy khung của el. key: cùng một el mà khác khóa thì vẽ lại */
+  function show(el, info, at, key) {
+    if (anchor === el && current === key) return;
     hide();
     anchor = el;
+    current = key;
     box = h('div', { class: 'tipbox ' + info.level, role: 'tooltip' }, h('b', null, info.title),
-      info.why ? h('p', null, info.why) : null, info.todo ? h('p', null, h('span', null, 'Nên làm: '), info.todo) : null);
+      info.why ? h('p', null, info.why) : null, info.todo ? h('p', null, h('span', null, 'Nên làm: '), info.todo) : null,
+      table(info.rows), info.head ? h('p', null, h('span', null, info.head)) : null, table(info.more),
+      info.notes && info.notes.length ? h('ul', null, info.notes.map((n) => h('li', null, n))) : null);
     document.body.append(box);
-    const a = el.getBoundingClientRect();
+    const a = at || el.getBoundingClientRect();
     const b = box.getBoundingClientRect();
     const top = a.bottom + 6 + b.height > window.innerHeight ? Math.max(8, a.top - b.height - 6) : a.bottom + 6;
     box.style.left = Math.max(8, Math.min(a.left, window.innerWidth - b.width - 8)) + 'px';
     box.style.top = top + 'px';
   }
+
+  SD.u.tipOn = (el, info) => {
+    el.setAttribute('tabindex', '0');
+    el.addEventListener('mouseenter', () => show(el, info));
+    el.addEventListener('mouseleave', hide);
+    el.addEventListener('focus', () => show(el, info));
+    el.addEventListener('blur', hide);
+    el.addEventListener('click', () => show(el, info));
+    return el;
+  };
+  SD.u.tipAt = show;
+  SD.u.tipHide = (el) => { if (anchor === el) hide(); };
 
   /* onOpen: chữ này còn là chỗ bấm để mở popup; rê chuột vẫn hiện nhận xét, bấm thì mở */
   SD.u.tip = (text, info, onOpen) => {

@@ -17,6 +17,9 @@
       V.trendReport(root, { months, metric, onMetric: (k) => { metric = k; draw(); },
         note: 'Áp dụng bộ lọc kênh / nhóm hàng ở trên. Ô có dấu * là tháng chưa đủ ngày.',
         count: 'Số lượng', countShort: 'SL', perCount: 'Giá TB', csv: 'doanh-thu-theo-thang',
+        /* file doanh thu SUNDAY: từ 01/2026 là số chưa VAT, trước đó là số đã gồm VAT */
+        noteOf: (s) => (s.m.slice(0, 4) === '2026' ? ['So với 2025 bị thấp hơn thực tế khoảng 7–8%: số 2026 chưa VAT, số 2025 gồm VAT.'] : []),
+        guide: ['Từ 01/2026 số trong file là chưa VAT, trước đó gồm VAT 8%.'],
         extraCols: [channel('c0', V.CH_NAME[0], 1), channel('c1', 'Ký gửi', 3), channel('c2', 'Online', 5),
           { k: 'po', label: '% Online', num: true, get: (r) => (r.s.r ? r.s.ch[5] / r.s.r : 0), fmt: (v) => U.pct0(v) }] });
     };

@@ -1,7 +1,9 @@
 /* Xu hướng & mùa vụ: bản đồ nhiệt, so sánh năm, lũy kế, mùa vụ, thứ trong tuần, bảng từng tháng.
    Dùng cho SUNDAY, moments và Doanh số Online. Cách dùng: COMPONENTS.md
    o = { days: [{ d, r, q, gross }] xếp theo ngày, HOẶC months: [{ m, r, q, days, partial }] khi nguồn chỉ có số theo tháng,
-         metric 'r'|'d'|'q', onMetric(k), note, count, countShort, perCount, gross, csv, extraCols } */
+         metric 'r'|'d'|'q', onMetric(k), note, count, countShort, perCount, gross, csv, extraCols,
+         metrics (khóa được chọn, mặc định cả ba), noteOf(tháng) → [lưu ý của riêng tháng đó], guide [lưu ý chung của nguồn] }
+   Hộp rê chuột ở trend-hover.js */
 (function () {
   'use strict';
   const { h } = SD.u;
@@ -29,6 +31,7 @@
   V.trendReport = (root, o) => {
     const METRICS = { r: ['Doanh thu', U.vnd, U.shortAxis], d: ['Doanh thu / ngày', U.vnd, U.shortAxis], q: [o.count, U.int, (v) => U.int(v)] };
     const metric = o.metric;
+    const picks = o.metrics ? Object.fromEntries(o.metrics.map((k) => [k, METRICS[k]])) : METRICS;
     const byYM = {};
     if (o.months) o.months.forEach((s) => (byYM[s.m] = s));
     else o.days.forEach((x) => {
@@ -43,7 +46,9 @@
     const mt = METRICS[metric];
     const money = metric !== 'q';
 
-    root.append(V.metricBar(METRICS, metric, o.onMetric, o.note));
+    root.append(V.metricBar(picks, metric, o.onMetric, o.note));
+    const H = V.trendHover(ser, { metric, noteOf: o.noteOf, gross: o.gross });
+    const guide = (...lines) => V.trendGuide(lines.concat(o.guide || []));
 
     /* bản đồ nhiệt */
     let mx = 0;
@@ -58,7 +63,7 @@
         if (!s) return h('td', { class: 'h mute' }, '–');
         const v = mval(s, metric);
         tot += s.r; days += s.days; qq += s.q;
-        return h('td', { class: 'h', style: { background: heatBg(v) }, title: `${U.monthVN(s.m)}: ${U.vnd(s.r)} đ ${o.gross ? `(gồm VAT ${U.vnd(s.gross)} đ) ` : ''}· ${s.days} ngày` }, money ? U.short(v) : U.int(v), s.partial ? '*' : '');
+        return H.cell(h('td', { class: 'h', style: { background: heatBg(v) } }, money ? U.short(v) : U.int(v), s.partial ? '*' : ''), s);
       });
       const prev = years[yi - 1];
       let yoy = null;
@@ -81,7 +86,8 @@
     const foot = h('tfoot', null, h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, 'Tổng cộng'),
       MON.map((_, mi) => { const l = years.map((y) => at(y, mi)).filter(Boolean); return h('td', { class: 'h', style: bold }, l.length ? fm(agg(l)) : '–'); }),
       h('td', { class: 'h', style: bold }, fm(agg(ser))), h('td', { class: 'h' })));
-    root.append(V.card('Bản đồ nhiệt theo tháng × năm', `${mt[0]} — màu đậm = cao. Cột cuối so cùng số tháng đã có dữ liệu.`, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('thead', null, head), h('tbody', null, body), foot))));
+    root.append(V.card('Bản đồ nhiệt theo tháng × năm', `${mt[0]} — màu đậm = cao. Cột cuối so cùng số tháng đã có dữ liệu.`, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('thead', null, head), h('tbody', null, body), foot)),
+      guide('Màu càng đậm thì số càng cao.', 'Ô có dấu * là tháng chưa đủ ngày: tổng thấp hơn thực tế cả tháng.', 'Rê chuột hoặc chạm vào ô để xem so tháng trước, cùng kỳ, lũy kế.')));
 
     /* so sánh các năm + lũy kế */
     const line = (y, data, extra) => Object.assign({ label: y, data, borderColor: yColor(y), backgroundColor: yColor(y), borderWidth: y === years[years.length - 1] ? 3 : 2 }, extra);
@@ -91,8 +97,10 @@
       return line(y, MON.map((_, mi) => { const s = at(y, mi); if (!s) return null; acc += mval(s, metric === 'd' ? 'r' : metric); return acc; }), { tension: 0.15, pointRadius: 2 });
     });
     root.append(h('div', { class: 'grid g2', style: gap },
-      V.card('So sánh các năm theo tháng', mt[0], V.yearChart(lineDs, mt)),
-      V.card('Lũy kế từ đầu năm', metric === 'd' ? 'Doanh thu lũy kế' : mt[0], V.yearChart(cumDs, mt))));
+      V.card('So sánh các năm theo tháng', mt[0], V.yearChart(lineDs, mt, H.chart('line')),
+        guide('Mỗi đường là một năm; hai đường cách nhau ở cùng một tháng là chênh lệch cùng kỳ.', 'Tháng đang dở sẽ tụt xuống khi xem tổng. Chọn Doanh thu / ngày để so công bằng.', 'Tết rơi vào tháng 1 hoặc 2 tùy năm nên hai tháng này hay lệch.')),
+      V.card('Lũy kế từ đầu năm', metric === 'd' ? 'Doanh thu lũy kế' : mt[0], V.yearChart(cumDs, mt, H.chart('cum')),
+        guide('Đường nằm trên nghĩa là tính đến cùng tháng đang bán được nhiều hơn năm kia.', 'Điểm cuối có tháng đang dở; phần trăm trong hộp đã quy năm trước về cùng số ngày.', 'Một đợt lớn đầu năm giữ khoảng cách đến cuối năm, nên xem thêm từng tháng.'))));
 
     /* mùa vụ: chỉ số theo tháng và theo thứ trong tuần */
     const cards = [];
@@ -102,7 +110,7 @@
       cards.push(V.card('Chỉ số mùa vụ', `Doanh thu từng tháng so với trung bình tháng của năm (100% = bình thường). Các năm đủ 12 tháng: ${fullYears.join(', ')}.`, U.chart({
         type: 'bar', data: { labels: MON, datasets: [{ data: idx.map((x) => x * 100), backgroundColor: idx.map((x) => (x >= 1 ? '#3fc1c9' : '#ffb26b')), borderRadius: 4 }] },
         options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + c.parsed.y.toFixed(0) + '%' } } }, scales: { y: { ticks: { callback: (v) => v + '%' } } } },
-      }, o.days ? 'sm' : '')));
+      }, o.days ? 'sm' : ''), guide('100% là tháng bình thường của năm.', 'Chỉ tính các năm đủ 12 tháng; ít năm thì một đợt bất thường đủ làm lệch chỉ số.')));
     }
     if (o.days) cards.push(V.card('Theo thứ trong tuần', (money ? 'Doanh thu' : o.count) + ' bình quân mỗi ngày bán, từng năm', U.chart({
       type: 'bar',
@@ -112,7 +120,7 @@
           return list.length ? sum(list, money ? 'r' : 'q') / list.length : null;
         }) })) },
       options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y)}` } } }, scales: { y: { ticks: { callback: money ? U.shortAxis : (v) => U.int(v) } } } },
-    }, 'sm')));
+    }, 'sm'), guide('Bình quân mỗi ngày có bán, không phải tổng.', 'Ngày lễ, Tết và đợt khuyến mại làm lệch thứ tương ứng.')));
     root.append(h('div', { class: cards.length > 1 ? 'grid g2' : '', style: gap }, cards));
 
     /* bảng chi tiết */

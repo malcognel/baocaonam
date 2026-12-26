@@ -131,8 +131,8 @@
   V.heatHead = (metric) => h('tr', null, h('th', null, 'Năm'), V.MON.map((m) => h('th', { class: 'num' }, m)), h('th', { class: 'num' }, metric === 'd' ? 'TB/ngày' : 'Cả năm'), h('th', { class: 'num' }, 'So với năm trước'));
   /** gộp nhiều tháng thành một số theo chỉ số r | d | q */
   V.heatAgg = (metric) => (list) => { const a = list.reduce((x, s) => ({ r: x.r + s.r, q: x.q + s.q, d: x.d + s.days }), { r: 0, q: 0, d: 0 }); return metric === 'r' ? a.r : metric === 'q' ? a.q : a.d ? a.r / a.d : 0; };
-  /** đường so sánh các năm; mt = [tên, định dạng tooltip, định dạng trục] */
-  V.yearChart = (datasets, mt) => U.chart({ type: 'line', data: { labels: V.MON, datasets }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${mt[1](c.parsed.y)}` } } }, scales: { y: { ticks: { callback: mt[2] } } } } });
+  /** đường so sánh các năm; mt = [tên, định dạng tooltip, định dạng trục]; tooltip: thay hộp mặc định của biểu đồ */
+  V.yearChart = (datasets, mt, tooltip) => U.chart({ type: 'line', data: { labels: V.MON, datasets }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: tooltip || { callbacks: { label: (c) => ` ${c.dataset.label}: ${mt[1](c.parsed.y)}` } } }, scales: { y: { ticks: { callback: mt[2] } } } } });
 
   /* ---------- biến động: tăng, giảm, mới bán, ngừng bán (a = kỳ này, b = kỳ trước, d = a - b) ---------- */
   V.movers = (all) => ({

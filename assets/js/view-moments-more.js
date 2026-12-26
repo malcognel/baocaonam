@@ -77,7 +77,8 @@
   SD.views['m-trends'] = page((j, root, draw) => {
     const days = Object.keys(j.days).sort().map((k) => { const o = day(j, k); return { d: o.d, r: o.x, gross: o.r, q: o.n }; });
     V.trendReport(root, { days, metric, onMetric: (k) => { metric = k; draw(); }, note: 'Số tiền chưa VAT. Ô có dấu * là tháng chưa đủ ngày.',
-      count: 'Số hóa đơn', countShort: 'Số HĐ', perCount: 'TB/HĐ', gross: true, csv: 'moments-doanh-thu-theo-thang' });
+      count: 'Số hóa đơn', countShort: 'Số HĐ', perCount: 'TB/HĐ', gross: true, csv: 'moments-doanh-thu-theo-thang',
+      guide: ['Số chính chưa VAT.', 'Ngày chưa kéo từ CukCuk về làm tháng đó thấp hơn thực tế.'] });
   });
 
   /* ================= bộ lọc kỳ dùng cho ba trang theo món ================= */
