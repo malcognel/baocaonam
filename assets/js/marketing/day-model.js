@@ -80,6 +80,7 @@
     const before = span(shiftDay(day, -len), PREV_DAYS);
     const nowLines = mine.filter((l) => set.has(l.d));
     const shown = (id) => inBlock(M.campBlock(ads.info[id].campaign));
+    const stateOf = M.runState(ads, today || '9999-12-31');
     const now = sumAds(ads.days, want), prev = sumAds(ads.days, before);
 
     const adRows = Object.keys(now).filter((id) => now[id].spend > 0 && shown(id)).map((id) => {
@@ -97,7 +98,7 @@
       const colorSold = color ? nowLines.filter((l) => names.of(l) === one.key && norm(l.name).includes(norm(color))).reduce((a, l) => a + l.q, 0) : null;
       const made = !!i.created, born = i.created || (firstRun[id] > dates[0] ? firstRun[id] : null);
       return Object.assign({}, x, {
-        born, made, isNew: !!(born && newFrom && born >= newFrom),
+        run: stateOf(id), born, made, isNew: !!(born && newFrom && born >= newFrom),
         id, name: i.name, campaign: i.campaign, goal, parts, manual: !!(tag && tag.length), key: parts.length ? parts.map((t) => t.key).join('|') : null,
         product: parts.map((t) => t.name).join(', '), soldKinds: parts.filter((t) => t.sold).length, color, ctr: ratio(x.clicks, x.impr), cpmsg: ratio(x.spend, x.msgs), cpc: ratio(x.spend, x.clicks),
         change: cost && prevCost ? cost / prevCost - 1 : null, // giá mỗi kết quả so 7 ngày trước đó, âm là tốt lên
@@ -106,19 +107,19 @@
     });
 
     const byProduct = {};
-    const row = (key, name) => byProduct[key] || (byProduct[key] = { key, name: key ? names.label[key] || name : 'Bài chưa gắn sản phẩm', ads: 0, spend: 0, msgs: 0, clicks: 0, lines: [] });
+    const row = (key, name) => byProduct[key] || (byProduct[key] = { key, name: key ? names.label[key] || name : 'Bài chưa gắn sản phẩm', ads: 0, running: 0, spend: 0, msgs: 0, clicks: 0, lines: [] });
     /* bài nhiều sản phẩm: chi, tin nhắn, lượt bấm chia theo tỷ trọng; đơn và doanh thu là của từng sản phẩm, không chia */
     for (const a of adRows) {
       for (const t of a.parts.length ? a.parts : [{ key: '', share: 1 }]) {
         const r = row(t.key, t.name);
-        r.ads += 1; r.spend += a.spend * t.share; r.msgs += a.msgs * t.share; r.clicks += a.clicks * t.share;
+        r.ads += 1; r.running += a.run === 'on' ? 1 : 0; r.spend += a.spend * t.share; r.msgs += a.msgs * t.share; r.clicks += a.clicks * t.share;
       }
     }
     for (const l of nowLines) row(names.of(l)).lines.push(l);
     const products = Object.values(byProduct).map((r) => {
       const qty = r.lines.reduce((a, l) => a + l.q, 0), sale = r.lines.reduce((a, l) => a + l.net, 0);
       const verdict = !r.key ? null : r.ads && !qty ? 'waste' : !r.ads && qty ? 'free' : 'ok';
-      return { key: r.key, name: r.name, ads: r.ads, spend: r.spend, msgs: r.msgs, clicks: r.clicks, qty, sale, orders: orderKeys(r.lines).length, cir: r.key && r.spend ? ratio(r.spend, sale) : null, verdict };
+      return { key: r.key, name: r.name, ads: r.ads, running: r.running, spend: r.spend, msgs: r.msgs, clicks: r.clicks, qty, sale, orders: orderKeys(r.lines).length, cir: r.key && r.spend ? ratio(r.spend, sale) : null, verdict };
     }).sort((a, b) => b.spend - a.spend || b.sale - a.sale);
 
     /* so với trung bình các ngày trước đó có số quảng cáo (ít nhất 3 ngày), quy cho cùng độ dài */

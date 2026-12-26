@@ -19,6 +19,7 @@
     const part = (v) => (Number.isInteger(v) ? U.int(v) : U.dec1(v)); // phần chia theo tỷ trọng có thể lẻ
 
     const figures = [
+      ['Trạng thái', M.RUN[ad.run]],
       ['Chi Meta', money(ad.spend)], ['Hiển thị', U.int(ad.impr)], ['CTR', opt(ad.ctr, (v) => U.pct0(v, 2))],
       ['Tin nhắn', U.int(ad.msgs)], ['Chi mỗi tin', opt(ad.cpmsg, money)],
       ['Bấm link', U.int(ad.clicks)], ['Chi mỗi bấm', opt(ad.cpc, money)],

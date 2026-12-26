@@ -79,3 +79,18 @@ test('địa chỉ gọi Meta không còn ký tự Apps Script từ chối', () 
   assert.equal(urls.length, 3);
   for (const u of urls) assert.doesNotMatch(u, /[{}\[\]" ]/);
 });
+
+test('trạng thái bài: đang chạy, còn bật mà ngừng tiêu, đã tắt', () => {
+  const { runState } = require('../assets/js/marketing/rules.js');
+  const advice = require('../assets/js/marketing/advice.js');
+  const ads = make([() => ['chay', 100, 1, 0, 0], (i) => ['ngung', i < 6 ? 100 : 0, 1, 0, 0], () => ['tat', 100, 1, 0, 0]],
+    { chay: info('A'), ngung: info('B'), tat: info('C', { active: false }) });
+  const state = runState(ads, '2026-12-25');
+  assert.deepEqual(['chay', 'ngung', 'tat', 'la'].map(state), ['on', 'idle', 'off', 'off']);
+  const row = { goal: 'msgs', msgs: 0, spend: 900000, clicks: 0, impr: 0, ctr: null, change: null, key: null, qty: null };
+  const avg = { msgs: 50000 };
+  assert.equal(advice.ad(Object.assign({ run: 'on' }, row), avg).level, 'bad');
+  const off = advice.ad(Object.assign({ run: 'off' }, row), avg);
+  assert.deepEqual([off.level, off.title, off.todo], ['info', 'Đã tắt, không cần nhắc tắt', '']);
+  assert.match(off.why, /Nên tắt hoặc làm lại/);
+});

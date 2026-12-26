@@ -27,8 +27,17 @@
     return r.ctr <= T.ctrLow * avg.ctr ? 'low' : r.ctr >= T.ctrHigh * avg.ctr ? 'high' : null;
   };
 
-  /* kết luận cho cả bài (gắn vào tên bài) */
+  const stopped = (r) => !!r.run && r.run !== 'on';
+  const STOPPED = { idle: 'Đã ngừng tiêu tiền', off: 'Đã tắt' };
+
+  /* kết luận cho cả bài (gắn vào tên bài). Bài không còn chạy thì không đề nghị gì, chỉ giữ số lúc chạy để rút kinh nghiệm */
   function ad(r, avg) {
+    const x = judgeAd(r, avg);
+    if (!stopped(r)) return x;
+    return say('info', STOPPED[r.run] + ', không cần nhắc tắt', x ? `Số lúc chạy: ${x.title}. ${x.why}` : '', '');
+  }
+
+  function judgeAd(r, avg) {
     const goal = r.goal, mean = goal && avg[goal], res = goal ? r[goal] : null, unit = UNIT[goal];
     const cost = res ? r.spend / res : null;
     if (mean && !res && r.spend >= Math.max(T.minSpend, T.noResult * mean)) {
@@ -60,6 +69,11 @@
 
   /* nhận xét cho một ô số trong bảng Theo bài */
   function adCell(key, r, avg) {
+    const x = judgeCell(key, r, avg);
+    return x && stopped(r) ? Object.assign({}, x, { todo: '' }) : x;
+  }
+
+  function judgeCell(key, r, avg) {
     if (key === 'ctr') {
       const s = ctrState(r, avg);
       if (!s) return null;
@@ -89,6 +103,11 @@
 
   /* một dòng bảng Theo sản phẩm; ceil là trần CIR (0.15) hoặc null */
   function product(r, ceil) {
+    const x = judgeProduct(r, ceil);
+    return x && r.ads && r.running === 0 ? Object.assign({}, x, { todo: 'Các bài của sản phẩm này không còn chạy, không còn gì để cắt.' }) : x;
+  }
+
+  function judgeProduct(r, ceil) {
     if (r.verdict === 'waste') {
       return say(r.spend >= T.minSpend ? 'bad' : 'warn', 'Chi mà chưa bán', `${r.ads} bài, chi ${money(r.spend)}, ${Math.round(r.msgs)} tin nhắn, chưa có đơn.`,
         r.msgs >= T.minResults ? 'Có người hỏi mà không mua: đọc lại hội thoại xem vướng giá, cỡ, màu hay ship, và nhắn lại trong 24 giờ.'

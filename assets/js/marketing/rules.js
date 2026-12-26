@@ -47,6 +47,15 @@
     return x;
   }
 
+  /* trạng thái một bài tại lần cập nhật gần nhất: 'on' đang chạy, 'idle' còn bật mà không tiêu, 'off' đã tắt.
+     Meta vẫn báo ACTIVE cho bài đã hết lịch, nên "đang chạy" còn phải có tiêu tiền ngày trọn gần nhất hoặc hôm nay */
+  const RUN = { on: 'Đang chạy', idle: 'Ngừng tiêu', off: 'Đã tắt' };
+  function runState(ads, today) {
+    const last = Object.keys(ads.days).filter((d) => d < today).sort().pop();
+    const spent = new Set([last, today].flatMap((d) => (ads.days[d] || []).filter((r) => r[1] > 0).map((r) => r[0])));
+    return (id) => (!ads.info[id] || !ads.info[id].active ? 'off' : spent.has(id) ? 'on' : 'idle');
+  }
+
   /* một bài chỉ nhận một gợi ý, theo thứ tự ưu tiên của TYPES: [loại, lý do, đề nghị, nhãn ngắn, số kèm] */
   function judge(ads, dates, id, avg, today, L) {
     const i = ads.info[id], t = sum(ads, dates, id), goal = goalOf(i.objective);
@@ -78,9 +87,8 @@
   function suggest(ads, today, limits) {
     const L = Object.assign({}, LIMITS, limits);
     const dates = Object.keys(ads.days).filter((d) => d < today).sort().slice(-L.days);
-    /* Meta vẫn báo ACTIVE cho bài đã hết lịch, nên "đang chạy" còn phải có tiêu tiền ngày trọn gần nhất hoặc hôm nay */
-    const spent = [dates[dates.length - 1], today].flatMap((d) => (ads.days[d] || []).filter((r) => r[1] > 0).map((r) => r[0]));
-    const live = Object.keys(ads.info).filter((id) => ads.info[id].active && spent.includes(id));
+    const state = runState(ads, today);
+    const live = Object.keys(ads.info).filter((id) => state(id) === 'on');
     const avg = {};
     for (const goal of ['msgs', 'clicks']) {
       let spend = 0, results = 0;
@@ -114,6 +122,6 @@
     return { d: last, spend: one.spend, msgs: one.msgs, cpmsg: ratio(one.spend, one.msgs), avgSpend: many.spend / n, avgMsgs: many.msgs / n, avgCpmsg: ratio(many.spend, many.msgs) };
   }
 
-  SD.marketing = Object.assign(SD.marketing || {}, { LIMITS, TYPES, goalOf, suggest, pulse, expired });
+  SD.marketing = Object.assign(SD.marketing || {}, { LIMITS, TYPES, RUN, goalOf, runState, suggest, pulse, expired });
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.marketing;
 })(typeof window !== 'undefined' ? window : globalThis);

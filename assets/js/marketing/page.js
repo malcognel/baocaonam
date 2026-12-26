@@ -122,6 +122,12 @@
       const chats = rows.filter((c) => msgGoal.has(c.name));
       const mean = chats.reduce((a, c) => a + c.msgs, 0) ? chats.reduce((a, c) => a + c.spend, 0) / chats.reduce((a, c) => a + c.msgs, 0) : null;
       const past2 = before ? new Map(M.campaigns({ days: doc.days, month: range.from.slice(0, 7), block: flt.block, end: range.to }).map((c) => [c.name, c])) : null;
+      /* số bài còn chạy của từng chiến dịch; chỉ biết với các bài trong 14 ngày gần đây */
+      const running = new Map();
+      if (doc.ads) {
+        const state = M.runState(doc.ads, SD.periods.today());
+        for (const [id, i] of Object.entries(doc.ads.info)) if (state(id) === 'on') running.set(i.campaign, (running.get(i.campaign) || 0) + 1);
+      }
       const daily = new Map(rows.map((c) => [c.name, []]));
       soFar.forEach((r, i) => (doc.days[r.d] || []).forEach(([name, spend]) => { const list = daily.get(name); if (list) list[i] = (list[i] || 0) + spend; }));
       const delta = (k, label, key, invert) => K.deltaCol(k, label, (r) => K.change(r[key], past2.get(r.name) ? past2.get(r.name)[key] : 0), invert ? { fmt: (v) => (v === '' ? '—' : U.delta(v, { invert: true })) } : undefined);
@@ -129,6 +135,7 @@
         rows, state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
           { k: 'name', label: 'Chiến dịch', get: (r) => r.name, cls: 'wrap' },
           { k: 'block', label: 'Khối', get: (r) => (r.block === 'shopee' ? 'Shopee' : 'Social') },
+          ...(doc.ads ? [{ k: 'running', label: 'Bài đang chạy', num: true, get: (r) => running.get(r.name) || 0, fmt: (v) => (v ? U.int(v) : h('span', { class: 'dl flat' }, 'Đã tắt')) }] : []),
           { k: 'spend', label: 'Chi Meta', num: true, get: (r) => r.spend, fmt: U.vnd },
           { k: 'msgs', label: 'Tin nhắn', num: true, get: (r) => r.msgs, fmt: U.int },
           { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: (v, r) => (v === null || v === undefined ? '–' : U.tip(U.vnd(v), r && msgGoal.has(r.name) ? A.price(v, mean, r.msgs) : null)) },

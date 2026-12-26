@@ -57,6 +57,7 @@
     const alerts = []; // cảnh báo số cũ, số lỗi: khép khối vẫn thấy
     const warn = (kind, text) => { const b = V.banner(kind, text); parts.push(b); alerts.push(b); };
     let waiting = null; // số việc chưa xử lý; null khi chưa có gợi ý
+    let live = 0; // số bài đang chạy
     const p = M.pulse(doc.days, today);
     if (p) {
       parts.push(pulseLine(p));
@@ -71,6 +72,7 @@
       const todo = r.items.filter((x) => !closed(x));
       const done = r.items.filter(closed);
       waiting = todo.length;
+      live = r.live;
       const groups = M.TYPES.map(([type, label]) => ({ type, label, list: todo.filter((x) => x.type === type) })).filter((g) => g.list.length);
       if (!groups.some((g) => g.type === filter)) filter = 'all';
       const shown = groups.filter((g) => filter === 'all' || g.type === filter);
@@ -90,7 +92,7 @@
     }
     const toggle = h('button', { type: 'button', class: 'btn', 'aria-expanded': String(unfolded), onclick: () => { unfolded = !unfolded; redraw(); } }, unfolded ? 'Thu gọn ▴' : 'Mở ra ▾');
     const hint = unfolded ? 'Bấm vào một dòng để xem lý do và nhắn agency. Ngưỡng là đề xuất, chốt lại với agency'
-      : waiting === null ? 'Chưa có gợi ý' : waiting ? `${waiting} việc đang chờ xử lý` : 'Không còn việc nào';
+      : waiting === null ? 'Chưa có gợi ý' : waiting ? `${waiting} việc đang chờ xử lý · ${live} bài đang chạy` : `Không còn việc nào · ${live} bài đang chạy`;
     const body = unfolded ? parts : alerts;
     return V.card('Việc hôm nay', hint, body.length ? h('div', { class: 'todo-wrap' }, body) : null, toggle);
   };

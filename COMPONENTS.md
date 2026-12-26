@@ -200,4 +200,5 @@ Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thê
 | `SD.marketing.dayView` (`marketing/day.js`) | Màn Theo ngày: thẻ số, bảng theo sản phẩm, biểu đồ, bảng theo bài | `dayView({doc, lines, block, blockRow, redraw})` trả danh sách khối | Marketing |
 | `SD.marketing.todayCard` (`marketing/today.js`) | Việc hôm nay: ngày gần nhất so với tuần, gợi ý tắt, tăng, giảm, làm content, copy tin nhắn agency. Mặc định khép (còn số việc chờ và cảnh báo), nút Mở ra / Thu gọn | `todayCard(doc, redraw)` | Marketing |
 | `SD.marketing.suggest`, `pulse` (`marketing/rules.js`) | Luật gợi ý theo số từng bài, ngưỡng ở `LIMITS` (có test) | `suggest(doc.ads, today)` | Việc hôm nay |
+| `SD.marketing.runState`, `RUN` (`marketing/rules.js`, có test) | Trạng thái bài lúc cập nhật gần nhất: Đang chạy, Ngừng tiêu (còn bật mà không tiêu), Đã tắt. Bài không còn chạy thì `advice` không đề nghị gì | `runState(doc.ads, today)(adId)` → `on`, `idle`, `off` | Việc hôm nay, Theo bài, Theo sản phẩm, popup bài, Theo chiến dịch |
 | `.todo-*` | Việc hôm nay: dòng số ngày, chip lọc theo nhóm, mỗi việc một dòng mở ra được, mục Đã xử lý | `manage.css` | Việc hôm nay |
