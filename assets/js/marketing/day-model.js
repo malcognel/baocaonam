@@ -99,7 +99,7 @@
       const made = !!i.created, born = i.created || (firstRun[id] > dates[0] ? firstRun[id] : null);
       return Object.assign({}, x, {
         run: stateOf(id), born, made, isNew: !!(born && newFrom && born >= newFrom),
-        id, name: i.name, campaign: i.campaign, goal, parts, manual: !!(tag && tag.length), key: parts.length ? parts.map((t) => t.key).join('|') : null,
+        id, name: i.name, view: i.view || null, campaign: i.campaign, goal, parts, manual: !!(tag && tag.length), key: parts.length ? parts.map((t) => t.key).join('|') : null,
         product: parts.map((t) => t.name).join(', '), soldKinds: parts.filter((t) => t.sold).length, color, ctr: ratio(x.clicks, x.impr), cpmsg: ratio(x.spend, x.msgs), cpc: ratio(x.spend, x.clicks),
         change: cost && prevCost ? cost / prevCost - 1 : null, // giá mỗi kết quả so 7 ngày trước đó, âm là tốt lên
         qty: parts.length ? parts.reduce((a, t) => a + t.sold, 0) : null, colorSold,

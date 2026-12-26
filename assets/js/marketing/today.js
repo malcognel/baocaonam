@@ -40,14 +40,20 @@
     const row = (x) => {
       const open = opened.has(x.key);
       const [head, second, ...rest] = x.name.split('_');
+      const view = doc.ads.info[x.id].view;
+      const thumb = M.adThumb(view);
+      if (thumb) {
+        thumb.addEventListener('mouseenter', () => U.tipAt(thumb, M.adTip(view)));
+        thumb.addEventListener('mouseleave', () => U.tipHide(thumb));
+      }
       return h('div', { class: 'todo-item' + (closed(x) ? ' off' : '') },
         h('button', { type: 'button', class: 'todo-row', 'aria-expanded': String(open), onclick: () => { if (open) opened.delete(x.key); else opened.add(x.key); redraw(); } },
-          h('span', { class: 'todo-name' }, h('b', null, [head, second].filter(Boolean).join(' · ')),
-            h('small', null, [x.campaign.replace(/^Sunday_/, ''), ...rest].join(' · ') + (state(x) === 'told' ? ' · đã nhắc' : ''))),
+          h('span', { class: 'todo-name' }, thumb, h('span', { class: 'todo-text' }, h('b', null, [head, second].filter(Boolean).join(' · ')),
+            h('small', null, [x.campaign.replace(/^Sunday_/, ''), ...rest].join(' · ') + (state(x) === 'told' ? ' · đã nhắc' : '')))),
           h('span', { class: 'todo-tag todo-' + x.type }, x.tag),
           h('span', { class: 'todo-num' }, x.num),
           h('span', { class: 'todo-arrow', 'aria-hidden': 'true' }, open ? '▴' : '▾')),
-        open ? h('div', { class: 'todo-more' }, h('div', null, x.why, ' ', h('b', null, x.action)),
+        open ? h('div', { class: 'todo-more' }, M.adCard(view, true), h('div', null, x.why, ' ', h('b', null, x.action)),
           h('div', { class: 'todo-act' }, h('button', { class: 'btn', onclick: () => copy(x.message) }, 'Copy nhắn agency'),
             STATES.map(([s, label]) => V.chip(label, { on: state(x) === s, onClick: () => mark(x.key, s) })))) : null);
     };
@@ -64,6 +70,7 @@
       if (p.d < vnDay(1)) warn('warn', `Số quảng cáo mới đến ${U.dateVN(p.d)}. Bấm "Cập nhật ngay" để lấy số mới.`);
     }
     if (doc.adsError) warn('err', 'Chưa lấy được số từng bài: ' + doc.adsError);
+    if (doc.ads && doc.ads.viewError) warn('warn', 'Chưa lấy được ảnh và nội dung bài: ' + doc.ads.viewError);
 
     if (!doc.ads) {
       parts.push(V.banner('info', 'Chưa có số từng bài quảng cáo nên chưa có gợi ý.'));

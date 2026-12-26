@@ -97,6 +97,7 @@ function syncMeta() {
     var cur = metaDoc_();
     var doc = metaMerge_(cur, since, today, metaRows_(rows), rows.length ? rows[0].account_currency : null, new Date().toISOString());
     doc.ads = ads || cur.ads || null;
+    metaKeepViews_(doc.ads, cur.ads);
     if (adsError) doc.adsError = adsError;
     file_(FILES.marketing, true).setContent(JSON.stringify(doc));
     stamp_('marketing', doc.updatedAt);

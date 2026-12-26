@@ -120,7 +120,7 @@
     } };
     const toTag = waiting.length && mayTag ? h('div', { style: gap }, V.card(`Bài cần gắn sản phẩm (${waiting.length})`, `Bài mới tạo trong 3 ngày chưa ai lưu, hoặc tên bài không ghi sản phẩm; soát cả ${span} ngày đang có số. Bấm tên bài để gắn; bài mới đã đúng sẵn thì bấm Lưu`, U.dataTable({
       rows: waiting, state: tables.todo, cols: [
-        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, null, () => open(x, all, `trong ${span} ngày`)) : v) },
+        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? M.adName(x, null, () => open(x, all, `trong ${span} ngày`)) : v) },
         runCol, bornCol, num('spend', 'Chi Meta', U.vnd),
         { k: 'product', label: 'Đang nhận là', get: (x) => x.product || '–', cls: 'wrap', sum: false },
       ] }).el)) : '';
@@ -132,7 +132,7 @@
       .map(([k, label, n]) => V.chip(`${label} ${n}`, { on: st.run === k, onClick: () => { st.run = k; redraw(); } })));
     const perAd = V.card('Theo bài', `Trạng thái là lúc cập nhật ${U.dtVN(doc.updatedAt)}, không phải của ngày đang xem. Bài tắt từ trước chỉ hiện khi gộp 3 hoặc 7 ngày. ` + 'Xanh là tốt, vàng cần để ý, đỏ cần xử lý; rê chuột hoặc chạm để xem đề xuất. Bấm tên bài để xem chỉ số chi tiết, sản phẩm trong bài và tỷ trọng. "Giá so 7 ngày" là giá mỗi tin nhắn (hoặc mỗi lượt bấm) so với 7 ngày trước đó, xanh là rẻ hơn. "Bán cùng màu" đếm sản phẩm đúng màu ghi trong tên bài', U.dataTable({
       rows: picked, state: tables.ads, toolbar: runChips, cols: [
-        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? U.tip(v, A.ad(x, avg), () => open(x)) : v) },
+        { k: 'name', label: 'Bài', get: (x) => x.name, cls: 'wrap', fmt: (v, x) => (x && x.id ? M.adName(x, A.ad(x, avg), () => open(x)) : v) },
         runCol, bornCol,
         { k: 'product', label: 'Sản phẩm', get: (x) => x.product || '–', cls: 'wrap', fmt: productText },
         num('spend', 'Chi Meta', U.vnd), num('impr', 'Hiển thị', U.int), marked(rate('ctr', 'CTR', (v) => U.pct0(v, 2))),

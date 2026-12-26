@@ -140,7 +140,8 @@ table.t.matrix td:first-child{z-index:1}
 .todo-row,.todo-toggle{background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .todo-toggle{color:var(--ink3)}
 .todo-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 130px 150px 14px;gap:2px 12px;align-items:center}
-.todo-name{display:flex;flex-direction:column;min-width:0}
+.todo-name{display:flex;align-items:center;gap:8px;min-width:0}
+.todo-text{display:flex;flex-direction:column;min-width:0}
 .todo-name b,.todo-name small{overflow-wrap:anywhere}
 .todo-name small{color:var(--ink3);font-size:11px}
 .todo-tag{font-weight:700;white-space:nowrap}

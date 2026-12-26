@@ -73,6 +73,7 @@
     modal.open(h('div', null,
       h('p', null, h('b', null, ad.name)),
       h('div', { class: 'mute' }, `${ad.campaign} · số ${when}`),
+      M.adCard(ad.view, true),
       h('div', { class: 'adstats' }, figures.map(([label, value]) => h('div', null, h('span', null, label), h('b', null, value)))),
       advice ? h('div', { class: 'adnote ' + advice.level }, h('b', null, advice.title), advice.why ? h('div', null, advice.why) : null, advice.todo ? h('div', null, 'Nên làm: ' + advice.todo) : null) : null,
       h('h3', null, 'Sản phẩm trong bài'),

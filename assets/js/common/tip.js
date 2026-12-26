@@ -1,6 +1,6 @@
 /* U.tip(chữ, nhận xét): chữ tô màu theo mức; rê chuột, chạm hoặc Tab tới thì hiện hộp nhận xét và đề xuất.
    nhận xét = { level: 'good' | 'warn' | 'bad' | 'info', title, why, todo, rows, head, more, notes }; không có thì trả lại chữ thường.
-   rows, more = [[nhãn, giá trị]] (more đứng dưới dòng head); notes = [câu lưu ý].
+   rows, more = [[nhãn, giá trị]] (more đứng dưới dòng head); notes = [câu lưu ý]; node = phần tử đặt trên cùng (ảnh, thẻ xem bài), cls = class thêm cho hộp.
    U.tipOn(phần tử, nhận xét): gắn cùng hộp vào phần tử có sẵn. U.tipAt(neo, nhận xét, khung, khóa) và U.tipHide(neo): cho biểu đồ */
 (function () {
   'use strict';
@@ -23,7 +23,7 @@
     hide();
     anchor = el;
     current = key;
-    box = h('div', { class: 'tipbox ' + info.level, role: 'tooltip' }, h('b', null, info.title),
+    box = h('div', { class: 'tipbox ' + info.level + (info.cls ? ' ' + info.cls : ''), role: 'tooltip' }, info.node || null, info.title ? h('b', null, info.title) : null,
       info.why ? h('p', null, info.why) : null, info.todo ? h('p', null, h('span', null, 'Nên làm: '), info.todo) : null,
       table(info.rows), info.head ? h('p', null, h('span', null, info.head)) : null, table(info.more),
       info.notes && info.notes.length ? h('ul', null, info.notes.map((n) => h('li', null, n))) : null);

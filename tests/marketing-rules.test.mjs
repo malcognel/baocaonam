@@ -94,3 +94,13 @@ test('trạng thái bài: đang chạy, còn bật mà ngừng tiêu, đã tắt
   assert.deepEqual([off.level, off.title, off.todo], ['info', 'Đã tắt, không cần nhắc tắt', '']);
   assert.match(off.why, /Nên tắt hoặc làm lại/);
 });
+
+test('Apps Script: lấy ảnh, chữ, đường dẫn xem bài; lượt lỗi thì giữ bản cũ', () => {
+  const { view, keep } = require('../apps-script/MarketingAds.gs');
+  const v = view({ preview_shareable_link: 'https://fb.me/x', creative: { thumbnail_url: 'https://t', effective_object_story_id: '1_2',
+    object_story_spec: { link_data: { message: 'Chữ bài', child_attachments: [{ picture: 'https://a' }, { picture: 'https://b' }], call_to_action: { type: 'SHOP_NOW' } } } } });
+  assert.deepEqual(v, { thumb: 'https://t', img: 'https://t', text: 'Chữ bài', cta: 'SHOP_NOW', cards: ['https://a', 'https://b'], link: 'https://fb.me/x', post: '1_2' });
+  const ads = { info: { a: {}, b: { view: { thumb: 'mới' } } } };
+  keep(ads, { info: { a: { view: v }, b: { view: v } } });
+  assert.deepEqual([ads.info.a.view, ads.info.b.view.thumb], [v, 'mới']);
+});

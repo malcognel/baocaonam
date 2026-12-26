@@ -105,7 +105,7 @@
       const found = judge(ads, dates, id, avg, today, L);
       if (!found) continue;
       const [type, why, action, tag, num] = found, i = ads.info[id];
-      items.push({ key: id + ':' + type, type, name: i.name, campaign: i.campaign, why, action, tag, num, spend: sum(ads, dates, id).spend,
+      items.push({ key: id + ':' + type, id, type, name: i.name, campaign: i.campaign, why, action, tag, num, spend: sum(ads, dates, id).spend,
         message: `Nhờ agency kiểm bài "${i.name}" (chiến dịch ${i.campaign}): ${why} Đề nghị: ${action}` });
     }
     items.sort((x, y) => rank.indexOf(x.type) - rank.indexOf(y.type) || y.spend - x.spend);
