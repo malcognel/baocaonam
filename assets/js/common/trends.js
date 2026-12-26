@@ -1,6 +1,7 @@
-/* Xu hướng & mùa vụ theo ngày bán: bản đồ nhiệt, so sánh năm, lũy kế, mùa vụ, thứ trong tuần, bảng từng tháng.
-   Dùng cho moments và Doanh số Online.
-   o = { days: [{ d, r, q, gross }] xếp theo ngày, metric 'r'|'d'|'q', onMetric(k), note, count, countShort, perCount, gross, csv } */
+/* Xu hướng & mùa vụ: bản đồ nhiệt, so sánh năm, lũy kế, mùa vụ, thứ trong tuần, bảng từng tháng.
+   Dùng cho SUNDAY, moments và Doanh số Online. Cách dùng: COMPONENTS.md
+   o = { days: [{ d, r, q, gross }] xếp theo ngày, HOẶC months: [{ m, r, q, days, partial }] khi nguồn chỉ có số theo tháng,
+         metric 'r'|'d'|'q', onMetric(k), note, count, countShort, perCount, gross, csv, extraCols } */
 (function () {
   'use strict';
   const { h } = SD.u;
@@ -29,13 +30,14 @@
     const METRICS = { r: ['Doanh thu', U.vnd, U.shortAxis], d: ['Doanh thu / ngày', U.vnd, U.shortAxis], q: [o.count, U.int, (v) => U.int(v)] };
     const metric = o.metric;
     const byYM = {};
-    o.days.forEach((x) => {
+    if (o.months) o.months.forEach((s) => (byYM[s.m] = s));
+    else o.days.forEach((x) => {
       const m = x.d.slice(0, 7);
       const s = (byYM[m] = byYM[m] || { m, r: 0, gross: 0, q: 0, days: 0 });
       s.r += x.r; s.gross += x.gross || 0; s.q += x.q; s.days++;
     });
     const ser = Object.keys(byYM).sort().map((m) => byYM[m]);
-    ser.forEach((s) => { s.perDay = s.r / s.days; s.partial = s.days < C.dIM(s.m); });
+    if (!o.months) ser.forEach((s) => { s.perDay = s.r / s.days; s.partial = s.days < C.dIM(s.m); });
     const years = [...new Set(ser.map((s) => s.m.slice(0, 4)))];
     const at = (y, mi) => byYM[y + '-' + pad(mi + 1)];
     const mt = METRICS[metric];
@@ -100,9 +102,9 @@
       cards.push(V.card('Chỉ số mùa vụ', `Doanh thu từng tháng so với trung bình tháng của năm (100% = bình thường). Các năm đủ 12 tháng: ${fullYears.join(', ')}.`, U.chart({
         type: 'bar', data: { labels: MON, datasets: [{ data: idx.map((x) => x * 100), backgroundColor: idx.map((x) => (x >= 1 ? '#3fc1c9' : '#ffb26b')), borderRadius: 4 }] },
         options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + c.parsed.y.toFixed(0) + '%' } } }, scales: { y: { ticks: { callback: (v) => v + '%' } } } },
-      }, 'sm')));
+      }, o.days ? 'sm' : '')));
     }
-    cards.push(V.card('Theo thứ trong tuần', (money ? 'Doanh thu' : o.count) + ' bình quân mỗi ngày bán, từng năm', U.chart({
+    if (o.days) cards.push(V.card('Theo thứ trong tuần', (money ? 'Doanh thu' : o.count) + ' bình quân mỗi ngày bán, từng năm', U.chart({
       type: 'bar',
       data: { labels: WD, datasets: years.map((y) => ({ label: y, backgroundColor: yColor(y), borderRadius: 3,
         data: WD.map((_, w) => {
@@ -119,8 +121,8 @@
       return { s, mom: prev ? C.pct(s.perDay, prev.perDay) : null, yoy: ly ? C.pct(s.perDay, ly.perDay) : null, yoyTot: ly ? C.pct(s.r, ly.r) : null };
     });
     const pct = (v) => (v === null ? '' : U.delta(v));
-    root.append(h('div', { style: gap }, V.card('Chi tiết từng tháng', 'Bấm dấu + ở đầu dòng để xem từng ngày. MoM / YoY so theo doanh thu bình quân mỗi ngày để tháng chưa đủ ngày vẫn so sánh được. "YoY tổng" so tổng tháng.', U.dataTable({
-      rows, sort: { k: 'm', dir: 'desc' }, pageSize: 24, csv: o.csv, rowId: (r) => r.s.m, expand: (r) => daysTable(o, r.s.m),
+    root.append(h('div', { style: gap }, V.card('Chi tiết từng tháng', (o.days ? 'Bấm dấu + ở đầu dòng để xem từng ngày. ' : '') + 'MoM / YoY so theo doanh thu bình quân mỗi ngày để tháng chưa đủ ngày vẫn so sánh được. "YoY tổng" so tổng tháng.', U.dataTable({
+      rows, sort: { k: 'm', dir: 'desc' }, pageSize: 24, csv: o.csv, rowId: (r) => r.s.m, expand: o.days ? (r) => daysTable(o, r.s.m) : undefined,
       cols: [
         { k: 'm', label: 'Tháng', get: (r) => r.s.m, fmt: (v, r) => U.monthVN(v) + (r.s.partial ? ' *' : '') },
         { k: 'd', label: 'Ngày DL', num: true, get: (r) => r.s.days, fmt: (v, r) => (r.s.partial ? `${v}/${C.dIM(r.s.m)}` : v) },
@@ -132,6 +134,7 @@
         { k: 'mom', label: 'MoM/ngày', num: true, get: (r) => r.mom, fmt: pct },
         { k: 'yoy', label: 'YoY/ngày', num: true, get: (r) => r.yoy, fmt: pct },
         { k: 'yoyT', label: 'YoY tổng', num: true, get: (r) => r.yoyTot, fmt: pct },
+        ...(o.extraCols || []),
       ].filter(Boolean) }).el)));
   };
 })();
