@@ -51,7 +51,7 @@
       SD.cloudStore.store('products').cached().then((catalog) => NS.form(Object.assign({
         title, key, order, catalog, sold: applied(), warn: keep ? 'Chỉ Quản lý xóa được đơn đã lưu.' : '',
         tags: { ids: tagIds, list: listTags, pick: pickTags },
-        sale: Object.assign({ options: (date, current) => NS.sales.options(store().edits, date, current), chips: (id, picked, changed) => NS.sales.chips(store().edits, id, picked, changed) }, sale),
+        sale: Object.assign({ options: (date, current) => NS.sales.options(store().edits, date, current), chips: (id, picked, changed) => NS.sales.chips(store().edits, id, picked, changed), warn: (id, date) => NS.sales.warnDate(store().edits, id, date) }, sale),
         onSave: async (form, mode, ids, camp) => {
           const { id, key: at, changes } = NS.actions.saveChanges(store(), key, form, newId());
           const had = listTags().filter((t) => NS.tags.idsOf(store().edits, at).includes(t.id)).map((t) => t.id);
@@ -173,7 +173,7 @@
       const all = NS.customer.allRows(); // phân loại khách xét trên mọi đơn, không theo kỳ đang lọc
       const kindOf = NS.customer.classifier(all);
       rows = all.filter((r) => keys.has(r.key))
-        .map((r) => { const sale = NS.sales.of(store().edits, r.key, allSales); return Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r), ckind: kindOf(r), camp: sale ? sale.name : '', campId: sale ? sale.id : '', promos: NS.sales.promosOf(store().edits, r.key, allPromos).map((p) => p.name) }); });
+        .map((r) => { const sale = NS.sales.of(store().edits, r.key, allSales); return Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r), ckind: kindOf(r), camp: sale ? sale.label : '', campId: sale ? sale.id : '', promos: NS.sales.promosOf(store().edits, r.key, allPromos).map((p) => p.name) }); });
       notice.replaceChildren(...(undo ? [V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); })] : []));
       drawList();
     }

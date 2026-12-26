@@ -13,6 +13,12 @@
   /* [[mã, nhãn]] cho ô chọn kỳ của một đơn */
   S.options = (edits, date, current) => [['', 'Chưa chọn'], ...S.choices(S.list(edits), date, current).map((s) => [s.id, `${s.name} (${span(s)})`])];
 
+  /* câu cảnh báo khi gắn đơn vào kỳ không chứa ngày của đơn; chuỗi rỗng là trong ngày */
+  S.warnDate = (edits, id, date) => {
+    const s = id && S.list(edits).find((x) => x.id === id);
+    return S.outside(s, date) ? `Đơn ngày ${SD.u.dateVN(date)} nằm ngoài kỳ "${s.label}" (${span(s)}).` : '';
+  };
+
   /* nút bật tắt từng chương trình của một kỳ. picked: Set mã chương trình */
   S.chips = (edits, sale, picked, onChange) => {
     const h = SD.u.h;
@@ -41,7 +47,7 @@
       drawPromo();
     };
     const save = async () => {
-      if (!confirm(`Lưu kỳ sale và chương trình khuyến mãi cho đơn ${row.id}?`)) return;
+      if (!confirm([`Lưu kỳ sale và chương trình khuyến mãi cho đơn ${row.id}?`, S.warnDate(edits(), id, row.d)].filter(Boolean).join(' '))) return;
       const p = S.promos(edits(), id).filter((x) => picked.has(x.id)).map((x) => x.id);
       if (await write(S.assignChanges(row.key, id, p), `Đã lưu khuyến mãi của đơn ${row.id}`)) box.close();
     };
@@ -62,7 +68,7 @@
       onclick: (e) => { e.stopPropagation(); S.pick({ row: r, edits, write }); },
     }, r.promos.length ? r.promos.join(', ') : h('span', { class: 'otag add' }, '+ Chọn'));
     return [{
-      k: 'camp', label: 'Kỳ sale', filter: [...new Set(sales.map((s) => s.name))].map((v) => [v, v]), get: (r) => r.camp,
+      k: 'camp', label: 'Kỳ sale', filter: [...new Set(sales.map((s) => s.label))].map((v) => [v, v]), get: (r) => r.camp,
       fmt: (v, r) => (r && r.key && !v && canTag ? h('span', { class: 'mute' }, '+ Chọn') : v),
       edit: canTag ? {
         type: 'select', label: 'Kỳ sale', value: (r) => r.campId,
@@ -70,6 +76,8 @@
         save: (r, v) => {
           const put = (id) => {
             const now = S.pickOf(edits(), r.key);
+            const warn = id === now.id ? '' : S.warnDate(edits(), id, r.d);
+            if (warn && !confirm(`${warn} Vẫn chọn kỳ này?`)) return Promise.resolve(false);
             return write(S.assignChanges(r.key, id, id === now.id ? now.p : []), `Đã ${id ? 'chọn' : 'bỏ'} kỳ sale của đơn ${r.id}`);
           };
           if (v !== NEW) return put(v);
@@ -85,7 +93,7 @@
 
   const revenueChart = (rows) => (rows.length > 1 ? SD.u.chart({
     type: 'bar',
-    data: { labels: rows.map((r) => r.name), datasets: [{ label: 'Doanh thu', backgroundColor: '#7a6cff', data: rows.map((r) => Math.round(r.net)) }] },
+    data: { labels: rows.map((r) => r.label || r.name), datasets: [{ label: 'Doanh thu', backgroundColor: '#7a6cff', data: rows.map((r) => Math.round(r.net)) }] },
     options: { plugins: { legend: { display: false }, tooltip: SD.u.moneyTip }, scales: { y: { beginAtZero: true, ticks: { callback: SD.u.shortAxis } } } },
   }) : null);
   const num = (k, label, fmt, more) => Object.assign({ k, label, num: true, get: (r) => r[k], fmt: (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v)) }, more);
@@ -133,6 +141,6 @@
       ],
     }).el;
     const chart = revenueChart(sold);
-    return V.card('Theo kỳ sale', 'Tính trên đơn đã chọn kỳ, theo kênh và trạng thái đang lọc, không phụ thuộc ô Kỳ ở trên. Bấm một dòng để xem đơn. "Đơn chưa chọn kỳ" là đơn nằm trong những ngày của kỳ mà chưa được chọn', h('div', null, go, chart, table));
+    return V.card('Theo kỳ sale', 'Tính trên đơn đã chọn kỳ, theo kênh và trạng thái đang lọc, không phụ thuộc ô Kỳ ở trên. Bấm một dòng để xem đơn. "Đơn chưa chọn kỳ" là đơn nằm trong những ngày của kỳ mà chưa được chọn. "Doanh thu mỗi ngày" chỉ tính đơn nằm trong ngày của kỳ', h('div', null, go, chart, table));
   };
 })();

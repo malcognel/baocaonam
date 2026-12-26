@@ -48,7 +48,7 @@
         info('Khách hàng', row.cust), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
         info('Địa chỉ', address), info('Kênh bán hàng', row.ch),
         info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`),
-        info('Tag', tagBox), info('Kỳ sale', (NS.sales.of(SD.daily.cached().edits, row.key) || {}).name), info('Chương trình KM', NS.sales.promosOf(SD.daily.cached().edits, row.key).map(NS.sales.promoLabel).join(', '))),
+        info('Tag', tagBox), info('Kỳ sale', (NS.sales.of(SD.daily.cached().edits, row.key) || {}).label), info('Chương trình KM', NS.sales.promosOf(SD.daily.cached().edits, row.key).map(NS.sales.promoLabel).join(', '))),
       lines,
       h('div', { class: 'bsum' },
         h('dl', null,

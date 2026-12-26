@@ -5,7 +5,7 @@
   const NS = (SD.orders = SD.orders || {});
 
   /* open({ title, key (null = đơn mới), order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận),
-     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, sale: { id, p, options(ngày, mã kỳ), chips(mã kỳ, Set đã chọn, báo đổi) }, onSave(đơn, 'save'|'copy'|'new', mã tag, { id, p }) }) */
+     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, sale: { id, p, options(ngày, mã kỳ), chips(mã kỳ, Set đã chọn, báo đổi), warn(mã kỳ, ngày) }, onSave(đơn, 'save'|'copy'|'new', mã tag, { id, p }) }) */
   NS.form = ({ title, key, order, catalog, sold, channels, statuses, warn, tags, sale, onSave }) => {
     const U = SD.u;
     const h = U.h;
@@ -100,7 +100,7 @@
       if (o.lines.some((l) => l.disc > l.price * l.q)) return U.toast('Khuyến mại đang lớn hơn tiền hàng.');
       if (!(o.voucher >= 0) || !((o.shipOff || 0) >= 0)) return U.toast('Giảm giá phải là số từ 0 trở lên.');
       if (!((o.other || 0) >= 0)) return U.toast('Thu khác phải là số từ 0 trở lên.');
-      if (!confirm(['Lưu đơn hàng này?', warn].filter(Boolean).join(' '))) return undefined;
+      if (!confirm(['Lưu đơn hàng này?', warn, sale.warn(saleId, o.t.slice(0, 10))].filter(Boolean).join(' '))) return undefined;
       modal.close();
       return onSave(o, mode, tagged().map((t) => t.id), { id: saleId, p: [...picked] });
     };

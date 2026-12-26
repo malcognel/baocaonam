@@ -20,7 +20,7 @@
         word('ch', 'Kênh'),
         word('st', 'Trạng thái'),
         word('cust', 'Người nhận'),
-        ...(sales.length ? [{ k: 'camp', label: 'Kỳ sale', get: (r) => (NS.sales.of(edits, r.key, sales) || {}).name || '' }, { k: 'promos', label: 'Chương trình KM', get: (r) => NS.sales.promosOf(edits, r.key).map((p) => p.name).join(', ') }] : []),
+        ...(sales.length ? [{ k: 'camp', label: 'Kỳ sale', get: (r) => (NS.sales.of(edits, r.key, sales) || {}).label || '' }, { k: 'promos', label: 'Chương trình KM', get: (r) => NS.sales.promosOf(edits, r.key).map((p) => p.name).join(', ') }] : []),
         { k: 'ckind', label: 'Phân loại khách', get: (r) => kindOf(r) },
         { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
         { k: 'net', label: 'Tổng thanh toán', num: true, get: (r) => Math.round(r.net), fmt: U.vnd },

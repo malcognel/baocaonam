@@ -34,11 +34,12 @@
     const go = (r, c) => { const el = at(r, c); if (el) { el.focus(); el.select(); } };
     const more = (n) => { for (let i = 0; i < n; i += 1) rows.push(['', '', '']); draw(); };
     /* ô ngày đọc được thì hiện đủ ngày/tháng/năm để thấy đúng năm */
-    const full = (v, c) => { const d = c && S.parseDate(v, SD.periods.today()); return d ? U.dateVN(d) : v; };
+    const readDay = (v, c, row) => (c === 2 ? S.endDate(v, S.parseDate(row[1], SD.periods.today()), SD.periods.today()) : S.parseDate(v, SD.periods.today()));
+    const full = (v, c, row) => { const d = (c === 1 || c === 2) && readDay(v, c, row); return d ? U.dateVN(d) : v; };
     const monthCells = [];
     const monthBox = (r) => {
       const from = S.parseDate(rows[r][1], SD.periods.today());
-      const to = S.parseDate(rows[r][2], SD.periods.today()) || from;
+      const to = S.endDate(rows[r][2], from, SD.periods.today()) || from;
       return monthSelect(rows[r][4] || '', from ? S.monthOf(from, to) : '', (v) => { rows[r][4] = v; });
     };
     const drawMonth = (r) => { if (monthCells[r]) monthCells[r].replaceChildren(monthBox(r)); };
@@ -47,7 +48,7 @@
         type: 'text', value: rows[r][c], placeholder: r ? '' : COLS[c][1], maxlength: c ? '10' : '40', inputmode: c ? 'numeric' : null,
         'data-at': `${r}-${c}`, 'aria-label': `${COLS[c][0]} dòng ${r + 1}`,
         oninput: (e) => { rows[r][c] = e.target.value; },
-        onchange: (e) => { rows[r][c] = full(e.target.value, c); e.target.value = rows[r][c]; if (c) drawMonth(r); },
+        onchange: (e) => { rows[r][c] = full(e.target.value, c, rows[r]); e.target.value = rows[r][c]; if (c) drawMonth(r); },
         onkeydown: (e) => {
           const step = e.key === 'Enter' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
           if (!step) return;
@@ -59,7 +60,7 @@
           const text = e.clipboardData.getData('text');
           if (!/[\t\n]/.test(text.trim())) return; // một ô: dán như thường
           e.preventDefault();
-          rows = S.paste(rows, text, r, c).map((row) => row.map(full));
+          rows = S.paste(rows, text, r, c).map((row) => row.map((v, i) => full(v, i, row)));
           draw();
           go(r, c);
         },
@@ -109,8 +110,10 @@
       if (!confirm(`Thêm ${made.added.length} kỳ sale?\n` + made.added.map((x) => `${x.name}: ${U.dateVN(x.from)} – ${U.dateVN(x.to)} (${U.monthVN(x.m || S.monthOf(x.from, x.to))})`).join('\n'))) return undefined;
       if (!(await write(made.changes, `Đã thêm ${what}`))) return undefined;
       box.close();
-      const hit = made.added.find((x) => date && x.from <= date && date <= x.to) || made.added[0];
-      if (onSaved) await onSaved(hit.id, hit);
+      // mở từ một đơn: chỉ gắn kỳ chứa ngày của đơn
+      const hit = date ? made.added.find((x) => !S.outside(x, date)) : made.added[0];
+      if (!hit) U.toast(`Đã thêm. Không kỳ nào vừa thêm chứa ngày ${U.dateVN(date)} nên đơn chưa gắn kỳ.`, 6000);
+      else if (onSaved) await onSaved(hit.id, hit);
       return undefined;
     };
     draw();

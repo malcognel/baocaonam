@@ -19,7 +19,8 @@
       const ls = by.get(s.id);
       const m = NS.analysis.measure(ls);
       const span = days(s.from, last && s.to > last ? last : s.to);
-      const perDay = m.orders && span ? m.net / span : null;
+      const within = NS.analysis.measure(ls.filter((l) => !S.outside(s, l.d))); // đơn gắn ngoài ngày không đội số mỗi ngày
+      const perDay = within.orders && span ? within.net / span : null;
       const loose = NS.analysis.orderKeys(free.filter((l) => l.d >= s.from && l.d <= s.to)).length;
       const row = Object.assign({}, s, m, { days: span, perDay, loose, keys: NS.analysis.orderKeys(ls), delta: perDay && before ? perDay / before - 1 : null });
       if (perDay) before = perDay;
@@ -49,7 +50,7 @@
       return byId.get(p.id);
     };
     if (every) S.promos(edits).forEach(add);
-    for (const s of sales) for (const p of S.promos(edits, s.id)) add(p).sales.set(s.id, s.name);
+    for (const s of sales) for (const p of S.promos(edits, s.id)) add(p).sales.set(s.id, s.label);
     for (const l of lines) {
       const pick = S.pickOf(edits, l.key);
       for (const id of new Set(pick.p)) { const g = byId.get(id); if (g && g.sales.has(pick.id)) g.lines.push(l); }

@@ -40,8 +40,8 @@ test('báo cáo: cộng theo đơn đã chọn, doanh thu mỗi ngày so kỳ tr
   const lines = [line('k1', '2026-11-10', 200), line('k2', '2026-12-11', 300, 2), line('k2', '2026-12-11', 100), line('k3', '2026-12-09', 200), line('k4', '2026-12-12', 50), line('k5', '2026-12-13', 50)];
   const [a, b, c] = S.report(lines, edits, '2026-12-25');
   assert.deepEqual([a.orders, a.net, a.days, a.perDay, a.delta], [1, 200, 2, 100, null]);
-  assert.deepEqual([b.orders, b.q, b.net, b.days, b.perDay, b.loose], [2, 4, 600, 3, 200, 2]);
-  assert.equal(b.delta, 1);
+  assert.deepEqual([b.orders, b.q, b.net, b.days, b.perDay, b.loose], [2, 4, 600, 3, 400 / 3, 2]); // k3 ngoài ngày: cộng doanh thu, không tính mỗi ngày
+  assert.ok(Math.abs(b.delta - 1 / 3) < 1e-9);
   assert.deepEqual([c.orders, c.days, c.perDay, c.delta, c.keys], [0, 0, null, null, []]);
 });
 
@@ -131,4 +131,28 @@ test('báo cáo theo chương trình: cộng mọi kỳ có nó, đơn nhiều c
   assert.deepEqual(r.map((x) => [x.name, x.orders, x.net, x.sales]), [['Freeship', 2, 400, ['Sale 11.11', 'Sale 12.12']], ['Giảm 10%', 1, 100, ['Sale 12.12']]]);
   assert.deepEqual(S.programReport(lines, e, S.list(e).filter((s) => s.id === 'b'), true).map((x) => [x.name, x.net]), [['Freeship', 100], ['Giảm 10%', 100], ['Chưa gắn kỳ', 0]]);
   assert.deepEqual(S.gridForms([['K', '1/1', '', ['p1']]], '2026-12-26').forms[0].p, ['p1']);
+});
+
+test('năm của ngày không ghi năm: năm nay, chỉ sang năm kề khi cách quá 9 tháng; Đến ngày theo Từ ngày', () => {
+  assert.equal(S.parseDate('1/6', '2026-12-26'), '2026-06-01');
+  assert.equal(S.parseDate('15/2', '2026-12-26'), '2027-02-15');
+  const read = (from, to, today) => S.gridForms([['A', from, to]], today).forms[0];
+  assert.deepEqual([read('1/5', '30/8', '2026-12-26').from, read('1/5', '30/8', '2026-12-26').to], ['2026-05-01', '2026-08-30']);
+  assert.equal(read('20/12', '5/1', '2027-06-15').to, '2028-01-05');
+  assert.equal(S.endDate('5/1', '2026-12-20', '2026-12-26'), '2027-01-05');
+  assert.equal(S.endDate('10/12', '2026-12-13', '2026-12-26'), '2026-12-10'); // gõ ngược thì giữ nguyên để báo lỗi
+});
+
+test('hai kỳ trùng tên thì nhãn kèm ngày, tên riêng thì giữ nguyên', () => {
+  const two = { 'sale:a': { name: 'Giảm 5%', from: '2026-12-02', to: '2026-12-03' }, 'sale:b': { name: 'giảm 5%', from: '2026-12-24', to: '2026-12-24' }, 'sale:c': { name: 'Tết', from: '2026-12-30', to: '2026-12-31' } };
+  assert.deepEqual(S.list(two).map((s) => s.label), ['Giảm 5% (02/12–03/12/26)', 'giảm 5% (24/12/26)', 'Tết']);
+});
+
+test('đơn gắn ngoài ngày của kỳ: vẫn cộng doanh thu, không tính vào doanh thu mỗi ngày', () => {
+  const e = { 'sale:a': { name: '24.12', from: '2026-12-24', to: '2026-12-24' }, 'saleof:k1': { id: 'a' }, 'saleof:k2': { id: 'a' } };
+  const [row] = S.report([line('k1', '2026-12-24', 100), line('k2', '2026-12-02', 900)], e, '2026-12-26');
+  assert.equal(row.net, 1000);
+  assert.equal(row.perDay, 100);
+  assert.equal(S.outside(row, '2026-12-02'), true);
+  assert.equal(S.outside(row, '2026-12-24'), false);
 });

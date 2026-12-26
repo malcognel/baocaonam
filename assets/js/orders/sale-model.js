@@ -18,15 +18,26 @@
     for (let t = Date.parse(from); t <= Date.parse(to); t += 86400000) { const m = new Date(t).toISOString().slice(0, 7); count.set(m, (count.get(m) || 0) + 1); }
     return [...count].reduce((best, x) => (x[1] > best[1] ? x : best), [String(from).slice(0, 7), 0])[0];
   }
-  const list = (edits) => Object.entries(edits || {})
-    .filter(([k]) => k.startsWith(DEF))
-    .map(([k, v]) => ({ id: k.slice(DEF.length), name: v.name, from: v.from, to: v.to, p: v.p || [], m: v.m || '', month: v.m || monthOf(v.from, v.to) }))
-    .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name, 'vi'));
+  const short = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  /* label: tên để hiện ở bảng, bộ lọc, biểu đồ; hai kỳ trùng tên thì kèm ngày để phân biệt */
+  const list = (edits) => {
+    const all = Object.entries(edits || {})
+      .filter(([k]) => k.startsWith(DEF))
+      .map(([k, v]) => ({ id: k.slice(DEF.length), name: v.name, from: v.from, to: v.to, p: v.p || [], m: v.m || '', month: v.m || monthOf(v.from, v.to) }))
+      .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name, 'vi'));
+    const count = new Map();
+    const low = (s) => String(s.name).toLowerCase();
+    all.forEach((s) => count.set(low(s), (count.get(low(s)) || 0) + 1));
+    all.forEach((s) => { s.label = count.get(low(s)) > 1 ? `${s.name} (${s.from === s.to ? '' : short(s.from) + '–'}${short(s.to)}/${String(s.to).slice(2, 4)})` : s.name; });
+    return all;
+  };
   const idOf = (edits, key) => ((edits && edits[OF + key]) || {}).id || '';
   /* kỳ của một đơn; kỳ đã xóa thì coi như chưa chọn (hoàn tác xóa là hiện lại) */
   const of = (edits, key, all) => { const id = idOf(edits, key); return (id && (all || list(edits)).find((s) => s.id === id)) || null; };
 
   const inMonth = (s, month) => s.from.slice(0, 7) <= month && month <= s.to.slice(0, 7);
+  /* ngày đơn nằm ngoài những ngày của kỳ */
+  const outside = (s, date) => !!s && (date < s.from || date > s.to);
   /* danh sách xổ xuống của một đơn: các kỳ của tháng đơn đó, thêm kỳ đang chọn */
   const choices = (all, date, current) => all.filter((s) => inMonth(s, date.slice(0, 7)) || s.month === date.slice(0, 7) || s.id === current);
 
@@ -88,7 +99,7 @@
   const savePromo = (id, form) => ({ edits: { [PROMO + id]: { name: String(form.name).trim(), kind: form.kind, value: String(form.value || '').trim(), note: String(form.note || '').trim() } } });
   const removePromo = (id) => ({ edits: { [PROMO + id]: null } });
 
-  /* ngày gõ tay: 12/12, 12/12/26, 12-12-2026. Không ghi năm thì lấy năm làm ngày gần today nhất. Sai thì '' */
+  /* ngày gõ tay: 12/12, 12/12/26, 12-12-2026. Không ghi năm thì là năm nay; cách today quá 9 tháng thì lấy năm kề gần hơn. Sai thì '' */
   function parseDate(text, today) {
     const m = /^\s*(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2}|\d{4}))?\s*$/.exec(String(text || ''));
     if (!m) return '';
@@ -99,7 +110,19 @@
     if (m[3]) return iso(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]));
     const now = Date.parse(today);
     const year = Number(today.slice(0, 4));
-    return [year - 1, year, year + 1].map(iso).filter(Boolean).sort((a, b) => Math.abs(Date.parse(a) - now) - Math.abs(Date.parse(b) - now))[0] || '';
+    const far = (d) => Math.abs(Date.parse(d) - now);
+    const same = iso(year);
+    if (same && far(same) <= 270 * 86400000) return same;
+    return [year - 1, year, year + 1].map(iso).filter(Boolean).sort((a, b) => far(a) - far(b))[0] || '';
+  }
+  /* Đến ngày không ghi năm thì theo năm của Từ ngày; qua năm mới (20/12 đến 5/1) thì sang năm sau, tối đa nửa năm */
+  function endDate(text, from, today) {
+    if (!from || !/^\s*\d{1,2}[/.\-]\d{1,2}\s*$/.test(String(text || ''))) return parseDate(text, today);
+    const year = Number(from.slice(0, 4));
+    const same = parseDate(`${String(text).trim()}/${year}`, today);
+    if (same && same >= from) return same;
+    const next = parseDate(`${String(text).trim()}/${year + 1}`, today);
+    return next && Date.parse(next) - Date.parse(from) <= 183 * 86400000 ? next : same || parseDate(text, today);
   }
 
   /* dán khối ô từ Excel vào bảng, bắt đầu ở (row, col). rows: [[tên, từ, đến]]. Trả bảng mới, thiếu dòng thì thêm */
@@ -124,7 +147,7 @@
       if (!name) return bad('chưa nhập tên kỳ sale.');
       if (!a) return bad('chưa nhập Từ ngày.');
       const from = parseDate(a, today);
-      const to = b ? parseDate(b, today) : from;
+      const to = b ? endDate(b, from, today) : from;
       if (!from) return bad(`không đọc được ngày "${a}". Gõ kiểu ngày/tháng, ví dụ 12/12.`);
       if (!to) return bad(`không đọc được ngày "${b}". Gõ kiểu ngày/tháng, ví dụ 13/12.`);
       forms.push(Object.assign({ name, from, to }, p.length ? { p } : {}, m ? { m } : {}));
@@ -132,6 +155,6 @@
     return forms.length ? { forms } : { error: 'Chưa nhập kỳ sale nào.' };
   }
 
-  NS.sales = { monthOf, parseDate, paste, gridForms, batch, newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, promos, pickOf, promosOf, promoError, savePromo, removePromo };
+  NS.sales = { monthOf, parseDate, endDate, outside, paste, gridForms, batch, newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, promos, pickOf, promosOf, promoError, savePromo, removePromo };
   if (typeof module !== 'undefined' && module.exports) module.exports = NS.sales;
 })(typeof window !== 'undefined' ? window : globalThis);
