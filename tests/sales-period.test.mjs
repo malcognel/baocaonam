@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+require('../assets/js/orders/analysis.js');
+const S = require('../assets/js/orders/sale-model.js');
+
+const edits = {
+  'sale:a': { name: 'Sale 11.11', from: '2026-11-10', to: '2026-11-11' },
+  'sale:b': { name: 'Sale 12.12', from: '2026-12-11', to: '2026-12-13' },
+  'sale:c': { name: 'Cuối năm', from: '2026-12-28', to: '2027-01-02' },
+  'saleof:k1': { id: 'a' }, 'saleof:k2': { id: 'b' }, 'saleof:k3': { id: 'b' }, 'saleof:k5': { id: 'xoa' },
+};
+const line = (key, d, net, q = 1) => ({ key, d, net, q, gross: net, disc: 0, voucher: 0 });
+
+test('danh sách xổ xuống chỉ có kỳ của tháng đơn, thêm kỳ đang chọn; kỳ vắt tháng có ở cả hai tháng', () => {
+  const all = S.list(edits);
+  assert.deepEqual(all.map((s) => s.id), ['a', 'b', 'c']);
+  assert.deepEqual(S.choices(all, '2026-12-05', '').map((s) => s.id), ['b', 'c']);
+  assert.deepEqual(S.choices(all, '2027-01-01', 'a').map((s) => s.id), ['a', 'c']);
+});
+
+test('kỳ đã xóa thì đơn thành chưa chọn', () => {
+  assert.equal(S.of(edits, 'k2').name, 'Sale 12.12');
+  assert.equal(S.of(edits, 'k5'), null);
+});
+
+test('kiểm kỳ đang nhập', () => {
+  const all = S.list(edits);
+  assert.equal(S.error({ name: '', from: '2026-12-01', to: '2026-12-02' }, all), 'Chưa nhập tên kỳ sale.');
+  assert.equal(S.error({ name: 'A', from: '2026-12-03', to: '2026-12-02' }, all), 'Từ ngày đang sau đến ngày.');
+  assert.match(S.error({ name: 'sale 12.12', from: '2026-12-13', to: '2026-12-14' }, all), /Đã có kỳ sale/);
+  assert.equal(S.error({ name: 'Sale 12.12', from: '2026-12-11', to: '2026-12-13' }, all, 'b'), '');
+  assert.equal(S.error({ name: 'Sale 12.12', from: '2027-12-11', to: '2027-12-13' }, all), '');
+});
+
+test('báo cáo: cộng theo đơn đã chọn, doanh thu mỗi ngày so kỳ trước, đếm đơn chưa chọn', () => {
+  const lines = [line('k1', '2026-11-10', 200), line('k2', '2026-12-11', 300, 2), line('k2', '2026-12-11', 100), line('k3', '2026-12-09', 200), line('k4', '2026-12-12', 50), line('k5', '2026-12-13', 50)];
+  const [a, b, c] = S.report(lines, edits, '2026-12-25');
+  assert.deepEqual([a.orders, a.net, a.days, a.perDay, a.delta], [1, 200, 2, 100, null]);
+  assert.deepEqual([b.orders, b.q, b.net, b.days, b.perDay, b.loose], [2, 4, 600, 3, 200, 2]);
+  assert.equal(b.delta, 1);
+  assert.deepEqual([c.orders, c.days, c.perDay, c.delta, c.keys], [0, 0, null, null, []]);
+});
+
+test('gắn, bỏ, xóa kỳ', () => {
+  assert.deepEqual(S.assignChanges('k1', 'b'), { edits: { 'saleof:k1': { id: 'b' } } });
+  assert.deepEqual(S.assignChanges('k1', ''), { edits: { 'saleof:k1': null } });
+  assert.deepEqual(S.removeChanges('a'), { edits: { 'sale:a': null } });
+});

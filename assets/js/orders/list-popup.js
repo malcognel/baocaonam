@@ -10,6 +10,8 @@
     const h = U.h;
     const word = (k, label) => ({ k, label, get: (r) => r[k] || '' });
     const kindOf = NS.customer.classifier(NS.customer.allRows());
+    const edits = SD.daily.cached().edits;
+    const sales = NS.sales.list(edits);
     const table = U.dataTable({
       rows, pageSize: 20, sort: { k: 'when', dir: 'desc' }, onRow: (r) => NS.invoice(r, { canExport: may.export }),
       cols: [
@@ -18,6 +20,7 @@
         word('ch', 'Kênh'),
         word('st', 'Trạng thái'),
         word('cust', 'Người nhận'),
+        ...(sales.length ? [{ k: 'camp', label: 'Kỳ sale', get: (r) => (NS.sales.of(edits, r.key, sales) || {}).name || '' }] : []),
         { k: 'ckind', label: 'Phân loại khách', get: (r) => kindOf(r) },
         { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
         { k: 'net', label: 'Tổng thanh toán', num: true, get: (r) => Math.round(r.net), fmt: U.vnd },

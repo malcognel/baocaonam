@@ -7,6 +7,7 @@
 
   /* ---------- thanh công cụ ---------- */
   /* opt: readOnly, add, copy, edit, remove, reload, import, export, columns(nút) (bỏ trống thì không có nút). Trả { el, set(số dòng đang chọn) }
+     extra: [[icon, nhãn, hàm]] là nút riêng của trang.
      Nút theo ngữ cảnh: chưa chọn dòng nào thì có Thêm mới, Xóa (nhắc tích dòng), Nạp, Nhập khẩu, Xuất khẩu */
   U.toolbar = (opt) => {
     const make = (icon, label, fn, cls) => h('button', { class: 'tbtn ' + (cls || ''), title: label, 'aria-label': label, onclick: fn }, ico(icon), h('span', null, label));
@@ -17,7 +18,7 @@
     let chosen = 0;
     const remove = ro || !opt.remove ? null : make('trash', 'Xóa', () => (chosen ? opt.remove() : U.toast('Tích ô đầu dòng cần xóa trước.')));
     const info = h('span', { class: 'tinfo' });
-    const el = h('div', { class: 'toolbar' }, add, copy, edit, remove, make('refresh', 'Nạp', opt.reload), !ro && opt.import ? make('up', 'Nhập khẩu', opt.import) : null, opt.export ? make('down', 'Xuất khẩu', opt.export) : null, opt.columns ? make('sliders', 'Cột', (e) => opt.columns(e.currentTarget)) : null, info);
+    const el = h('div', { class: 'toolbar' }, add, copy, edit, remove, make('refresh', 'Nạp', opt.reload), !ro && opt.import ? make('up', 'Nhập khẩu', opt.import) : null, opt.export ? make('down', 'Xuất khẩu', opt.export) : null, opt.columns ? make('sliders', 'Cột', (e) => opt.columns(e.currentTarget)) : null, (opt.extra || []).map(([icon, label, fn]) => make(icon, label, fn)), info);
     const set = (n) => {
       if (copy) copy.hidden = n !== 1;
       edit.hidden = n !== 1;

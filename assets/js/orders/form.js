@@ -5,8 +5,8 @@
   const NS = (SD.orders = SD.orders || {});
 
   /* open({ title, key (null = đơn mới), order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận),
-     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, onSave(đơn, 'save'|'copy'|'new', mã tag) }) */
-  NS.form = ({ title, key, order, catalog, sold, channels, statuses, warn, tags, onSave }) => {
+     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, sale: { id, options(ngày, mã đang chọn) }, onSave(đơn, 'save'|'copy'|'new', mã tag, mã kỳ sale) }) */
+  NS.form = ({ title, key, order, catalog, sold, channels, statuses, warn, tags, sale, onSave }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -43,6 +43,12 @@
     drawTags();
 
     const buyer = NS.customerField(o, { key, touch });
+
+    /* kỳ sale: danh sách theo tháng của ngày tạo đơn, đổi ngày thì vẽ lại */
+    let saleId = sale.id;
+    const saleBox = h('div');
+    const drawSale = () => saleBox.replaceChildren(V.select(sale.options(o.t.slice(0, 10), saleId), saleId, (v) => { saleId = v; touch(); }));
+    drawSale();
 
     const rows = h('tbody');
     const undo = U.undoStack();
@@ -90,7 +96,7 @@
       if (!((o.other || 0) >= 0)) return U.toast('Thu khác phải là số từ 0 trở lên.');
       if (!confirm(['Lưu đơn hàng này?', warn].filter(Boolean).join(' '))) return undefined;
       modal.close();
-      return onSave(o, mode, tagged().map((t) => t.id));
+      return onSave(o, mode, tagged().map((t) => t.id), saleId);
     };
 
     drawLines();
@@ -107,10 +113,11 @@
           U.formRow('NV bán hàng', choose('seller', O.distinct(sold, 'seller')))),
         h('div', null,
           U.formRow('Ngày tạo đơn', h('div', { class: 'dtime' },
-            V.dateInput(o.t.slice(0, 10), (v) => { o.t = v + o.t.slice(10); touch(); buyer.sync(); }),
+            V.dateInput(o.t.slice(0, 10), (v) => { o.t = v + o.t.slice(10); touch(); buyer.sync(); drawSale(); }),
             h('input', { class: 'inp', type: 'text', inputmode: 'numeric', placeholder: 'giờ:phút', 'aria-label': 'Giờ tạo đơn', value: o.t.slice(11, 16), onchange: (e) => { const t = SD.time.readTime(e.target.value); if (t) { o.t = o.t.slice(0, 10) + 'T' + t; touch(); buyer.sync(); } e.target.value = o.t.slice(11, 16); } })), true),
           U.formRow('Ngày giao hàng', V.dateInput(o.ship || '', (v) => { o.ship = v; touch(); }, { clearable: true })),
           U.formRow('Trạng thái', pick('st', statuses)),
+          h('div', { class: 'frow' }, h('span', null, 'Kỳ sale'), saleBox),
           h('div', { class: 'frow' }, h('span', null, 'Tag'), tagBox),
           U.formRow('Kênh bán hàng', choose('ch', channels)),
           U.formRow('Đối tác giao hàng', choose('partner', O.distinct(sold, 'partner'))),

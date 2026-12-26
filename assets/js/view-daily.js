@@ -131,6 +131,8 @@
         SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
       };
       rootEl.append(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
+      const sales = SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') });
+      if (sales) rootEl.append(h('div', { style: gap }, sales));
     };
 
     if (store) draw();

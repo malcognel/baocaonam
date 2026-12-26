@@ -103,7 +103,8 @@
   function vanishing(orders, next, edits) {
     const all = edits || {};
     return Object.entries(orders).filter(([k]) => !next[k]).map(([key, o]) => {
-      const tags = ((all['tags:' + key] || {}).ids || []).map((id) => (all['tag:' + id] || {}).name).filter(Boolean);
+      const sale = (all['sale:' + (all['saleof:' + key] || {}).id] || {}).name; // kỳ sale đã chọn cũng là thứ gắn trên web
+      const tags = [...((all['tags:' + key] || {}).ids || []).map((id) => (all['tag:' + id] || {}).name), sale].filter(Boolean);
       const entry = all[key] || {};
       return { id: o.id, tags, edited: !entry.del && Object.keys(entry).length > 0 };
     }).filter((x) => x.tags.length || x.edited);

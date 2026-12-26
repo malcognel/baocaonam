@@ -10,13 +10,6 @@
   let undo = null; // { message, orders: {khóa: đơn|null}, edits: {khóa: sửa|null} }
 
   const uniq = (list) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
-  const nowStamp = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-  /* mã có giây trong ngày nên đơn tạo sau luôn xếp sau: hai đơn cùng số, cùng phút vẫn đúng thứ tự mới, cũ */
-  const newId = () => {
-    const d = new Date();
-    const secs = (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()).toString(36).padStart(4, '0');
-    return ('T' + nowStamp().slice(2, 10).replace(/-/g, '') + '-' + secs + Math.random().toString(36).slice(2, 4)).toUpperCase();
-  };
 
   /* may: quyền trên đơn hàng { add, edit, remove, export } */
   NS.section = ({ may, redraw }) => {
@@ -46,15 +39,10 @@
       return true;
     }
 
-    const blank = () => ({ t: nowStamp(), ch: 'Facebook', st: 'Lưu tạm', voucher: 0, lines: [] });
-    const copyOf = (row) => {
-      const out = Object.assign(blank(), { ch: row.ch, voucher: row.voucher || 0, other: row.other || 0, vk: row.vk, shipOff: row.shipOff, cust: row.cust, tel: row.tel, addr: row.addr, note: row.note, cod: row.cod });
-      out.lines = row.lines.map((l) => ({ sku: l.sku, name: l.name, unitName: l.unitName, q: l.q, price: l.price, disc: l.disc, dk: l.dk }));
-      return out;
-    };
+    const { blank, copyOf, newId } = NS.actions;
 
     /* key = null: đơn mới nhập tay */
-    function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : []) {
+    function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : [], saleId = key ? NS.sales.idOf(store().edits, key) : '') {
       const listTags = () => NS.tags.list(store().edits);
       const pickTags = (ids, onDone, refresh) => NS.tags.popup({ row: { id: key ? store().orders[key].id : '', key }, edits: () => store().edits, write: after(refresh), draft: { ids, onDone } });
       // vai không xóa được thì đơn mới không có Hoàn tác (Hoàn tác = xóa), nói rõ ngay ở hộp xác nhận
@@ -62,15 +50,17 @@
       SD.cloudStore.store('products').cached().then((catalog) => NS.form(Object.assign({
         title, key, order, catalog, sold: applied(), warn: keep ? 'Chỉ Quản lý xóa được đơn đã lưu.' : '',
         tags: { ids: tagIds, list: listTags, pick: pickTags },
-        onSave: async (form, mode, ids) => {
+        sale: { id: saleId, options: (date, current) => NS.sales.options(store().edits, date, current) },
+        onSave: async (form, mode, ids, camp) => {
           const { id, key: at, changes } = NS.actions.saveChanges(store(), key, form, newId());
           const had = listTags().filter((t) => NS.tags.idsOf(store().edits, at).includes(t.id)).map((t) => t.id);
           if (String(had) !== String(ids)) changes.edits = Object.assign({}, changes.edits, NS.tags.assignChanges(at, ids).edits);
-          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title, ids);
+          if (camp !== NS.sales.idOf(store().edits, at)) changes.edits = Object.assign({}, changes.edits, NS.sales.assignChanges(at, camp).edits);
+          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title, ids, camp);
           if (keep) U.toast(`Đã thêm đơn ${id}`);
           NS.warnMaster(store(), key, order, form);
           if (mode === 'new') openForm(blank(), null, 'Thêm đơn hàng');
-          if (mode === 'copy') openForm(copyOf(form), null, 'Nhân bản đơn hàng', ids);
+          if (mode === 'copy') openForm(copyOf(form), null, 'Nhân bản đơn hàng', ids, camp);
           return undefined;
         },
       }, lists())));
@@ -101,12 +91,12 @@
       });
     }
 
-    const canTag = may.add || may.edit;
     const tagRow = (row, save = write) => NS.tags.popup({ row, edits: () => store().edits, write: save });
-    const copyRow = (row) => openForm(copyOf(row), null, 'Nhân bản đơn hàng', NS.tags.idsOf(store().edits, row.key));
+    const copyRow = (row) => openForm(copyOf(row), null, 'Nhân bản đơn hàng', NS.tags.idsOf(store().edits, row.key), NS.sales.idOf(store().edits, row.key));
     /* ghi xong thì vẽ lại chỗ đang mở (phiếu, popup sửa) */
     const after = (refresh) => async (changes, message) => { const ok = await write(changes, message); if (ok) refresh(); return ok; };
 
+    const canTag = may.add || may.edit;
     const picked = () => shown.filter((r) => selected.has(r.key));
     const one = () => (picked().length === 1 ? picked()[0] : null);
     const bar = U.toolbar({
@@ -118,6 +108,7 @@
       reload: async () => { await Y.sync(); redraw(); },
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
+      extra: canTag ? [['calendar', 'Kỳ sale', () => NS.sales.setup({ edits: () => store().edits, write })]] : [],
     });
     const onSelect = () => bar.set(picked().length);
 
@@ -143,6 +134,7 @@
           pickOf('type', 'Loại đơn'),
           { k: 'id', label: 'Hóa đơn', filter: 'text', get: (r) => r.id, fmt: (v, r) => [h('span', { class: 'link' }, v), r.edited ? [' ', h('span', { class: 'pill' }, 'đã sửa')] : null] },
           { k: 'tags', label: 'Tag', filter: 'text', get: (r) => r.tags.map((t) => t.name).join(', '), fmt: (v, r) => NS.tags.cell(r.tags, canTag ? () => tagRow(r) : null) },
+          NS.sales.column({ edits: () => store().edits, write, canTag }),
           word('cust', 'Người nhận'),
           word('tel', 'SĐT người nhận'),
           { k: 'ckind', label: 'Phân loại khách', filter: NS.customer.KINDS.map((v) => [v, v]), get: (r) => r.ckind },
@@ -155,7 +147,7 @@
           { k: 'other', label: 'Thu khác', num: true, filter: 'num', get: (r) => Math.round(r.other || 0), fmt: U.vnd },
           { k: 'net', label: 'Tổng thanh toán', num: true, filter: 'num', get: (r) => Math.round(r.net), fmt: U.vnd },
           pickOf('src', 'Nguồn'),
-        ].map((c) => Object.assign(c, { edit: cells[c.k] })),
+        ].map((c) => Object.assign(c, { edit: cells[c.k] || c.edit })),
       });
       return grid.el;
     }
@@ -175,11 +167,11 @@
       box.replaceChildren(shown.length ? list() : h('div', { class: 'mute' }, rows.length ? 'Không có đơn nào khớp bộ lọc.' : 'Không có đơn nào trong kỳ và bộ lọc đang chọn.'));
     }
     function draw() {
-      const allTags = NS.tags.list(store().edits);
+      const allTags = NS.tags.list(store().edits), allSales = NS.sales.list(store().edits);
       const all = NS.customer.allRows(); // phân loại khách xét trên mọi đơn, không theo kỳ đang lọc
       const kindOf = NS.customer.classifier(all);
       rows = all.filter((r) => keys.has(r.key))
-        .map((r) => Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r), ckind: kindOf(r) }));
+        .map((r) => { const sale = NS.sales.of(store().edits, r.key, allSales); return Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r), ckind: kindOf(r), camp: sale ? sale.name : '', campId: sale ? sale.id : '' }); });
       notice.replaceChildren(...(undo ? [V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); })] : []));
       drawList();
     }

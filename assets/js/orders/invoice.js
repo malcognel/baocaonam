@@ -48,7 +48,7 @@
         info('Khách hàng', row.cust), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
         info('Địa chỉ', address), info('Kênh bán hàng', row.ch),
         info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`),
-        info('Tag', tagBox)),
+        info('Tag', tagBox), info('Kỳ sale', (NS.sales.of(SD.daily.cached().edits, row.key) || {}).name)),
       lines,
       h('div', { class: 'bsum' },
         h('dl', null,

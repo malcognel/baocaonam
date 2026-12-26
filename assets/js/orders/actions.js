@@ -4,7 +4,22 @@
   'use strict';
   const SD = root.SD || (root.SD = {});
   const NS = (SD.orders = SD.orders || {});
-  const COMPUTED = ['key', 'd', 'time', 'type', 'q', 'gross', 'disc', 'net', 'edited', 'tags', 'kinds', 'ckind']; // chỉ để hiện bảng, không lưu
+  const COMPUTED = ['key', 'd', 'time', 'type', 'q', 'gross', 'disc', 'net', 'edited', 'tags', 'kinds', 'ckind', 'camp', 'campId']; // chỉ để hiện bảng, không lưu
+
+  const nowStamp = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  /* mã có giây trong ngày nên đơn tạo sau luôn xếp sau: hai đơn cùng số, cùng phút vẫn đúng thứ tự mới, cũ */
+  const newId = () => {
+    const d = new Date();
+    const secs = (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()).toString(36).padStart(4, '0');
+    return ('T' + nowStamp().slice(2, 10).replace(/-/g, '') + '-' + secs + Math.random().toString(36).slice(2, 4)).toUpperCase();
+  };
+  /* đơn trống và bản nhân bản */
+  const blank = () => ({ t: nowStamp(), ch: 'Facebook', st: 'Lưu tạm', voucher: 0, lines: [] });
+  const copyOf = (row) => {
+    const out = Object.assign(blank(), { ch: row.ch, voucher: row.voucher || 0, other: row.other || 0, vk: row.vk, shipOff: row.shipOff, cust: row.cust, tel: row.tel, addr: row.addr, note: row.note, cod: row.cod });
+    out.lines = row.lines.map((l) => ({ sku: l.sku, name: l.name, unitName: l.unitName, q: l.q, price: l.price, disc: l.disc, dk: l.dk }));
+    return out;
+  };
 
   /* trả bản mới và phần cũ (changes để hoàn tác) */
   function patch(store, changes) {
@@ -49,6 +64,6 @@
     return back;
   }
 
-  NS.actions = { patch, saveChanges, removeChanges, commit };
+  NS.actions = { blank, copyOf, newId, patch, saveChanges, removeChanges, commit };
   if (typeof module !== 'undefined' && module.exports) module.exports = NS.actions;
 })(typeof window !== 'undefined' ? window : globalThis);
