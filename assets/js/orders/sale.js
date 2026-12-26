@@ -72,13 +72,15 @@
     const box = U.modal('Kỳ sale theo tháng', body, { width: '520px' });
   };
 
-  /* khối báo cáo; chưa khai kỳ nào thì trả null. open(tiêu đề, khóa đơn) mở danh sách đơn */
-  S.card = ({ lines, edits, last, open, csv }) => {
+  /* khối báo cáo, chưa khai kỳ nào vẫn hiện để biết khai ở đâu. open(tiêu đề, khóa đơn) mở danh sách đơn */
+  S.card = ({ lines, edits, last, open, csv, may }) => {
     const rows = S.report(lines, edits, last);
-    if (!rows.length) return null;
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
+    /* khai kỳ ở trang Đơn hàng (nơi có Hoàn tác): sang đó và mở sẵn popup */
+    const setup = may.add || may.edit ? h('div', null, U.btn('calendar', rows.length ? 'Thêm, sửa kỳ sale' : 'Khai kỳ sale', () => { S.wantSetup = true; location.hash = 'd-orders'; }, rows.length ? '' : 'pri')) : null;
+    if (!rows.length) return V.card('Theo kỳ sale', 'Chưa khai kỳ sale nào. Khai kỳ (tên, từ ngày, đến ngày), rồi chọn kỳ cho từng đơn ở cột "Kỳ sale" của trang Đơn hàng', setup || h('div'));
     const sold = rows.filter((r) => r.orders);
     const num = (k, label, fmt, more) => Object.assign({ k, label, num: true, get: (r) => r[k], fmt: (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v)) }, more);
     const table = U.dataTable({
@@ -98,6 +100,6 @@
       data: { labels: sold.map((r) => r.name), datasets: [{ label: 'Doanh thu', backgroundColor: '#7a6cff', data: sold.map((r) => Math.round(r.net)) }] },
       options: { plugins: { legend: { display: false }, tooltip: U.moneyTip }, scales: { y: { beginAtZero: true, ticks: { callback: U.shortAxis } } } },
     }) : null;
-    return V.card('Theo kỳ sale', 'Tính trên đơn đã chọn kỳ, theo kênh và trạng thái đang lọc, không phụ thuộc ô Kỳ ở trên. Bấm một dòng để xem đơn. "Đơn chưa chọn kỳ" là đơn nằm trong những ngày của kỳ mà chưa được chọn', h('div', null, chart, table));
+    return V.card('Theo kỳ sale', 'Tính trên đơn đã chọn kỳ, theo kênh và trạng thái đang lọc, không phụ thuộc ô Kỳ ở trên. Bấm một dòng để xem đơn. "Đơn chưa chọn kỳ" là đơn nằm trong những ngày của kỳ mà chưa được chọn', h('div', null, setup, chart, table));
   };
 })();

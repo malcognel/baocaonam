@@ -104,6 +104,12 @@
         V.kpi(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc))),
         V.kpi({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng'),
           delta: prev ? K.change(A.orderKeys(draft).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true })));
+      /* bấm một dòng: danh sách đơn đứng sau dòng đó */
+      const open = (title, keys) => {
+        const want = new Set(keys);
+        SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
+      };
+      rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale'), may: S.perms.orders })));
       if (!list.length) { empty(); return; }
 
       /* biểu đồ */
@@ -125,14 +131,7 @@
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
         }))));
 
-      /* bấm một dòng: danh sách đơn đứng sau dòng đó */
-      const open = (title, keys) => {
-        const want = new Set(keys);
-        SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
-      };
       rootEl.append(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
-      const sales = SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') });
-      if (sales) rootEl.append(h('div', { style: gap }, sales));
     };
 
     if (store) draw();

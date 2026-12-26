@@ -40,6 +40,8 @@
     }
 
     const { blank, copyOf, newId } = NS.actions;
+    const saleSetup = () => NS.sales.setup({ edits: () => store().edits, write });
+    if (NS.sales.wantSetup && (may.add || may.edit)) { NS.sales.wantSetup = false; setTimeout(saleSetup); } // bấm "Khai kỳ sale" từ Tổng quan
 
     /* key = null: đơn mới nhập tay */
     function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : [], saleId = key ? NS.sales.idOf(store().edits, key) : '') {
@@ -108,7 +110,7 @@
       reload: async () => { await Y.sync(); redraw(); },
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
-      extra: canTag ? [['calendar', 'Kỳ sale', () => NS.sales.setup({ edits: () => store().edits, write })]] : [],
+      extra: canTag ? [['calendar', 'Kỳ sale', saleSetup]] : [],
     });
     const onSelect = () => bar.set(picked().length);
 

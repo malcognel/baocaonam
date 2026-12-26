@@ -94,7 +94,7 @@ table.t.ol td:nth-child(3) .combo{min-width:136px}
   .mfoot{margin:18px -12px -22px;padding:10px 12px;border-radius:0}
 }
 @media (max-width:700px){
-  .toolbar .tbtn:not(.add) span:not(.ico){display:none}
+  .toolbar .tbtn:not(.add):not(.keep) span:not(.ico){display:none}
   .fcols,.binfo,.bsum{grid-template-columns:1fr}
   .frow{grid-template-columns:1fr;gap:3px}
 }
