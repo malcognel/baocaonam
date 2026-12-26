@@ -1,5 +1,5 @@
-/* Kỳ sale và chương trình khuyến mãi: ô chọn cho từng đơn, popup khai, khối báo cáo ở Tổng quan Online.
-   Trang Khuyến mãi ở orders/promo-page.js. */
+/* Kỳ sale và chương trình khuyến mãi: ô chọn cho từng đơn và khối báo cáo ở Tổng quan Online.
+   Popup khai ở orders/sale-form.js, trang Khuyến mãi ở orders/promo-page.js. */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -81,71 +81,6 @@
       k: 'promos', label: 'Chương trình KM', filter: 'text', get: (r) => r.promos.join(', '),
       fmt: (v, r) => (canTag && r && r.key ? open(r) : v),
     }];
-  };
-
-  /* popup thêm, sửa một kỳ sale. sale = null: kỳ mới, ngày điền sẵn theo date */
-  S.editSale = ({ sale, date, edits, write, onSaved }) => {
-    const U = SD.u;
-    const h = U.h;
-    const V = SD.vc;
-    const start = date || SD.periods.today();
-    const form = sale ? { name: sale.name, from: sale.from, to: sale.to } : { name: '', from: start, to: start };
-    const name = h('input', { class: 'inp', type: 'text', maxlength: '40', value: form.name, placeholder: 'Ví dụ: Sale 12.12', oninput: (e) => { form.name = e.target.value; } });
-    const day = (k, label) => V.dateInput(form[k], (v) => { form[k] = v; }, { 'aria-label': label });
-    const save = async () => {
-      const wrong = S.error(form, S.list(edits()), sale && sale.id);
-      if (wrong) return U.toast(wrong);
-      const label = form.name.trim();
-      if (!confirm(sale ? `Sửa kỳ sale "${sale.name}"? Đơn đang chọn kỳ này đổi theo.` : `Thêm kỳ sale "${label}"?`)) return undefined;
-      const id = sale ? sale.id : S.newId();
-      if (!(await write(S.saveChanges(id, form), `${sale ? 'Đã sửa' : 'Đã thêm'} kỳ sale ${label}`))) return undefined;
-      box.close();
-      if (onSaved) await onSaved(id, form);
-      return undefined;
-    };
-    const remove = async () => {
-      if (!confirm(`Xóa kỳ sale "${sale.name}" và các chương trình của nó? Đơn đang chọn kỳ này thành chưa chọn, trên mọi máy. Ngay sau đó có thể Hoàn tác.`)) return;
-      if (await write(S.removeChanges(sale.id), `Đã xóa kỳ sale ${sale.name}`)) box.close();
-    };
-    const box = U.modal(sale ? 'Sửa kỳ sale' : 'Thêm kỳ sale', h('div', null,
-      U.formRow('Tên kỳ sale', name, true),
-      U.formRow('Từ ngày', day('from', 'Từ ngày'), true),
-      U.formRow('Đến ngày', day('to', 'Đến ngày'), true),
-      h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'),
-        sale ? U.btn('trash', 'Xóa', remove, 'danger') : null, U.btn('close', 'Đóng', () => box.close()))), { width: '520px' });
-    name.focus();
-  };
-
-  /* popup thêm, sửa một chương trình trong kỳ sale */
-  S.editPromo = ({ sale, promo, edits, write }) => {
-    const U = SD.u;
-    const h = U.h;
-    const V = SD.vc;
-    const HINT = { pct: 'Ví dụ: 10%', amt: 'Ví dụ: 50.000đ', multi: 'Ví dụ: mua 2 giảm 15%', gift: 'Ví dụ: tặng 1 vỏ gối', ship: 'Ví dụ: tối đa 30.000đ' };
-    const form = Object.assign({ name: '', kind: 'pct', value: '', note: '' }, promo);
-    const input = (k, max, placeholder) => h('input', { class: 'inp', type: 'text', maxlength: max, value: form[k], placeholder, oninput: (e) => { form[k] = e.target.value; } });
-    const name = input('name', '60', 'Ví dụ: Giảm 10% toàn bộ gối');
-    const value = input('value', '40', HINT[form.kind]);
-    const save = async () => {
-      const wrong = S.promoError(form, S.promos(edits(), sale.id), promo && promo.id);
-      if (wrong) return U.toast(wrong);
-      const label = form.name.trim();
-      if (!confirm(`${promo ? 'Sửa' : 'Thêm'} chương trình "${label}" của kỳ ${sale.name}?`)) return undefined;
-      if (await write(S.savePromo(promo ? promo.id : S.newId(), sale.id, form), `${promo ? 'Đã sửa' : 'Đã thêm'} chương trình ${label}`)) box.close();
-      return undefined;
-    };
-    const remove = async () => {
-      if (!confirm(`Xóa chương trình "${promo.name}"? Đơn đang chọn chương trình này bỏ chọn, trên mọi máy. Ngay sau đó có thể Hoàn tác.`)) return;
-      if (await write(S.removePromo(promo.id), `Đã xóa chương trình ${promo.name}`)) box.close();
-    };
-    const box = U.modal(`${promo ? 'Sửa' : 'Thêm'} chương trình · ${sale.name}`, h('div', null,
-      U.formRow('Tên chương trình', name, true),
-      U.formRow('Loại', V.select(Object.entries(NS.discount.KINDS), form.kind, (v) => { form.kind = v; value.placeholder = HINT[v]; }), true),
-      U.formRow('Mức', value),
-      U.formRow('Điều kiện', input('note', '200', 'Ví dụ: đơn từ 500.000đ')),
-      h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'),
-        promo ? U.btn('trash', 'Xóa', remove, 'danger') : null, U.btn('close', 'Đóng', () => box.close()))), { width: '520px' });
-    name.focus();
   };
 
   /* khối báo cáo ở Tổng quan, chưa khai kỳ nào vẫn hiện để biết khai ở đâu. open(tiêu đề, khóa đơn) mở danh sách đơn */

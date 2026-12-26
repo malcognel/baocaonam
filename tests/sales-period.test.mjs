@@ -75,3 +75,15 @@ test('kiểm và lưu chương trình', () => {
   assert.deepEqual(S.removePromo('p9'), { edits: { 'promo:p9': null } });
   assert.deepEqual(S.assignChanges('k1', 'b', ['p1']), { edits: { 'saleof:k1': { id: 'b', p: ['p1'] } } });
 });
+
+test('thêm nhiều kỳ một lượt: bỏ dòng trống, chặn trùng giữa các dòng, sai một dòng thì không lưu dòng nào', () => {
+  let n = 0;
+  const id = () => 'n' + (n += 1);
+  const made = S.batch([{ name: ' 1.1 ', from: '2027-01-01', to: '2027-01-01' }, { name: '', from: '2027-01-01', to: '2027-01-01' }, { name: '2.2', from: '2027-02-02', to: '2027-02-03' }], [], id);
+  assert.deepEqual(made.added.map((x) => x.name), ['1.1', '2.2']);
+  assert.deepEqual(made.changes.edits['sale:n2'], { name: '2.2', from: '2027-02-02', to: '2027-02-03' });
+  const twice = { name: '3.3', from: '2027-03-03', to: '2027-03-03' };
+  assert.match(S.batch([twice, twice], [], id).error, /^3\.3: Đã có kỳ sale/);
+  assert.match(S.batch([twice, { name: 'x', from: '2027-04-02', to: '2027-04-01' }], [], id).error, /^x: Từ ngày/);
+  assert.equal(S.batch([{ name: ' ' }], [], id).error, 'Chưa nhập tên kỳ sale.');
+});

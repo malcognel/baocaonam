@@ -36,6 +36,25 @@
 
   const saveChanges = (id, form) => ({ edits: { [DEF + id]: { name: String(form.name).trim(), from: form.from, to: form.to } } });
   const removeChanges = (id) => ({ edits: { [DEF + id]: null } });
+
+  /* nhiều kỳ một lượt: dòng không có tên thì bỏ. all: kỳ đang có. Trả { error } hoặc { changes, added: [kỳ] } */
+  function batch(forms, all, makeId) {
+    const filled = forms.filter((f) => String(f.name || '').trim());
+    if (!filled.length) return { error: 'Chưa nhập tên kỳ sale.' };
+    const seen = all.slice();
+    const added = [];
+    const edits = {};
+    for (const f of filled) {
+      const name = String(f.name).trim();
+      const wrong = error(f, seen);
+      if (wrong) return { error: `${name}: ${wrong}` };
+      const item = { id: makeId(), name, from: f.from, to: f.to };
+      seen.push(item);
+      added.push(item);
+      Object.assign(edits, saveChanges(item.id, item).edits);
+    }
+    return { changes: { edits }, added };
+  }
   const assignChanges = (key, id, p) => ({ edits: { [OF + key]: id ? Object.assign({ id }, p && p.length ? { p } : {}) : null } });
 
   /* chương trình khuyến mãi của một kỳ (bỏ sale thì lấy tất cả) */
@@ -94,6 +113,6 @@
     return { rows, none: NS.analysis.orderKeys(mine.filter((l) => !chosen.get(l.key).length)).length };
   }
 
-  NS.sales = { newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, report, promos, pickOf, promosOf, promoError, savePromo, removePromo, promoReport };
+  NS.sales = { batch, newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, report, promos, pickOf, promosOf, promoError, savePromo, removePromo, promoReport };
   if (typeof module !== 'undefined' && module.exports) module.exports = NS.sales;
 })(typeof window !== 'undefined' ? window : globalThis);
