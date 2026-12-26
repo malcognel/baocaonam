@@ -8,21 +8,8 @@
   const V = SD.vc;
   const D = SD.data;
 
-  const VAT = 1.08;
-  /* file doanh thu SUNDAY: từ tháng này là số chưa VAT, trước đó là số đã gồm VAT */
-  const NET_FROM = '2026-01';
-  const pair = (m, v) => (m >= NET_FROM ? { x: v, r: v * VAT } : { x: v / VAT, r: v });
-
-  /* c = vị trí doanh thu trong F.c của model (off, ký gửi, online) */
-  const CHAN = [
-    { k: 'off', name: SD.vc.CH_NAME[0], c: 1, color: SD.vc.CH_COL[0] },
-    { k: 'kg', name: SD.vc.CH_NAME[1], c: 3, color: SD.vc.CH_COL[1] },
-    { k: 'onl', name: SD.vc.CH_NAME[2], c: 5, color: SD.vc.CH_COL[2] },
-  ];
-  const MOM = { k: 'mo', name: 'moments', color: '#3fc1c9' };
-  const OTH = { k: 'oth', name: 'Khác', color: '#a78bfa' };
-  const SOURCES = [...CHAN, MOM];
-  const KEYS = ['all', 'onl', 'off', 'kg', 'oth', 'sd', 'mo'];
+  const { CHAN, MOM, OTH, SOURCES, add, sumRows, daily, change } = SD.total;
+  const monthRow = (S, m) => SD.total.monthRow(S, m, flt);
 
   /* đơn vị xem: len = số tháng trong một kỳ */
   const UNITS = {
@@ -33,69 +20,6 @@
   };
 
   const flt = { unit: 'month', preset: 'last', from: null, to: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null, year: 'all' };
-
-  const add = (a, b) => (b ? { x: (a ? a.x : 0) + b.x, r: (a ? a.r : 0) + b.r } : a);
-
-  /* một tháng theo bộ lọc: mỗi nguồn là {x: chưa VAT, r: gồm VAT} hoặc null nếu không có dữ liệu / bị lọc bỏ */
-  function monthRow(S, m) {
-    const row = { m, notes: [], partial: false, sdDays: 0, moDays: 0 };
-    const info = S.M.info[m];
-    const chans = CHAN.filter((c) => flt.src.has(c.k));
-    if (info && chans.length) {
-      let tot = 0, listed = 0;
-      const ch = { 1: 0, 3: 0, 5: 0 };
-      for (const F of S.M.byMonth[m]) {
-        if (flt.groups && !flt.groups.has(F.group)) continue;
-        tot += F.r;
-        for (const c of CHAN) { ch[c.c] += F.c[c.c]; listed += F.c[c.c]; }
-      }
-      let sum = 0;
-      chans.forEach((c) => { row[c.k] = pair(m, ch[c.c]); sum += ch[c.c]; });
-      /* phần không thuộc 3 kênh chỉ cộng khi đang chọn đủ cả 3 */
-      if (chans.length === CHAN.length && Math.abs(tot - listed) > 5) { row.oth = pair(m, tot - listed); sum += tot - listed; }
-      row.sd = pair(m, sum);
-      row.sdDays = info.days;
-      if (info.partial) { row.partial = true; row.notes.push('SUNDAY đến ' + U.dateS(info.cover.to)); }
-    }
-    /* moments không có nhóm hàng chung với SUNDAY nên bị loại khi lọc nhóm */
-    const days = S.mom && flt.src.has('mo') && !flt.groups ? Object.keys(S.mom.days).filter((k) => k.slice(0, 7) === m) : [];
-    if (days.length) {
-      const a = { x: 0, r: 0 };
-      for (const k of days) for (const b of Object.values(S.mom.days[k].b || {})) { a.x += b.amt - b.disc; a.r += b.tot || 0; }
-      row.mo = a;
-      row.moDays = days.length;
-      if (days.length < C.dIM(m)) { row.partial = true; row.notes.push(`moments ${days.length}/${C.dIM(m)} ngày`); }
-    }
-    row.all = add(add(null, row.sd), row.mo);
-    return row;
-  }
-
-  function sumRows(rows) {
-    const t = { partial: false, sdDays: 0, moDays: 0, sdMonths: 0, moMonths: 0, n: rows.length, notes: [] };
-    rows.forEach((r) => {
-      KEYS.forEach((k) => { if (r[k]) t[k] = add(t[k], r[k]); });
-      t.partial = t.partial || r.partial;
-      t.notes.push(...r.notes);
-      t.sdDays += r.sdDays; t.moDays += r.moDays;
-      if (r.sd) t.sdMonths++;
-      if (r.mo) t.moMonths++;
-    });
-    return t;
-  }
-  /* bình quân/ngày của một nguồn: mỗi chuỗi chia cho số ngày dữ liệu của chính nó */
-  function daily(t, k, f = 'x') {
-    if (k === 'all') return (t.sd && t.sdDays ? t.sd[f] / t.sdDays : 0) + (t.mo && t.moDays ? t.mo[f] / t.moDays : 0);
-    const d = k === 'mo' ? t.moDays : t.sdDays;
-    return t[k] && d ? t[k][f] / d : 0;
-  }
-  /* so với kỳ so sánh. Kỳ chưa đủ ngày hoặc khác số tháng thì so bình quân/ngày. Hai kỳ phải đủ cùng nguồn. */
-  function change(cur, prev, k, f = 'x') {
-    if (!prev || !cur[k] || !prev[k]) return null;
-    const need = k === 'all' ? ['sdMonths', 'moMonths'] : k === 'mo' ? ['moMonths'] : ['sdMonths'];
-    if (need.some((f) => !!cur[f] !== !!prev[f] || (cur[f] && (cur[f] !== cur.n || prev[f] !== prev.n)))) return null;
-    const perDay = cur.partial || prev.partial || cur.n !== prev.n;
-    return C.pct(perDay ? daily(cur, k, f) : cur[k][f], perDay ? daily(prev, k, f) : prev[k][f]);
-  }
 
   const cell = (v, strong) => (v
     ? [h(strong ? 'b' : 'div', { style: { display: 'block' } }, U.vnd(v.x)), h('small', { class: 'mute', style: { display: 'block' }, title: 'Gồm VAT' }, U.vnd(v.r))]

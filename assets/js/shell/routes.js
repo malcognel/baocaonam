@@ -25,6 +25,7 @@
 
   SD.ROUTES = [
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'globe', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
+    { id: 'total-trends', parent: 'total', label: 'Xu hướng & mùa vụ', title: 'Tổng quan chung · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'SUNDAY + moments so theo tháng, theo năm, lũy kế' },
     { line: true },
     { id: 'moments', label: 'moments', ic: 'coffee', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
     { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },

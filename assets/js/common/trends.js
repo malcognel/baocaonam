@@ -18,6 +18,8 @@
   const pad = (n) => String(n).padStart(2, '0');
   const wdIndex = (d) => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
+  /* tháng gộp từ các nguồn khác nhau (src) thì không so được với nhau */
+  const same = (a, b) => (a.src || '') === (b.src || '');
 
   /* các ngày của một tháng, mới nhất ở trên */
   function daysTable(o, m) {
@@ -72,11 +74,11 @@
         let a = 0, b = 0;
         MON.forEach((_, mi) => {
           const s = at(y, mi), p = at(prev, mi);
-          if (!s) return;
+          if (!s || (p && !same(s, p))) return;
           a += s.r;
           if (p) b += s.partial ? p.perDay * s.days : p.r;
         });
-        yoy = C.pct(a, b);
+        yoy = b ? C.pct(a, b) : null;
       }
       const totShow = metric === 'r' ? tot : metric === 'q' ? qq : days ? tot / days : 0;
       return h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, y), tds, h('td', { class: 'h', style: bold }, money ? U.short(totShow) : U.int(totShow)), h('td', { class: 'h' }, yoy === null ? '' : U.delta(yoy)));
@@ -104,7 +106,7 @@
 
     /* mùa vụ: chỉ số theo tháng và theo thứ trong tuần */
     const cards = [];
-    const fullYears = years.filter((y) => MON.every((_, mi) => at(y, mi) && !at(y, mi).partial));
+    const fullYears = years.filter((y) => MON.every((_, mi) => at(y, mi) && !at(y, mi).partial && same(at(y, mi), at(y, 0))));
     if (fullYears.length) {
       const idx = MON.map((_, mi) => fullYears.reduce((a, y) => a + at(y, mi).r / (MON.reduce((t, __, k) => t + at(y, k).r, 0) / 12), 0) / fullYears.length);
       cards.push(V.card('Chỉ số mùa vụ', `Doanh thu từng tháng so với trung bình tháng của năm (100% = bình thường). Các năm đủ 12 tháng: ${fullYears.join(', ')}.`, U.chart({
@@ -125,20 +127,22 @@
 
     /* bảng chi tiết */
     const rows = ser.map((s, i) => {
-      const prev = ser[i - 1], ly = byYM[C.addMonths(s.m, -12)];
+      const before = ser[i - 1], year = byYM[C.addMonths(s.m, -12)];
+      const prev = before && same(s, before) ? before : null, ly = year && same(s, year) ? year : null;
       return { s, mom: prev ? C.pct(s.perDay, prev.perDay) : null, yoy: ly ? C.pct(s.perDay, ly.perDay) : null, yoyTot: ly ? C.pct(s.r, ly.r) : null };
     });
     const pct = (v) => (v === null ? '' : U.delta(v));
+    const counted = !o.metrics || o.metrics.includes('q');
     root.append(h('div', { style: gap }, V.card('Chi tiết từng tháng', (o.days ? 'Bấm dấu + ở đầu dòng để xem từng ngày. ' : '') + 'MoM / YoY so theo doanh thu bình quân mỗi ngày để tháng chưa đủ ngày vẫn so sánh được. "YoY tổng" so tổng tháng.', U.dataTable({
       rows, sort: { k: 'm', dir: 'desc' }, pageSize: 24, csv: o.csv, rowId: (r) => r.s.m, expand: o.days ? (r) => daysTable(o, r.s.m) : undefined,
       cols: [
         { k: 'm', label: 'Tháng', get: (r) => r.s.m, fmt: (v, r) => U.monthVN(v) + (r.s.partial ? ' *' : '') },
-        { k: 'd', label: 'Ngày DL', num: true, get: (r) => r.s.days, fmt: (v, r) => (r.s.partial ? `${v}/${C.dIM(r.s.m)}` : v) },
+        { k: 'd', label: 'Ngày DL', num: true, get: (r) => r.s.dataDays || r.s.days, fmt: (v, r) => (r.s.partial ? `${v}/${C.dIM(r.s.m)}` : v) },
         { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.s.r, fmt: U.vnd },
         o.gross ? { k: 'gross', label: 'Gồm VAT', num: true, get: (r) => r.s.gross, fmt: U.vnd } : null,
         { k: 'pd', label: 'DT/ngày', num: true, get: (r) => r.s.perDay, fmt: U.vnd },
-        { k: 'q', label: o.countShort, num: true, get: (r) => r.s.q, fmt: U.int },
-        { k: 'asp', label: o.perCount, num: true, sum: false, get: (r) => (r.s.q ? r.s.r / r.s.q : 0), fmt: U.vnd },
+        counted ? { k: 'q', label: o.countShort, num: true, get: (r) => r.s.q, fmt: U.int } : null,
+        counted ? { k: 'asp', label: o.perCount, num: true, sum: false, get: (r) => (r.s.q ? r.s.r / r.s.q : 0), fmt: U.vnd } : null,
         { k: 'mom', label: 'MoM/ngày', num: true, get: (r) => r.mom, fmt: pct },
         { k: 'yoy', label: 'YoY/ngày', num: true, get: (r) => r.yoy, fmt: pct },
         { k: 'yoyT', label: 'YoY tổng', num: true, get: (r) => r.yoyTot, fmt: pct },

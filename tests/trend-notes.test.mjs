@@ -15,7 +15,7 @@ test('so tháng trước và cùng kỳ; tháng đang dở chỉ so bình quân/
   assert.equal(last.base, 300);
   assert.equal(last.total, undefined);
   assert.equal(last.perDay, 0); // 100/10 ngày = 300/30 ngày
-  assert.equal(T.against('2026-03', 1).perDay, 2);
+  assert.ok(Math.abs(T.against('2026-03', 1).perDay - 2) < 1e-9);
   assert.equal(T.against('2026-02', 12).miss, 'chưa có dữ liệu');
 });
 
@@ -33,7 +33,7 @@ test('lũy kế quy năm trước về cùng số ngày; thiếu một tháng th
 
 test('so bình quân 12 tháng trước chỉ khi đủ 12 tháng', () => {
   const T = N.build([...months(2025, 100), month('2026-01', 150)], 'r');
-  assert.equal(T.avg12('2026-01'), 0.5);
+  assert.ok(Math.abs(T.avg12('2026-01') - 0.5) < 1e-9);
   assert.equal(T.avg12('2025-12'), null);
 });
 
