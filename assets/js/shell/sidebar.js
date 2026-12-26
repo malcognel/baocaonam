@@ -55,7 +55,7 @@
       S.perms.data ? [
         h('div', null, 'Doanh thu đến ', h('b', null, S.M.asOfSales ? U.dateVN(S.M.asOfSales) : '–')),
         h('div', null, 'Tồn kho đến ', h('b', null, S.inv.asOf ? U.dateVN(S.inv.asOf) : '–')),
-        h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (!S.perms.manageData ? 'đồng bộ từ Google Drive' : S.from.sales === 'local' ? 'dữ liệu import trên máy này' : 'dữ liệu đóng gói')),
+        h('div', { style: { marginTop: '6px', opacity: .8 } }, 'Nguồn: ' + (!S.perms.manageData ? 'đồng bộ từ Google Drive' : SD.cloud.source(S))),
       ] : null,
       signed ? h('div', { style: { marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
         name ? h('span', { class: 'pill' }, name) : null,

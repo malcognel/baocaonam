@@ -19,6 +19,13 @@
       const s = this.cfg();
       await D.cloudCall(s.cloudUrl, s.cloudKey, 'put', { what: 'sales', data: S.sales });
       await D.cloudCall(s.cloudUrl, s.cloudKey, 'put', { what: 'inv', data: S.inv });
+      S.onDrive = true;
+    },
+    /* câu nói số đang xem lấy từ đâu. onDrive: true đã khớp Drive, false máy này mới hơn, chưa có là chưa hỏi được */
+    source(S) {
+      if (S.from.sales !== 'local') return 'dữ liệu đóng gói';
+      if (S.onDrive === true) return 'Google Drive, đã đồng bộ';
+      return S.onDrive === false ? 'máy này mới hơn Drive, chưa đẩy lên' : 'bản lưu trên máy này, chưa kiểm được với Drive';
     },
     async pull(S, what) {
       const s = this.cfg();
@@ -40,11 +47,12 @@
       const need = [];
       if (m.sales && (m.sales.updatedAt || '') > (S.sales.updatedAt || '')) need.push('sales');
       if (m.inv && (m.inv.updatedAt || '') > (S.inv.updatedAt || '')) need.push('inv');
-      if (need.length) {
-        await this.pull(S, need);
-        U.toast('Đã tải dữ liệu mới hơn từ Drive.');
-        S.render();
-      }
+      if (need.length) await this.pull(S, need);
+      const on = !['sales', 'inv'].some((w) => (S[w].updatedAt || '') > ((m[w] && m[w].updatedAt) || ''));
+      const changed = on !== S.onDrive;
+      S.onDrive = on;
+      if (need.length) U.toast('Đã tải dữ liệu mới hơn từ Drive.');
+      if (need.length || changed) S.render();
     },
   };
 
@@ -127,6 +135,7 @@
     await D.saveSales(S.sales);
     await D.saveInv(S.inv);
     S.from.sales = 'local'; S.from.inv = 'local';
+    S.onDrive = false; // vừa ghi vào máy, đẩy lên xong mới tính là đã đồng bộ
     S.rebuild();
     pending = [];
     lastResult = done;
@@ -159,7 +168,7 @@
           'Bấm "Ghi vào hệ thống": web thay cả tháng đó bằng file mới (vì file luôn tính từ ngày 01 nên bản mới là bản đầy đủ nhất). Các tháng khác giữ nguyên.',
           'Tồn kho cũng vậy: mỗi file mới thay ảnh chụp tồn cũ, lịch sử tổng tồn được giữ để vẽ biểu đồ.',
         ]),
-        V.statusCard('Nguồn đang dùng: ' + (S.from.sales === 'local' ? 'bản import trên máy/Drive (mới hơn bản đóng gói)' : 'bản đóng gói cùng web'), [
+        V.statusCard('Nguồn đang dùng: ' + SD.cloud.source(S), [
           ['Doanh thu', S.M && S.M.months.length ? `${S.M.months.length} tháng (${U.monthVN(S.M.firstMonth)} → ${U.monthVN(S.M.lastMonth)}), đến ${U.dateVN(S.M.asOfSales)}` : 'trống'],
           ['Tồn kho', S.inv.asOf ? `đến ${U.dateVN(S.inv.asOf)} · ${U.int(S.inv.rows.length)} dòng` : 'trống'],
           ['Cập nhật lần cuối', S.sales.updatedAt ? U.dtVN(S.sales.updatedAt) : '—'],
@@ -219,7 +228,7 @@
       const stamp = new Date().toISOString().slice(0, 10);
       root.append(h('div', { class: 'grid g2', style: { marginTop: '16px' } },
         h('div', { class: 'card' }, h('h3', null, 'Sao lưu & xuất bản'),
-          h('div', { class: 'hint' }, 'Dữ liệu import nằm trong trình duyệt của máy này. Hãy xuất ra file để lưu lên Drive / đưa lên GitHub, để máy khác cũng thấy.'),
+          h('div', { class: 'hint' }, SD.cloud.cfg() ? 'Máy này giữ một bản để mở nhanh; file đã ghi được đẩy lên Google Drive, máy khác tự tải về. Xuất file chỉ để sao lưu thêm.' : 'Dữ liệu import nằm trong trình duyệt của máy này. Hãy xuất ra file để lưu lên Drive / đưa lên GitHub, để máy khác cũng thấy.'),
           h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
             h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, U.ico('down'), ' Sao lưu (.json)'),
             h('button', { class: 'btn', onclick: () => jsonIn.click() }, U.ico('up'), ' Khôi phục từ sao lưu'), jsonIn,
