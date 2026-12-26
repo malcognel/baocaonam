@@ -28,7 +28,7 @@
     /* ô ngày đọc được thì hiện đủ ngày/tháng/năm để thấy đúng năm */
     const full = (v, c) => { const d = c && S.parseDate(v, SD.periods.today()); return d ? U.dateVN(d) : v; };
     function cell(r, c) {
-      return h('td', null, h('input', {
+      const input = h('input', {
         type: 'text', value: rows[r][c], placeholder: r ? '' : COLS[c][1], maxlength: c ? '10' : '40', inputmode: c ? 'numeric' : null,
         'data-at': `${r}-${c}`, 'aria-label': `${COLS[c][0]} dòng ${r + 1}`,
         oninput: (e) => { rows[r][c] = e.target.value; },
@@ -48,7 +48,14 @@
           draw();
           go(r, c);
         },
-      }));
+      });
+      if (!c) return h('td', null, input);
+      /* ô ngày: gõ tay hoặc bấm nút lịch */
+      const pick = h('button', {
+        type: 'button', class: 'dopen', tabindex: '-1', title: 'Chọn ngày trên lịch', 'aria-label': `Lịch ${COLS[c][0]} dòng ${r + 1}`,
+        onclick: () => U.datePicker(pick, { value: S.parseDate(rows[r][c], SD.periods.today()), onPick: (v) => { rows[r][c] = U.dateVN(v); input.value = rows[r][c]; } }),
+      }, U.ico('calendar'));
+      return h('td', null, h('span', { class: 'dcell' }, input, pick));
     }
     function draw() {
       box1.replaceChildren(U.sheet.table([['#'], ...COLS.map((x) => [x[0]])], rows.map((row, r) => h('tr', null, h('td', { class: 'mute' }, String(r + 1)), COLS.map((x, c) => cell(r, c))))));
@@ -68,7 +75,7 @@
     };
     draw();
     const box = U.modal('Thêm kỳ sale', h('div', null,
-      h('div', { class: 'hint' }, 'Gõ thẳng vào ô, hoặc chép 3 cột từ Excel rồi dán. Ngày gõ kiểu 12/12; bỏ trống Đến ngày là kỳ một ngày.'),
+      h('div', { class: 'hint' }, 'Gõ thẳng vào ô, hoặc chép 3 cột từ Excel rồi dán. Ngày gõ kiểu 12/12 hoặc bấm hình lịch; bỏ trống Đến ngày là kỳ một ngày.'),
       box1,
       h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'), U.btn('plus', 'Thêm 5 dòng', () => more(5)), U.btn('close', 'Đóng', () => box.close()))), { width: '640px' });
     go(0, 0);

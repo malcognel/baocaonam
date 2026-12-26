@@ -131,11 +131,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:1
 .salegrid table.t{width:100%;table-layout:fixed}
 .salegrid table.t th{cursor:default;padding:8px}
 .salegrid th:first-child{width:36px}
-.salegrid th:nth-child(n+3){width:24%}
+.salegrid th:nth-child(n+3){width:30%}
 .salegrid table.t td{padding:0;border-right:1px solid var(--line2)}
 .salegrid td:first-child{text-align:center}
 .salegrid input{width:100%;min-width:0;border:0;background:transparent;color:inherit;font:inherit;padding:10px 8px}
 .salegrid input:focus{outline:2px solid var(--brand);outline-offset:-2px}
+.salegrid .dcell{display:flex;align-items:center}
+.salegrid .dopen{flex:none;background:transparent;border:0;color:var(--ink2);cursor:pointer;padding:8px 6px}
+.salegrid .dopen:hover{color:var(--brand)}
+.salegrid .dopen svg{width:16px;height:16px;display:block}
 .promochips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .salelist{margin:8px 0}
 .salelist>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
