@@ -49,3 +49,29 @@ test('gắn, bỏ, xóa kỳ', () => {
   assert.deepEqual(S.assignChanges('k1', ''), { edits: { 'saleof:k1': null } });
   assert.deepEqual(S.removeChanges('a'), { edits: { 'sale:a': null } });
 });
+
+test('chương trình của kỳ: chỉ lấy chương trình còn tồn tại, đúng kỳ; báo cáo tính một đơn ở mỗi chương trình', () => {
+  const e = {
+    'sale:b': edits['sale:b'],
+    'promo:p1': { sale: 'b', name: 'Giảm 10%', kind: 'pct', value: '10%' },
+    'promo:p2': { sale: 'b', name: 'Freeship', kind: 'ship' },
+    'promo:p3': { sale: 'a', name: 'Kỳ khác', kind: 'pct' },
+    'saleof:k1': { id: 'b', p: ['p1', 'p2', 'p3', 'xoa'] },
+    'saleof:k2': { id: 'b' },
+  };
+  assert.deepEqual(S.promosOf(e, 'k1').map((x) => x.id), ['p2', 'p1']);
+  assert.deepEqual(S.promosOf({ 'promo:p1': e['promo:p1'], 'saleof:k1': e['saleof:k1'] }, 'k1'), []);
+  const r = S.promoReport([line('k1', '2026-12-11', 300), line('k2', '2026-12-12', 100)], e, 'b');
+  assert.deepEqual(r.rows.map((x) => [x.name, x.orders, x.net]), [['Freeship', 1, 300], ['Giảm 10%', 1, 300]]);
+  assert.equal(r.none, 1);
+});
+
+test('kiểm và lưu chương trình', () => {
+  const inSale = [{ id: 'p1', name: 'Giảm 10%' }];
+  assert.equal(S.promoError({ name: ' ' }, inSale), 'Chưa nhập tên chương trình.');
+  assert.match(S.promoError({ name: 'giảm 10%' }, inSale), /đã có chương trình/);
+  assert.equal(S.promoError({ name: 'Giảm 10%' }, inSale, 'p1'), '');
+  assert.deepEqual(S.savePromo('p9', 'b', { name: ' A ', kind: 'amt', value: ' 50k ' }), { edits: { 'promo:p9': { sale: 'b', name: 'A', kind: 'amt', value: '50k', note: '' } } });
+  assert.deepEqual(S.removePromo('p9'), { edits: { 'promo:p9': null } });
+  assert.deepEqual(S.assignChanges('k1', 'b', ['p1']), { edits: { 'saleof:k1': { id: 'b', p: ['p1'] } } });
+});

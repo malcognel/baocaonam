@@ -24,6 +24,7 @@
     if (id === 'data') return p.manageData;
     if (id === 'accounts') return p.accounts;
     if (id === 'd-import') return p.orders.import;
+    if (id === 'd-promo') return canSee(p, 'd-orders'); // khuyến mãi đi theo quyền xem đơn, máy chủ không phải đổi
     return !p.pages || p.pages.includes(id);
   }
   /* bỏ trang không được xem, rồi bỏ đường kẻ và tiêu đề nhóm không còn mục nào phía sau */

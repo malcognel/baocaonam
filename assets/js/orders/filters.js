@@ -24,6 +24,7 @@
       multi('st', 'Trạng thái đơn'),
       multi('type', 'Loại đơn'),
       multi('camp', 'Kỳ sale'),
+      multi('promos', 'Chương trình khuyến mãi'),
       multi('tags', 'Tag', (r) => (r.tags || []).map((t) => t.name)),
       multi('src', 'Nguồn'),
       multi('seller', 'NV bán hàng'),

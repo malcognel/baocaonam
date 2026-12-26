@@ -40,11 +40,10 @@
     }
 
     const { blank, copyOf, newId } = NS.actions;
-    const saleSetup = () => NS.sales.setup({ edits: () => store().edits, write });
-    if (NS.sales.wantSetup && (may.add || may.edit)) { NS.sales.wantSetup = false; setTimeout(saleSetup); } // bấm "Khai kỳ sale" từ Tổng quan
+    const addSale = () => NS.sales.editSale({ edits: () => store().edits, write });
 
     /* key = null: đơn mới nhập tay */
-    function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : [], saleId = key ? NS.sales.idOf(store().edits, key) : '') {
+    function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : [], sale = key ? NS.sales.pickOf(store().edits, key) : { id: '', p: [] }) {
       const listTags = () => NS.tags.list(store().edits);
       const pickTags = (ids, onDone, refresh) => NS.tags.popup({ row: { id: key ? store().orders[key].id : '', key }, edits: () => store().edits, write: after(refresh), draft: { ids, onDone } });
       // vai không xóa được thì đơn mới không có Hoàn tác (Hoàn tác = xóa), nói rõ ngay ở hộp xác nhận
@@ -52,12 +51,13 @@
       SD.cloudStore.store('products').cached().then((catalog) => NS.form(Object.assign({
         title, key, order, catalog, sold: applied(), warn: keep ? 'Chỉ Quản lý xóa được đơn đã lưu.' : '',
         tags: { ids: tagIds, list: listTags, pick: pickTags },
-        sale: { id: saleId, options: (date, current) => NS.sales.options(store().edits, date, current) },
+        sale: Object.assign({ options: (date, current) => NS.sales.options(store().edits, date, current), chips: (id, picked, changed) => NS.sales.chips(store().edits, id, picked, changed) }, sale),
         onSave: async (form, mode, ids, camp) => {
           const { id, key: at, changes } = NS.actions.saveChanges(store(), key, form, newId());
           const had = listTags().filter((t) => NS.tags.idsOf(store().edits, at).includes(t.id)).map((t) => t.id);
           if (String(had) !== String(ids)) changes.edits = Object.assign({}, changes.edits, NS.tags.assignChanges(at, ids).edits);
-          if (camp !== NS.sales.idOf(store().edits, at)) changes.edits = Object.assign({}, changes.edits, NS.sales.assignChanges(at, camp).edits);
+          const was = NS.sales.pickOf(store().edits, at);
+          if (camp.id !== was.id || camp.p.join() !== was.p.join()) changes.edits = Object.assign({}, changes.edits, NS.sales.assignChanges(at, camp.id, camp.p).edits);
           if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title, ids, camp);
           if (keep) U.toast(`Đã thêm đơn ${id}`);
           NS.warnMaster(store(), key, order, form);
@@ -94,7 +94,7 @@
     }
 
     const tagRow = (row, save = write) => NS.tags.popup({ row, edits: () => store().edits, write: save });
-    const copyRow = (row) => openForm(copyOf(row), null, 'Nhân bản đơn hàng', NS.tags.idsOf(store().edits, row.key), NS.sales.idOf(store().edits, row.key));
+    const copyRow = (row) => openForm(copyOf(row), null, 'Nhân bản đơn hàng', NS.tags.idsOf(store().edits, row.key), NS.sales.pickOf(store().edits, row.key));
     /* ghi xong thì vẽ lại chỗ đang mở (phiếu, popup sửa) */
     const after = (refresh) => async (changes, message) => { const ok = await write(changes, message); if (ok) refresh(); return ok; };
 
@@ -110,7 +110,7 @@
       reload: async () => { await Y.sync(); redraw(); },
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
-      extra: canTag ? [['calendar', 'Kỳ sale', saleSetup]] : [],
+      extra: canTag ? [['calendar', 'Thêm kỳ sale', addSale]] : [],
     });
     const onSelect = () => bar.set(picked().length);
 
@@ -136,7 +136,7 @@
           pickOf('type', 'Loại đơn'),
           { k: 'id', label: 'Hóa đơn', filter: 'text', get: (r) => r.id, fmt: (v, r) => [h('span', { class: 'link' }, v), r.edited ? [' ', h('span', { class: 'pill' }, 'đã sửa')] : null] },
           { k: 'tags', label: 'Tag', filter: 'text', get: (r) => r.tags.map((t) => t.name).join(', '), fmt: (v, r) => NS.tags.cell(r.tags, canTag ? () => tagRow(r) : null) },
-          NS.sales.column({ edits: () => store().edits, write, canTag }),
+          ...NS.sales.columns({ edits: () => store().edits, write, canTag }),
           word('cust', 'Người nhận'),
           word('tel', 'SĐT người nhận'),
           { k: 'ckind', label: 'Phân loại khách', filter: NS.customer.KINDS.map((v) => [v, v]), get: (r) => r.ckind },
@@ -169,11 +169,11 @@
       box.replaceChildren(shown.length ? list() : h('div', { class: 'mute' }, rows.length ? 'Không có đơn nào khớp bộ lọc.' : 'Không có đơn nào trong kỳ và bộ lọc đang chọn.'));
     }
     function draw() {
-      const allTags = NS.tags.list(store().edits), allSales = NS.sales.list(store().edits);
+      const allTags = NS.tags.list(store().edits), allSales = NS.sales.list(store().edits), allPromos = NS.sales.promos(store().edits);
       const all = NS.customer.allRows(); // phân loại khách xét trên mọi đơn, không theo kỳ đang lọc
       const kindOf = NS.customer.classifier(all);
       rows = all.filter((r) => keys.has(r.key))
-        .map((r) => { const sale = NS.sales.of(store().edits, r.key, allSales); return Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r), ckind: kindOf(r), camp: sale ? sale.name : '', campId: sale ? sale.id : '' }); });
+        .map((r) => { const sale = NS.sales.of(store().edits, r.key, allSales); return Object.assign(r, { tags: NS.tags.of(store().edits, r.key, allTags), kinds: NS.discount.names(r), ckind: kindOf(r), camp: sale ? sale.name : '', campId: sale ? sale.id : '', promos: NS.sales.promosOf(store().edits, r.key, allPromos).map((p) => p.name) }); });
       notice.replaceChildren(...(undo ? [V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); })] : []));
       drawList();
     }

@@ -5,7 +5,7 @@
   const NS = (SD.orders = SD.orders || {});
 
   /* open({ title, key (null = đơn mới), order, catalog, sold, channels, statuses, warn (câu thêm vào hộp xác nhận),
-     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, sale: { id, options(ngày, mã đang chọn) }, onSave(đơn, 'save'|'copy'|'new', mã tag, mã kỳ sale) }) */
+     tags: { ids, list(), pick(ids, chọn xong, vẽ lại) }, sale: { id, p, options(ngày, mã kỳ), chips(mã kỳ, Set đã chọn, báo đổi) }, onSave(đơn, 'save'|'copy'|'new', mã tag, { id, p }) }) */
   NS.form = ({ title, key, order, catalog, sold, channels, statuses, warn, tags, sale, onSave }) => {
     const U = SD.u;
     const h = U.h;
@@ -46,8 +46,14 @@
 
     /* kỳ sale: danh sách theo tháng của ngày tạo đơn, đổi ngày thì vẽ lại */
     let saleId = sale.id;
+    const picked = new Set(sale.p);
     const saleBox = h('div');
-    const drawSale = () => saleBox.replaceChildren(V.select(sale.options(o.t.slice(0, 10), saleId), saleId, (v) => { saleId = v; touch(); }));
+    const promoBox = h('div');
+    const drawPromo = () => promoBox.replaceChildren(sale.chips(saleId, picked, touch));
+    const drawSale = () => {
+      saleBox.replaceChildren(V.select(sale.options(o.t.slice(0, 10), saleId), saleId, (v) => { saleId = v; picked.clear(); touch(); drawPromo(); }));
+      drawPromo();
+    };
     drawSale();
 
     const rows = h('tbody');
@@ -96,7 +102,7 @@
       if (!((o.other || 0) >= 0)) return U.toast('Thu khác phải là số từ 0 trở lên.');
       if (!confirm(['Lưu đơn hàng này?', warn].filter(Boolean).join(' '))) return undefined;
       modal.close();
-      return onSave(o, mode, tagged().map((t) => t.id), saleId);
+      return onSave(o, mode, tagged().map((t) => t.id), { id: saleId, p: [...picked] });
     };
 
     drawLines();
@@ -118,6 +124,7 @@
           U.formRow('Ngày giao hàng', V.dateInput(o.ship || '', (v) => { o.ship = v; touch(); }, { clearable: true })),
           U.formRow('Trạng thái', pick('st', statuses)),
           h('div', { class: 'frow' }, h('span', null, 'Kỳ sale'), saleBox),
+          h('div', { class: 'frow' }, h('span', null, 'Chương trình KM'), promoBox),
           h('div', { class: 'frow' }, h('span', null, 'Tag'), tagBox),
           U.formRow('Kênh bán hàng', choose('ch', channels)),
           U.formRow('Đối tác giao hàng', choose('partner', O.distinct(sold, 'partner'))),

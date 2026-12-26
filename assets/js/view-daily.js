@@ -109,7 +109,7 @@
         const want = new Set(keys);
         SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
       };
-      rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale'), may: S.perms.orders })));
+      rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') })));
       if (!list.length) { empty(); return; }
 
       /* biểu đồ */

@@ -4,7 +4,7 @@
   'use strict';
   const SD = root.SD || (root.SD = {});
   const NS = (SD.orders = SD.orders || {});
-  const COMPUTED = ['key', 'd', 'time', 'type', 'q', 'gross', 'disc', 'net', 'edited', 'tags', 'kinds', 'ckind', 'camp', 'campId']; // chỉ để hiện bảng, không lưu
+  const COMPUTED = ['key', 'd', 'time', 'type', 'q', 'gross', 'disc', 'net', 'edited', 'tags', 'kinds', 'ckind', 'camp', 'campId', 'promos']; // chỉ để hiện bảng, không lưu
 
   const nowStamp = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   /* mã có giây trong ngày nên đơn tạo sau luôn xếp sau: hai đơn cùng số, cùng phút vẫn đúng thứ tự mới, cũ */

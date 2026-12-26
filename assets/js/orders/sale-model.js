@@ -1,13 +1,16 @@
 /* Kỳ sale của đơn online: dữ liệu và số báo cáo (không đụng giao diện; test ở tests/sales-period.test.mjs).
    Lưu chung trong store.edits như tag, nên đồng bộ mọi máy và nhập lại file không mất:
-     'sale:<mã kỳ>'     = { name, from, to }
-     'saleof:<khóa đơn>' = { id: mã kỳ } */
+     'sale:<mã kỳ>'            = { name, from, to }
+     'promo:<mã chương trình>' = { sale: mã kỳ, name, kind, value, note }
+     'saleof:<khóa đơn>'       = { id: mã kỳ, p: [mã chương trình] } */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
   const NS = (SD.orders = SD.orders || {});
   const DEF = 'sale:';
   const OF = 'saleof:';
+  const PROMO = 'promo:';
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
   const list = (edits) => Object.entries(edits || {})
     .filter(([k]) => k.startsWith(DEF))
@@ -33,7 +36,27 @@
 
   const saveChanges = (id, form) => ({ edits: { [DEF + id]: { name: String(form.name).trim(), from: form.from, to: form.to } } });
   const removeChanges = (id) => ({ edits: { [DEF + id]: null } });
-  const assignChanges = (key, id) => ({ edits: { [OF + key]: id ? { id } : null } });
+  const assignChanges = (key, id, p) => ({ edits: { [OF + key]: id ? Object.assign({ id }, p && p.length ? { p } : {}) : null } });
+
+  /* chương trình khuyến mãi của một kỳ (bỏ sale thì lấy tất cả) */
+  const promos = (edits, sale) => Object.entries(edits || {})
+    .filter(([k, v]) => k.startsWith(PROMO) && (!sale || v.sale === sale))
+    .map(([k, v]) => ({ id: k.slice(PROMO.length), sale: v.sale, name: v.name, kind: v.kind, value: v.value || '', note: v.note || '' }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const pickOf = (edits, key) => { const r = (edits && edits[OF + key]) || {}; return { id: r.id || '', p: r.p || [] }; };
+  /* chương trình đã chọn của một đơn; kỳ hoặc chương trình đã xóa thì bỏ */
+  const promosOf = (edits, key, all) => {
+    const pick = pickOf(edits, key);
+    if (!pick.id || !(edits || {})[DEF + pick.id]) return [];
+    return (all || promos(edits)).filter((x) => x.sale === pick.id && pick.p.includes(x.id));
+  };
+  function promoError(form, inSale, id) {
+    const name = String(form.name || '').trim();
+    if (!name) return 'Chưa nhập tên chương trình.';
+    return inSale.some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase()) ? 'Kỳ này đã có chương trình tên đó.' : '';
+  }
+  const savePromo = (id, sale, form) => ({ edits: { [PROMO + id]: { sale, name: String(form.name).trim(), kind: form.kind, value: String(form.value || '').trim(), note: String(form.note || '').trim() } } });
+  const removePromo = (id) => ({ edits: { [PROMO + id]: null } });
 
   const days = (from, to) => (from > to ? 0 : Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1);
 
@@ -58,6 +81,19 @@
     });
   }
 
-  NS.sales = { list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, report };
+  /* số của từng chương trình trong một kỳ; một đơn nhiều chương trình thì tính ở mỗi chương trình.
+     none: đơn của kỳ chưa chọn chương trình nào */
+  function promoReport(lines, edits, sale) {
+    const mine = lines.filter((l) => idOf(edits, l.key) === sale);
+    const all = promos(edits, sale);
+    const chosen = new Map(mine.map((l) => [l.key, promosOf(edits, l.key, all).map((x) => x.id)]));
+    const rows = all.map((x) => {
+      const ls = mine.filter((l) => chosen.get(l.key).includes(x.id));
+      return Object.assign({}, x, NS.analysis.measure(ls), { keys: NS.analysis.orderKeys(ls) });
+    });
+    return { rows, none: NS.analysis.orderKeys(mine.filter((l) => !chosen.get(l.key).length)).length };
+  }
+
+  NS.sales = { newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, report, promos, pickOf, promosOf, promoError, savePromo, removePromo, promoReport };
   if (typeof module !== 'undefined' && module.exports) module.exports = NS.sales;
 })(typeof window !== 'undefined' ? window : globalThis);
