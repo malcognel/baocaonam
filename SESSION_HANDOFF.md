@@ -3,10 +3,11 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261226043826`, đã đẩy `main`. 191/191 test đạt.
+- Bản đang chạy: `20261226050113`, đã đẩy `main`. 193/193 test đạt.
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.
 - 26/12: "Thêm kỳ sale" là bảng gõ kiểu Excel (`orders/sale-form.js`): nhiều kỳ một lượt, dán 3 cột từ Excel, ngày gõ ngày/tháng. Chưa thử dán từ Excel thật. Ô ngày bấm hình lịch chọn được; mỗi dòng có nút nhân bản và xóa (xóa dòng có chữ thì hỏi và hoàn tác được).
+- 26/12: chương trình khuyến mãi là danh mục riêng (tab "Chương trình", `orders/promo-programs.js`, `orders/promo-form.js`); kỳ sale tích chọn chương trình (`sale:` có `p`) và có Tháng (`m`, bỏ trống thì tự tính); báo cáo theo kỳ và theo chương trình tách riêng. Chủ dự án: số liệu chỉ để thống kê, chưa cần đúng logic, chưa đồng bộ chương trình từ phần mềm cũ.
 - 26/12: nhãn "Nguồn" ở chân thanh bên và trang Dữ liệu nói đúng đã khớp Drive hay chưa (`SD.cloud.source`). Cậu từng báo thấy "chưa đồng bộ Drive" ở vài trang: chưa rõ đúng nhãn này hay cảnh báo lỗi trên máy khác, cần ảnh chụp.
 - 26/12: trang Marketing hiện bài Đang chạy, Ngừng tiêu, Đã tắt; bài không còn chạy thì không đề nghị tắt. Mỗi bài có ảnh nhỏ, rê chuột xem ảnh và nội dung, popup có đường dẫn xem bản thật (`marketing/ad-view.js`, `MarketingAds.gs`). Đã kiểm trên web thật: 62/63 bài có ảnh. Bài nhiều ảnh mới hiện một ảnh.
 - 26/12: trang Xu hướng & mùa vụ cho Tổng quan chung; rê chuột hoặc chạm ở 4 trang xu hướng xem so tháng trước, cùng kỳ, lưu ý; nút Cách đọc. Trang SUNDAY dùng chung component. Không cần deploy Apps Script.
