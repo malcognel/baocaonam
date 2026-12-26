@@ -3,7 +3,9 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261225111045`, đã đẩy `main`. 173/173 test đạt, mọi file JS qua `node --check`.
+- Bản đang chạy: `20261226032702`, đã đẩy `main`. 178/178 test đạt, mọi file JS qua `node --check`.
+- 26/12: trang Xu hướng & mùa vụ cho Tổng quan chung; rê chuột hoặc chạm ở 4 trang xu hướng xem so tháng trước, cùng kỳ, lưu ý; nút Cách đọc. Trang SUNDAY dùng chung component. Không cần deploy Apps Script.
+- Chưa xử lý: trang xu hướng SUNDAY so số 2026 (chưa VAT) với 2025 (gồm VAT), mới chỉ ghi lưu ý trong hộp. Trang mới chưa kiểm với số moments và đơn Online thật trên máy.
 - Apps Script: Version 18. File CukCuk trên dự án Apps Script tên `Untitled.gs`, khác bản trong repo: không ghi đè.
 - Mới trong bản này: số trên đỉnh mọi biểu đồ cột (`common/bar-values.js`); icon Marketing thành biểu đồ cột; bấm lại mục menu đang mở thì tải lại trang; nhập file đơn báo đơn có tag/sửa sắp biến mất; hàng và hồ sơ khách xóa trên web (từ bản này trở đi) không bị file dựng lại. Không cần deploy Apps Script.
 - So kỳ và biểu đồ nhỏ: ô chỉ số và bảng chi tiết ở Doanh số Online, Marketing, Khách hàng, Sản phẩm, Tổng quan chung, SUNDAY, moments, Biến động, Tồn kho, Tìm sản phẩm. Kỳ so: từ ngày 01 thì cùng những ngày tháng trước, còn lại là khoảng liền trước (`SD.compare`).
