@@ -128,6 +128,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:1
 .adcard-links{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px}
 .adcard-links a{text-decoration:none}
 .promochips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.salelist{margin:8px 0}
+.salelist>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.salelist>div>div{flex:1;min-width:200px;overflow-wrap:anywhere}
 .adnote{border-left:4px solid var(--line2);padding:4px 0 4px 10px;margin:10px 0;line-height:1.55}
 .adnote.good{border-left-color:var(--up)}.adnote.warn{border-left-color:var(--warn)}.adnote.bad{border-left-color:var(--down)}
 .adprod{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)}

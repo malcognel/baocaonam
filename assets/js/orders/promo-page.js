@@ -1,20 +1,28 @@
-/* Trang Doanh số Online · Khuyến mãi: khai kỳ sale từng tháng, các chương trình của mỗi kỳ và số đơn, doanh thu. */
+/* Trang Doanh số Online · Khuyến mãi: danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm một kỳ mở popup chương trình.
+   Popup khai kỳ, khai chương trình ở orders/sale.js. */
 (function () {
   'use strict';
   const SD = window.SD;
   const NS = SD.orders;
   const S = NS.sales;
-  let month = null;
+  const flt = { preset: 'all', from: null, to: null };
+  const detail = { open: false, values: {} };
+  const table = {};
+  const selected = new Set();
+  const EDGE = { from: '0000-01-01', to: '9999-12-31' };
 
   (SD.views = SD.views || {})['d-promo'] = (state) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
-    const root = h('div');
     const may = state.perms.orders;
     const canEdit = may.add || may.edit;
-    const gap = { marginTop: '14px' };
     let undo = null;
+    let rows = []; // theo ô Kỳ ở đầu trang
+    let all = [];
+    let lines = [];
+    let grid = null;
+    let popup = null; // vẽ lại popup đang mở
     const edits = () => SD.daily.cached().edits;
 
     async function write(changes, message) {
@@ -24,58 +32,128 @@
       draw();
       return true;
     }
-    const addSale = () => S.editSale({ date: month === SD.periods.today().slice(0, 7) ? null : month + '-01', edits, write, onSaved: (id, form) => { month = form.from.slice(0, 7); draw(); } });
+    const undoBar = () => (undo ? V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); }) : null);
     const open = (title, keys) => {
       const want = new Set(keys);
       const store = SD.daily.cached();
       NS.listPopup({ title, may, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
     };
+    const addSale = () => S.editSale({ edits, write });
 
-    function saleCard(sale, lines) {
-      const report = S.promoReport(lines, edits(), sale.id);
-      const num = (k, label, fmt) => ({ k, label, num: true, sum: false, get: (r) => r[k], fmt: (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v)) });
-      const name = (v, r) => [v, canEdit && r && r.id ? [' ', h('button', {
-        class: 'btn', type: 'button', title: 'Sửa chương trình ' + r.name, 'aria-label': 'Sửa chương trình ' + r.name,
-        onclick: (e) => { e.stopPropagation(); S.editPromo({ sale, promo: { id: r.id, name: r.name, kind: r.kind, value: r.value, note: r.note }, edits, write }); },
-      }, U.ico('edit'))] : null];
-      const table = report.rows.length ? U.dataTable({
-        rows: report.rows, onRow: (r) => (r.keys.length ? open(`Đơn · ${r.name}`, r.keys) : U.toast('Chưa có đơn nào chọn chương trình này.')),
+    async function removeSales(list) {
+      if (!list.length) return;
+      const what = list.length === 1 ? `kỳ sale "${list[0].name}"` : `${list.length} kỳ sale`;
+      if (!confirm(`Xóa ${what} và các chương trình trong đó? Đơn đang chọn thành chưa chọn, trên mọi máy. Ngay sau đó có thể Hoàn tác.`)) return;
+      selected.clear();
+      await write({ edits: Object.assign({}, ...list.map((s) => S.removeChanges(s.id).edits)) }, `Đã xóa ${what}`);
+    }
+
+    /* popup một kỳ sale: từng chương trình kèm số đơn, doanh thu */
+    function view(sale) {
+      const body = h('div');
+      let box = null;
+      const fill = () => {
+        const s = all.find((x) => x.id === sale.id);
+        if (!s) { box.close(); popup = null; return; }
+        const report = S.promoReport(lines, edits(), s.id);
+        const item = (p) => h('div', null,
+          h('div', null, h('b', null, S.promoLabel(p)),
+            h('div', { class: 'mute' }, [NS.discount.KINDS[p.kind], p.note].filter(Boolean).join(' · ')),
+            h('div', null, `${U.int(p.orders)} đơn · doanh thu ${U.vnd(p.net)} đ · giảm ${U.vnd(p.disc)} đ`)),
+          p.keys.length ? h('button', { class: 'btn', type: 'button', onclick: () => open(`Đơn · ${p.name}`, p.keys) }, 'Xem đơn') : null,
+          canEdit ? h('button', { class: 'btn', type: 'button', title: 'Sửa chương trình ' + p.name, 'aria-label': 'Sửa chương trình ' + p.name,
+            onclick: () => S.editPromo({ sale: s, promo: { id: p.id, name: p.name, kind: p.kind, value: p.value, note: p.note }, edits, write }) }, U.ico('edit')) : null);
+        body.replaceChildren(...[
+          undoBar(),
+          h('h3', null, s.name),
+          h('div', { class: 'mute' }, `${S.span(s)} · ${U.int(s.orders)} đơn · doanh thu ${U.vnd(s.net)} đ · giảm ${U.vnd(s.disc)} đ` + (report.none ? ` · ${U.int(report.none)} đơn chưa chọn chương trình` : '')),
+          h('div', { class: 'salelist' }, report.rows.length ? report.rows.map(item) : h('div', { class: 'mute' }, 'Kỳ này chưa có chương trình nào.')),
+          report.rows.length > 1 ? h('div', { class: 'hint' }, 'Một đơn chọn nhiều chương trình thì tính ở mỗi chương trình, nên cộng lại có thể lớn hơn tổng của kỳ.') : null,
+          h('div', { class: 'mfoot' },
+            canEdit ? [U.btn('plus', 'Thêm chương trình', () => S.editPromo({ sale: s, edits, write }), 'pri'), U.btn('edit', 'Sửa kỳ', () => S.editSale({ sale: s, edits, write }))] : null,
+            s.keys.length ? U.btn('search', 'Đơn của kỳ', () => open(`Đơn kỳ ${s.name}`, s.keys)) : null,
+            U.btn('close', 'Đóng', () => box.close())),
+        ].filter(Boolean));
+      };
+      box = U.modal('Chi tiết kỳ sale', body, { width: '640px' });
+      popup = () => { if (body.isConnected) fill(); };
+      fill();
+    }
+
+    const bar = U.toolbar({
+      readOnly: !canEdit,
+      add: addSale,
+      edit: () => { const s = rows.find((r) => selected.has(r.id)); if (!s) return; if (canEdit) S.editSale({ sale: s, edits, write }); else view(s); },
+      remove: () => removeSales(rows.filter((r) => selected.has(r.id))),
+      reload: async () => { await SD.daily.sync(); draw(); },
+      export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
+      columns: (at) => grid && grid.columns(at),
+    });
+    const fields = [
+      { k: 'find', label: 'Tìm kỳ sale, chương trình', type: 'text', quick: true, get: (r) => [r.name, ...r.promos] },
+      { k: 'month', label: 'Tháng', type: 'multi', get: (r) => r.month },
+      { k: 'promos', label: 'Chương trình khuyến mãi', type: 'multi', get: (r) => r.promos },
+      { k: 'kinds', label: 'Loại chương trình', type: 'multi', get: (r) => r.kinds },
+      { k: 'orders', label: 'Số đơn', type: 'range', get: (r) => r.orders },
+      { k: 'net', label: 'Doanh thu (đ)', type: 'range', get: (r) => Math.round(r.net) },
+    ];
+    const panel = U.filterPanel({ fields, state: detail, onChange: () => drawList() });
+    const notice = h('div');
+    const top = h('div');
+    const box = h('div');
+    const root = h('div', null, notice, top, h('div', { class: 'card' }, bar.el, panel.el, box));
+
+    function list(shown) {
+      const show = (fmt) => (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v));
+      const num = (k, label, fmt, more) => Object.assign({ k, label, num: true, filter: 'num', get: (r) => r[k], fmt: show(fmt) }, more);
+      const day = (k, label) => ({ k, label, filter: 'date', get: (r) => r[k], fmt: (v) => (v ? U.dateVN(v) : '') });
+      grid = U.dataTable({
+        rows: shown, state: table, sheet: true, pageSize: 50, csv: 'ky-sale', selected, rowId: (r) => r.id, onSelect: () => bar.set(selected.size),
+        sort: { k: 'from', dir: 'desc' }, onRow: view, openKey: 'name',
         cols: [
-          { k: 'name', label: 'Chương trình', get: (r) => r.name, cls: 'wrap', fmt: name },
-          { k: 'kind', label: 'Loại', get: (r) => NS.discount.KINDS[r.kind] || '' },
-          { k: 'value', label: 'Mức', get: (r) => r.value },
-          { k: 'note', label: 'Điều kiện', get: (r) => r.note, cls: 'wrap' },
-          num('orders', 'Số đơn', U.int), num('net', 'Doanh thu', U.vnd), num('disc', 'Giảm giá', U.vnd),
+          { k: 'name', label: 'Kỳ sale', filter: 'text', get: (r) => r.name },
+          day('from', 'Từ ngày'), day('to', 'Đến ngày'),
+          { k: 'promos', label: 'Chương trình', filter: 'text', get: (r) => r.promos.join(', ') },
+          num('orders', 'Số đơn', U.int), num('q', 'Sản phẩm', U.int), num('net', 'Doanh thu', U.vnd),
+          num('aov', 'TB mỗi đơn', U.vnd, { sum: false }), num('perDay', 'Doanh thu mỗi ngày', U.vnd, { sum: false }),
+          num('delta', 'Δ mỗi ngày so kỳ trước', (v) => U.delta(v), { sum: false, filter: undefined }),
+          num('off', '% Giảm giá', (v) => U.pct0(v), { sum: false, filter: undefined }),
+          num('loose', 'Đơn chưa chọn kỳ', U.int, { sum: false }),
         ],
-      }).el : h('div', { class: 'mute' }, 'Kỳ này chưa có chương trình nào.');
-      const total = `${U.int(sale.orders)} đơn · doanh thu ${U.vnd(sale.net)} đ · giảm ${U.vnd(sale.disc)} đ` + (report.none ? ` · ${U.int(report.none)} đơn chưa chọn chương trình` : '');
-      const act = canEdit ? h('div', { class: 'promochips' },
-        U.btn('plus', 'Thêm chương trình', () => S.editPromo({ sale, edits, write }), 'pri'),
-        U.btn('edit', 'Sửa kỳ', () => S.editSale({ sale, edits, write }))) : null;
-      return V.card(sale.name, `${S.span(sale)} · ${total}`, h('div', null, act, table));
+      });
+      return grid.el;
+    }
+    function drawList() {
+      const shown = panel.apply(rows);
+      const visible = new Set(shown.map((r) => r.id));
+      [...selected].forEach((id) => { if (!visible.has(id)) selected.delete(id); }); // không xóa nhầm kỳ đang bị lọc ẩn
+      bar.set(selected.size);
+      grid = null;
+      box.replaceChildren(shown.length ? list(shown) : h('div', { class: 'mute' }, all.length ? 'Không có kỳ sale nào khớp bộ lọc.' : 'Chưa khai kỳ sale nào. Bấm "Thêm mới" để khai kỳ đầu tiên.'));
     }
 
     function draw() {
-      if (!SD.daily.cached()) { root.replaceChildren(V.banner('info', 'Đang mở dữ liệu đã nhập…')); return; }
-      root.replaceChildren();
-      const note = SD.daily.syncNote();
-      if (note) root.append(note);
-      if (undo) root.append(V.undoBanner([undo.message], () => { const u = undo; write({ orders: u.orders, edits: u.edits }).then((ok) => ok && U.toast('Đã hoàn tác.')); }));
+      if (!SD.daily.cached()) { notice.replaceChildren(V.banner('info', 'Đang mở dữ liệu đã nhập…')); return; }
       const store = SD.daily.cached();
-      const lines = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
+      lines = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
       const last = lines.reduce((a, l) => (l.d > a ? l.d : a), '');
-      const all = S.report(lines, store.edits, last);
-      const now = SD.periods.today().slice(0, 7);
-      const months = [...new Set([now, ...all.map((s) => s.from.slice(0, 7))])].sort().reverse();
-      if (!months.includes(month)) month = now;
-      root.append(V.card(null, null, h('div', null,
-        h('div', { class: 'promochips' },
-          V.select(months.map((m) => [m, U.monthVN(m)]), month, (v) => { month = v; draw(); }),
-          canEdit ? U.btn('calendar', 'Thêm kỳ sale', addSale, 'pri') : null),
-        h('div', { class: 'hint' }, 'Số liệu tính trên đơn chưa hủy, mọi kênh. Chọn kỳ và chương trình cho đơn ở trang Đơn hàng. Một đơn chọn nhiều chương trình thì tính ở mỗi chương trình, nên cộng các dòng có thể lớn hơn tổng của kỳ.'))));
-      const shown = all.filter((s) => S.inMonth(s, month)).reverse();
-      if (!shown.length) root.append(h('div', { style: gap }, V.banner('info', 'Tháng này chưa khai kỳ sale nào.')));
-      shown.forEach((s) => root.append(h('div', { style: gap }, saleCard(s, lines))));
+      all = S.report(lines, store.edits, last).map((s) => {
+        const promos = S.promos(store.edits, s.id);
+        return Object.assign(s, { month: U.monthVN(s.from.slice(0, 7)), promos: promos.map((p) => p.name), kinds: [...new Set(promos.map((p) => NS.discount.KINDS[p.kind]).filter(Boolean))] });
+      });
+      const quick = SD.periods.range(flt.preset);
+      if (quick) { flt.from = quick.from; flt.to = quick.to; }
+      if (flt.preset === 'all') { flt.from = null; flt.to = null; }
+      rows = all.filter((s) => s.to >= (flt.from || EDGE.from) && s.from <= (flt.to || EDGE.to));
+
+      const dateInput = (key) => V.dateInput(flt[key], (v) => { flt.preset = 'custom'; flt[key] = v; if (flt.from && flt.to && flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = v; draw(); });
+      top.replaceChildren(V.filterCard(V.fields(
+        V.field('Kỳ', V.periodSelect(['all', ...SD.periods.LIST.map(([k]) => k), 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
+        V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
+        V.field('Đến ngày', dateInput('to'), { tag: 'div' }))));
+      notice.replaceChildren(...[SD.daily.syncNote(), undoBar()].filter(Boolean));
+      drawList();
+      if (popup) popup();
     }
 
     draw();
