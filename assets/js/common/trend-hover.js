@@ -24,7 +24,7 @@
 
     /* các dòng so sánh của một tháng; withYtd = false khi hộp đã ghi lũy kế ở trên */
     const rows = (m, withYtd) => {
-      const prev = T.against(m, 1), last = T.against(m, 12), ytd = withYtd && C.ytd(m), avg = T.avg12(m);
+      const prev = T.against(m, 1), last = T.against(m, 12), ytd = withYtd && m.slice(5) !== '01' && C.ytd(m), avg = T.avg12(m);
       return [
         [`Tháng trước (${U.monthVN(prev.key)})`, against(prev)],
         [`Cùng kỳ (${U.monthVN(last.key)})`, against(last)],
