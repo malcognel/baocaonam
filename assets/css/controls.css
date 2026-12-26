@@ -127,11 +127,17 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:1
 .adcard-foot span{flex:none;border:1px solid var(--line2);border-radius:8px;padding:3px 8px;font-size:11.5px}
 .adcard-links{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px}
 .adcard-links a{text-decoration:none}
+.promotabs{display:flex;gap:8px;margin-bottom:12px}
 .salegrid{margin:10px 0}
 .salegrid table.t{width:100%;table-layout:fixed}
 .salegrid table.t th{cursor:default;padding:8px}
 .salegrid th:first-child{width:36px}
-.salegrid th:nth-child(n+3){width:30%}
+.salegrid th:nth-child(3),.salegrid th:nth-child(4){width:19%}
+.salegrid th:nth-child(5){width:15%}
+.salegrid th:nth-child(6){width:18%}
+.salegrid td.rmonth .sel{width:100%;border:0;border-radius:0;box-shadow:none;background-color:transparent;font:inherit;padding:10px 4px}
+.salegrid td.rpromo{text-align:center;overflow:hidden}
+.salegrid .rpromo .otags{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .salegrid th:last-child{width:68px}
 .salegrid td.ract{white-space:nowrap;text-align:center}
 .salegrid table.t td{padding:0;border-right:1px solid var(--line2)}
@@ -142,6 +148,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:1
 .salegrid .dopen{flex:none;background:transparent;border:0;color:var(--ink2);cursor:pointer;padding:8px 6px}
 .salegrid .dopen:hover{color:var(--brand)}
 .salegrid .dopen svg{width:16px;height:16px;display:block}
+@media (max-width:700px){.salegrid table.t{min-width:760px}}
 @media (max-width:560px){.salegrid th:first-child,.salegrid td:first-child{display:none}.salegrid input{padding:10px 4px}.salegrid .dopen{padding:8px 4px}.salegrid table.t th{padding:8px 4px}.salegrid th:last-child{width:54px}.salegrid .ract .dopen{padding:8px 3px}}
 .promochips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .salelist{margin:8px 0}

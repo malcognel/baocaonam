@@ -110,6 +110,7 @@
         SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
       };
       rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') })));
+      rootEl.append(h('div', { style: gap }, SD.orders.sales.programCard({ lines: counted, edits: store.edits, sales: SD.orders.sales.list(store.edits), open, csv: csv('chuong-trinh') })));
       if (!list.length) { empty(); return; }
 
       /* biểu đồ */

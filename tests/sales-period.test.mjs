@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('../assets/js/orders/analysis.js');
 const S = require('../assets/js/orders/sale-model.js');
+require('../assets/js/orders/sale-report.js');
 
 const edits = {
   'sale:a': { name: 'Sale 11.11', from: '2026-11-10', to: '2026-11-11' },
@@ -50,12 +51,12 @@ test('gắn, bỏ, xóa kỳ', () => {
   assert.deepEqual(S.removeChanges('a'), { edits: { 'sale:a': null } });
 });
 
-test('chương trình của kỳ: chỉ lấy chương trình còn tồn tại, đúng kỳ; báo cáo tính một đơn ở mỗi chương trình', () => {
+test('chương trình của kỳ: chỉ lấy chương trình còn tồn tại, đã tích cho kỳ; báo cáo tính một đơn ở mỗi chương trình', () => {
   const e = {
-    'sale:b': edits['sale:b'],
-    'promo:p1': { sale: 'b', name: 'Giảm 10%', kind: 'pct', value: '10%' },
-    'promo:p2': { sale: 'b', name: 'Freeship', kind: 'ship' },
-    'promo:p3': { sale: 'a', name: 'Kỳ khác', kind: 'pct' },
+    'sale:b': { ...edits['sale:b'], p: ['p1', 'p2', 'xoa'] },
+    'promo:p1': { name: 'Giảm 10%', kind: 'pct', value: '10%' },
+    'promo:p2': { name: 'Freeship', kind: 'ship' },
+    'promo:p3': { name: 'Không tích cho kỳ này', kind: 'pct' },
     'saleof:k1': { id: 'b', p: ['p1', 'p2', 'p3', 'xoa'] },
     'saleof:k2': { id: 'b' },
   };
@@ -69,9 +70,10 @@ test('chương trình của kỳ: chỉ lấy chương trình còn tồn tại, 
 test('kiểm và lưu chương trình', () => {
   const inSale = [{ id: 'p1', name: 'Giảm 10%' }];
   assert.equal(S.promoError({ name: ' ' }, inSale), 'Chưa nhập tên chương trình.');
-  assert.match(S.promoError({ name: 'giảm 10%' }, inSale), /đã có chương trình/);
+  assert.match(S.promoError({ name: ' giảm 10% ' }, inSale), /đã có chương trình/);
   assert.equal(S.promoError({ name: 'Giảm 10%' }, inSale, 'p1'), '');
-  assert.deepEqual(S.savePromo('p9', 'b', { name: ' A ', kind: 'amt', value: ' 50k ' }), { edits: { 'promo:p9': { sale: 'b', name: 'A', kind: 'amt', value: '50k', note: '' } } });
+  assert.deepEqual(S.savePromo('p9', { name: ' A ', kind: 'amt', value: ' 50k ' }), { edits: { 'promo:p9': { name: 'A', kind: 'amt', value: '50k', note: '' } } });
+  assert.deepEqual(S.saveChanges('s', { name: 'K', from: '2027-01-01', to: '2027-01-02', p: ['p1'] }), { edits: { 'sale:s': { name: 'K', from: '2027-01-01', to: '2027-01-02', p: ['p1'] } } });
   assert.deepEqual(S.removePromo('p9'), { edits: { 'promo:p9': null } });
   assert.deepEqual(S.assignChanges('k1', 'b', ['p1']), { edits: { 'saleof:k1': { id: 'b', p: ['p1'] } } });
 });
@@ -103,4 +105,30 @@ test('dán từ Excel và đọc bảng', () => {
   assert.match(S.gridForms([['', '1/1', '']], '2026-12-26').error, /^Dòng 1: chưa nhập tên/);
   assert.match(S.gridForms([['', '', ''], ['a', '99/1', '']], '2026-12-26').error, /^Dòng 2: không đọc được ngày "99\/1"/);
   assert.equal(S.gridForms([['', '', '']], '2026-12-26').error, 'Chưa nhập kỳ sale nào.');
+});
+
+test('tháng của kỳ: tự tính theo số ngày, chọn tay thì theo tay', () => {
+  assert.equal(S.monthOf('2026-11-30', '2026-12-03'), '2026-12');
+  assert.equal(S.monthOf('2026-12-31', '2027-01-01'), '2026-12');
+  assert.equal(S.monthOf('2026-12-12', '2026-12-12'), '2026-12');
+  const e = { 'sale:a': { name: 'A', from: '2026-11-30', to: '2026-12-03' }, 'sale:b': { name: 'B', from: '2026-12-30', to: '2026-12-31', m: '2027-01' } };
+  assert.deepEqual(S.list(e).map((s) => [s.month, s.m]), [['2026-12', ''], ['2027-01', '2027-01']]);
+  assert.deepEqual(S.choices(S.list(e), '2027-01-05', '').map((s) => s.id), ['b']);
+  assert.deepEqual(S.saveChanges('b', { name: 'B', from: '2026-12-30', to: '2026-12-31', m: '2027-01' }).edits['sale:b'].m, '2027-01');
+  assert.deepEqual(S.gridForms([['K', '1/1', '', [], '2027-02']], '2026-12-26').forms[0].m, '2027-02');
+});
+
+test('báo cáo theo chương trình: cộng mọi kỳ có nó, đơn nhiều chương trình tính ở mỗi cái, không tính chương trình ngoài kỳ', () => {
+  const promo = (name) => ({ name, kind: 'pct', value: '' });
+  const e = {
+    ...edits,
+    'sale:a': { ...edits['sale:a'], p: ['p1'] }, 'sale:b': { ...edits['sale:b'], p: ['p1', 'p3'] },
+    'promo:p1': promo('Freeship'), 'promo:p3': promo('Giảm 10%'), 'promo:p4': promo('Chưa gắn kỳ'),
+    'saleof:k1': { id: 'a', p: ['p1'] }, 'saleof:k2': { id: 'b', p: ['p1', 'p3'] }, 'saleof:k3': { id: 'a', p: ['p3'] },
+  };
+  const lines = [line('k1', '2026-11-10', 300), line('k2', '2026-12-12', 100), line('k3', '2026-11-11', 50)];
+  const r = S.programReport(lines, e, S.list(e));
+  assert.deepEqual(r.map((x) => [x.name, x.orders, x.net, x.sales]), [['Freeship', 2, 400, ['Sale 11.11', 'Sale 12.12']], ['Giảm 10%', 1, 100, ['Sale 12.12']]]);
+  assert.deepEqual(S.programReport(lines, e, S.list(e).filter((s) => s.id === 'b'), true).map((x) => [x.name, x.net]), [['Freeship', 100], ['Giảm 10%', 100], ['Chưa gắn kỳ', 0]]);
+  assert.deepEqual(S.gridForms([['K', '1/1', '', ['p1']]], '2026-12-26').forms[0].p, ['p1']);
 });

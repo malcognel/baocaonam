@@ -17,7 +17,7 @@
   S.chips = (edits, sale, picked, onChange) => {
     const h = SD.u.h;
     const list = sale ? S.promos(edits, sale) : [];
-    if (!list.length) return h('span', { class: 'mute' }, sale ? 'Kỳ này chưa khai chương trình' : 'Chọn kỳ sale trước');
+    if (!list.length) return h('span', { class: 'mute' }, sale ? 'Kỳ này chưa chọn chương trình' : 'Chọn kỳ sale trước');
     const box = h('div', { class: 'promochips' });
     const draw = () => box.replaceChildren(...list.map((p) => SD.vc.chip(S.promoLabel(p), {
       tag: 'span', on: picked.has(p.id), title: [NS.discount.KINDS[p.kind], p.note].filter(Boolean).join(' · '),
@@ -83,6 +83,33 @@
     }];
   };
 
+  const revenueChart = (rows) => (rows.length > 1 ? SD.u.chart({
+    type: 'bar',
+    data: { labels: rows.map((r) => r.name), datasets: [{ label: 'Doanh thu', backgroundColor: '#7a6cff', data: rows.map((r) => Math.round(r.net)) }] },
+    options: { plugins: { legend: { display: false }, tooltip: SD.u.moneyTip }, scales: { y: { beginAtZero: true, ticks: { callback: SD.u.shortAxis } } } },
+  }) : null);
+  const num = (k, label, fmt, more) => Object.assign({ k, label, num: true, get: (r) => r[k], fmt: (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v)) }, more);
+
+  /* khối báo cáo theo chương trình (tách khỏi báo cáo theo kỳ). sales: các kỳ được tính. open(tiêu đề, khóa đơn) */
+  S.programCard = ({ lines, edits, sales, open, csv }) => {
+    const rows = S.programReport(lines, edits, sales);
+    const U = SD.u;
+    if (!rows.length) return SD.vc.card('Theo chương trình', 'Chưa kỳ sale nào có chương trình. Tạo ở tab Chương trình của trang Khuyến mãi, tích vào kỳ sale, rồi chọn cho từng đơn ở trang Đơn hàng', null);
+    const text = (k, label, get) => ({ k, label, get, cls: 'wrap' });
+    const table = U.dataTable({
+      rows, csv, onRow: (r) => (r.keys.length ? open(`Đơn · ${r.name}`, r.keys) : U.toast('Chương trình này chưa có đơn nào được chọn.')),
+      cols: [
+        text('name', 'Chương trình', (r) => r.name),
+        text('kind', 'Loại', (r) => NS.discount.KINDS[r.kind] || ''),
+        text('value', 'Mức', (r) => r.value),
+        text('sales', 'Kỳ sale', (r) => r.sales.join(', ')),
+        num('orders', 'Số đơn', U.int, { sum: false }), num('q', 'Sản phẩm', U.int, { sum: false }), num('net', 'Doanh thu', U.vnd, { sum: false }),
+        num('aov', 'TB mỗi đơn', U.vnd, { sum: false }), num('off', 'Giảm giá', (v) => U.pct0(v), { sum: false }),
+      ],
+    }).el;
+    return SD.vc.card('Theo chương trình', 'Cộng mọi kỳ sale có chương trình đó. Đơn chọn nhiều chương trình thì tính ở mỗi chương trình. Bấm một dòng để xem đơn', SD.u.h('div', null, revenueChart(rows.filter((r) => r.orders)), table));
+  };
+
   /* khối báo cáo ở Tổng quan, chưa khai kỳ nào vẫn hiện để biết khai ở đâu. open(tiêu đề, khóa đơn) mở danh sách đơn */
   S.card = ({ lines, edits, last, open, csv }) => {
     const rows = S.report(lines, edits, last);
@@ -92,11 +119,11 @@
     const go = h('div', null, U.btn('calendar', rows.length ? 'Kỳ sale và chương trình' : 'Khai kỳ sale', () => { location.hash = 'd-promo'; }, rows.length ? '' : 'pri'));
     if (!rows.length) return V.card('Theo kỳ sale', 'Chưa khai kỳ sale nào. Khai ở trang Khuyến mãi, rồi chọn cho từng đơn ở trang Đơn hàng', go);
     const sold = rows.filter((r) => r.orders);
-    const num = (k, label, fmt, more) => Object.assign({ k, label, num: true, get: (r) => r[k], fmt: (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v)) }, more);
     const table = U.dataTable({
       rows: rows.slice().reverse(), csv, onRow: (r) => (r.keys.length ? open(`Đơn kỳ ${r.name}`, r.keys) : U.toast('Kỳ này chưa có đơn nào được chọn.')),
       cols: [
         { k: 'name', label: 'Kỳ sale', get: (r) => r.name, cls: 'wrap' },
+        { k: 'month', label: 'Tháng', get: (r) => r.month, fmt: (v) => (v ? U.monthVN(v) : '') },
         { k: 'from', label: 'Thời gian', get: (r) => r.from, fmt: (v, r) => (r && r.from ? span(r) : '') },
         num('orders', 'Số đơn', U.int), num('q', 'Sản phẩm', U.int), num('net', 'Doanh thu', U.vnd),
         num('aov', 'TB mỗi đơn', U.vnd, { sum: false }), num('perDay', 'Doanh thu mỗi ngày', U.vnd, { sum: false }),
@@ -105,11 +132,7 @@
         num('loose', 'Đơn chưa chọn kỳ', U.int, { sum: false }),
       ],
     }).el;
-    const chart = sold.length > 1 ? U.chart({
-      type: 'bar',
-      data: { labels: sold.map((r) => r.name), datasets: [{ label: 'Doanh thu', backgroundColor: '#7a6cff', data: sold.map((r) => Math.round(r.net)) }] },
-      options: { plugins: { legend: { display: false }, tooltip: U.moneyTip }, scales: { y: { beginAtZero: true, ticks: { callback: U.shortAxis } } } },
-    }) : null;
+    const chart = revenueChart(sold);
     return V.card('Theo kỳ sale', 'Tính trên đơn đã chọn kỳ, theo kênh và trạng thái đang lọc, không phụ thuộc ô Kỳ ở trên. Bấm một dòng để xem đơn. "Đơn chưa chọn kỳ" là đơn nằm trong những ngày của kỳ mà chưa được chọn', h('div', null, go, chart, table));
   };
 })();

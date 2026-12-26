@@ -1,5 +1,5 @@
-/* Trang Doanh số Online · Khuyến mãi: danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm một kỳ mở popup chương trình.
-   Popup khai kỳ, khai chương trình ở orders/sale.js. */
+/* Trang Doanh số Online · Khuyến mãi, hai tab: "Kỳ sale" (danh sách có bộ lọc như trang Đơn hàng, bấm một kỳ mở popup)
+   và "Chương trình" (orders/promo-programs.js). Popup khai ở orders/sale-form.js, orders/promo-form.js. */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -10,6 +10,8 @@
   const table = {};
   const selected = new Set();
   const EDGE = { from: '0000-01-01', to: '9999-12-31' };
+  const TABS = [['sale', 'Kỳ sale'], ['program', 'Chương trình']];
+  let tab = 'sale';
 
   (SD.views = SD.views || {})['d-promo'] = (state) => {
     const U = SD.u;
@@ -43,7 +45,7 @@
     async function removeSales(list) {
       if (!list.length) return;
       const what = list.length === 1 ? `kỳ sale "${list[0].name}"` : `${list.length} kỳ sale`;
-      if (!confirm(`Xóa ${what} và các chương trình trong đó? Đơn đang chọn thành chưa chọn, trên mọi máy. Ngay sau đó có thể Hoàn tác.`)) return;
+      if (!confirm(`Xóa ${what}? Đơn đang chọn thành chưa chọn, trên mọi máy. Chương trình vẫn còn trong danh mục. Ngay sau đó có thể Hoàn tác.`)) return;
       selected.clear();
       await write({ edits: Object.assign({}, ...list.map((s) => S.removeChanges(s.id).edits)) }, `Đã xóa ${what}`);
     }
@@ -62,15 +64,22 @@
             h('div', null, `${U.int(p.orders)} đơn · doanh thu ${U.vnd(p.net)} đ · giảm ${U.vnd(p.disc)} đ`)),
           p.keys.length ? h('button', { class: 'btn', type: 'button', onclick: () => open(`Đơn · ${p.name}`, p.keys) }, 'Xem đơn') : null,
           canEdit ? h('button', { class: 'btn', type: 'button', title: 'Sửa chương trình ' + p.name, 'aria-label': 'Sửa chương trình ' + p.name,
-            onclick: () => S.editPromo({ sale: s, promo: { id: p.id, name: p.name, kind: p.kind, value: p.value, note: p.note }, edits, write }) }, U.ico('edit')) : null);
+            onclick: () => S.editPromo({ promo: S.promos(edits()).find((x) => x.id === p.id), edits, write }) }, U.ico('edit')) : null);
+        const choose = () => S.promoPicker({
+          edits, picked: s.p, write,
+          onPick: (ids) => {
+            if (!confirm(`Lưu chương trình của kỳ "${s.name}"? Đơn đang chọn chương trình bị bỏ thì không tính nữa.`)) return;
+            write(S.saveChanges(s.id, Object.assign({}, s, { p: ids })), `Đã lưu chương trình của kỳ ${s.name}`);
+          },
+        });
         body.replaceChildren(...[
           undoBar(),
           h('h3', null, s.name),
-          h('div', { class: 'mute' }, `${S.span(s)} · ${U.int(s.orders)} đơn · doanh thu ${U.vnd(s.net)} đ · giảm ${U.vnd(s.disc)} đ` + (report.none ? ` · ${U.int(report.none)} đơn chưa chọn chương trình` : '')),
+          h('div', { class: 'mute' }, `${U.monthVN(s.month)} · ${S.span(s)} · ${U.int(s.orders)} đơn · doanh thu ${U.vnd(s.net)} đ · giảm ${U.vnd(s.disc)} đ` + (report.none ? ` · ${U.int(report.none)} đơn chưa chọn chương trình` : '')),
           h('div', { class: 'salelist' }, report.rows.length ? report.rows.map(item) : h('div', { class: 'mute' }, 'Kỳ này chưa có chương trình nào.')),
           report.rows.length > 1 ? h('div', { class: 'hint' }, 'Một đơn chọn nhiều chương trình thì tính ở mỗi chương trình, nên cộng lại có thể lớn hơn tổng của kỳ.') : null,
           h('div', { class: 'mfoot' },
-            canEdit ? [U.btn('plus', 'Thêm chương trình', () => S.editPromo({ sale: s, edits, write }), 'pri'), U.btn('edit', 'Sửa kỳ', () => S.editSale({ sale: s, edits, write }))] : null,
+            canEdit ? [U.btn('plus', 'Chọn chương trình', choose, 'pri'), U.btn('edit', 'Sửa kỳ', () => S.editSale({ sale: s, edits, write }))] : null,
             s.keys.length ? U.btn('search', 'Đơn của kỳ', () => open(`Đơn kỳ ${s.name}`, s.keys)) : null,
             U.btn('close', 'Đóng', () => box.close())),
         ].filter(Boolean));
@@ -91,7 +100,7 @@
     });
     const fields = [
       { k: 'find', label: 'Tìm kỳ sale, chương trình', type: 'text', quick: true, get: (r) => [r.name, ...r.promos] },
-      { k: 'month', label: 'Tháng', type: 'multi', get: (r) => r.month },
+      { k: 'month', label: 'Tháng', type: 'multi', get: (r) => U.monthVN(r.month) },
       { k: 'promos', label: 'Chương trình khuyến mãi', type: 'multi', get: (r) => r.promos },
       { k: 'kinds', label: 'Loại chương trình', type: 'multi', get: (r) => r.kinds },
       { k: 'orders', label: 'Số đơn', type: 'range', get: (r) => r.orders },
@@ -101,7 +110,10 @@
     const notice = h('div');
     const top = h('div');
     const box = h('div');
-    const root = h('div', null, notice, top, h('div', { class: 'card' }, bar.el, panel.el, box));
+    const tabs = h('div', { class: 'promotabs' });
+    const saleCard = h('div', { class: 'card' }, bar.el, panel.el, box);
+    const body = h('div');
+    const root = h('div', null, notice, tabs, top, body);
 
     function list(shown) {
       const show = (fmt) => (v) => (v === null || v === undefined || v === '' ? '–' : fmt(v));
@@ -112,6 +124,7 @@
         sort: { k: 'from', dir: 'desc' }, onRow: view, openKey: 'name',
         cols: [
           { k: 'name', label: 'Kỳ sale', filter: 'text', get: (r) => r.name },
+          { k: 'month', label: 'Tháng', filter: [...new Set(shown.map((r) => r.month))].sort().map((v) => [v, U.monthVN(v)]), get: (r) => r.month, fmt: (v) => (v ? U.monthVN(v) : '') },
           day('from', 'Từ ngày'), day('to', 'Đến ngày'),
           { k: 'promos', label: 'Chương trình', filter: 'text', get: (r) => r.promos.join(', ') },
           num('orders', 'Số đơn', U.int), num('q', 'Sản phẩm', U.int), num('net', 'Doanh thu', U.vnd),
@@ -139,7 +152,7 @@
       const last = lines.reduce((a, l) => (l.d > a ? l.d : a), '');
       all = S.report(lines, store.edits, last).map((s) => {
         const promos = S.promos(store.edits, s.id);
-        return Object.assign(s, { month: U.monthVN(s.from.slice(0, 7)), promos: promos.map((p) => p.name), kinds: [...new Set(promos.map((p) => NS.discount.KINDS[p.kind]).filter(Boolean))] });
+        return Object.assign(s, { promos: promos.map((p) => p.name), kinds: [...new Set(promos.map((p) => NS.discount.KINDS[p.kind]).filter(Boolean))] });
       });
       const quick = SD.periods.range(flt.preset);
       if (quick) { flt.from = quick.from; flt.to = quick.to; }
@@ -152,7 +165,8 @@
         V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
         V.field('Đến ngày', dateInput('to'), { tag: 'div' }))));
       notice.replaceChildren(...[SD.daily.syncNote(), undoBar()].filter(Boolean));
-      drawList();
+      tabs.replaceChildren(...TABS.map(([k, label]) => V.chip(label, { on: tab === k, onClick: () => { tab = k; draw(); } })));
+      if (tab === 'sale') { body.replaceChildren(saleCard); drawList(); } else body.replaceChildren(S.programList({ lines, edits, sales: rows, write, open, may, redraw: draw }));
       if (popup) popup();
     }
 
