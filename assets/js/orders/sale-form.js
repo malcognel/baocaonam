@@ -13,36 +13,53 @@
     return { name, from: day('from', 'Từ ngày'), to: day('to', 'Đến ngày') };
   };
 
-  /* popup thêm kỳ sale, một hoặc nhiều kỳ một lượt; ngày điền sẵn theo date.
-     onSaved(mã, kỳ): kỳ vừa thêm chứa ngày date, không có thì kỳ đầu */
+  /* popup thêm kỳ sale: bảng gõ như Excel, dán khối ô từ Excel được, Enter xuống dòng.
+     date: ngày của đơn đang mở, điền sẵn dòng đầu. onSaved(mã, kỳ): kỳ vừa thêm chứa ngày đó, không có thì kỳ đầu */
   S.addSales = ({ date, edits, write, onSaved }) => {
     const U = SD.u;
     const h = U.h;
-    const start = date || SD.periods.today();
-    const forms = [{ name: '', from: start, to: start }];
-    const listBox = h('div');
-    const rows = []; // ô của mỗi dòng dựng một lần, thêm dòng không mất chữ đang gõ
-    function add() {
-      const last = forms[forms.length - 1];
-      forms.push({ name: '', from: last.from, to: last.to });
-      draw();
-      rows[rows.length - 1].name.focus();
-    }
-    function draw() {
-      listBox.replaceChildren(...forms.map((form, i) => {
-        if (!rows[i]) rows[i] = fields(form);
-        const r = rows[i];
-        return h('div', { class: 'salerow' },
-          h('div', { class: 'sn' }, r.name), h('span', { class: 'mute' }, 'từ'), r.from, h('span', { class: 'mute' }, 'đến'), r.to,
-          forms.length > 1 ? h('button', { class: 'btn', type: 'button', title: 'Bỏ dòng này', 'aria-label': 'Bỏ dòng này', onclick: () => { forms.splice(i, 1); rows.splice(i, 1); draw(); } }, U.ico('close')) : null);
+    const COLS = [['Tên kỳ sale', 'Sale 12.12'], ['Từ ngày', '12/12'], ['Đến ngày', '12/12']];
+    let rows = Array.from({ length: 5 }, () => ['', '', '']);
+    if (date) rows[0] = ['', U.dateVN(date), U.dateVN(date)];
+    const box1 = h('div', { class: 'salegrid' });
+    const at = (r, c) => box1.querySelector(`input[data-at="${r}-${c}"]`);
+    const go = (r, c) => { const el = at(r, c); if (el) { el.focus(); el.select(); } };
+    const more = (n) => { for (let i = 0; i < n; i += 1) rows.push(['', '', '']); draw(); };
+    /* ô ngày đọc được thì hiện đủ ngày/tháng/năm để thấy đúng năm */
+    const full = (v, c) => { const d = c && S.parseDate(v, SD.periods.today()); return d ? U.dateVN(d) : v; };
+    function cell(r, c) {
+      return h('td', null, h('input', {
+        type: 'text', value: rows[r][c], placeholder: r ? '' : COLS[c][1], maxlength: c ? '10' : '40', inputmode: c ? 'numeric' : null,
+        'data-at': `${r}-${c}`, 'aria-label': `${COLS[c][0]} dòng ${r + 1}`,
+        oninput: (e) => { rows[r][c] = e.target.value; },
+        onchange: (e) => { rows[r][c] = full(e.target.value, c); e.target.value = rows[r][c]; },
+        onkeydown: (e) => {
+          const step = e.key === 'Enter' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          if (r + step >= rows.length) more(1);
+          go(r + step, c);
+        },
+        onpaste: (e) => {
+          const text = e.clipboardData.getData('text');
+          if (!/[\t\n]/.test(text.trim())) return; // một ô: dán như thường
+          e.preventDefault();
+          rows = S.paste(rows, text, r, c).map((row) => row.map(full));
+          draw();
+          go(r, c);
+        },
       }));
     }
+    function draw() {
+      box1.replaceChildren(U.sheet.table([['#'], ...COLS.map((x) => [x[0]])], rows.map((row, r) => h('tr', null, h('td', { class: 'mute' }, String(r + 1)), COLS.map((x, c) => cell(r, c))))));
+    }
     const save = async () => {
-      const made = S.batch(forms, S.list(edits()), S.newId);
-      if (made.error) return U.toast(made.error);
+      const typed = S.gridForms(rows, SD.periods.today());
+      const made = typed.error ? typed : S.batch(typed.forms, S.list(edits()), S.newId);
+      if (made.error) return U.toast(made.error, 6000);
       const names = made.added.map((x) => x.name).join(', ');
       const what = made.added.length === 1 ? `kỳ sale ${names}` : `${made.added.length} kỳ sale: ${names}`;
-      if (!confirm(`Thêm ${what}?`)) return undefined;
+      if (!confirm(`Thêm ${made.added.length} kỳ sale?\n` + made.added.map((x) => `${x.name}: ${U.dateVN(x.from)} – ${U.dateVN(x.to)}`).join('\n'))) return undefined;
       if (!(await write(made.changes, `Đã thêm ${what}`))) return undefined;
       box.close();
       const hit = made.added.find((x) => date && x.from <= date && date <= x.to) || made.added[0];
@@ -50,9 +67,11 @@
       return undefined;
     };
     draw();
-    const box = U.modal('Thêm kỳ sale', h('div', null, listBox,
-      h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'), U.btn('plus', 'Thêm kỳ nữa', add), U.btn('close', 'Đóng', () => box.close()))), { width: '640px' });
-    rows[0].name.focus();
+    const box = U.modal('Thêm kỳ sale', h('div', null,
+      h('div', { class: 'hint' }, 'Gõ thẳng vào ô, hoặc chép 3 cột từ Excel rồi dán. Ngày gõ kiểu 12/12; bỏ trống Đến ngày là kỳ một ngày.'),
+      box1,
+      h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'), U.btn('plus', 'Thêm 5 dòng', () => more(5)), U.btn('close', 'Đóng', () => box.close()))), { width: '640px' });
+    go(0, 0);
   };
 
   /* popup sửa một kỳ sale; không truyền sale thì mở popup thêm */

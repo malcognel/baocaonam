@@ -77,6 +77,48 @@
   const savePromo = (id, sale, form) => ({ edits: { [PROMO + id]: { sale, name: String(form.name).trim(), kind: form.kind, value: String(form.value || '').trim(), note: String(form.note || '').trim() } } });
   const removePromo = (id) => ({ edits: { [PROMO + id]: null } });
 
+  /* ngày gõ tay: 12/12, 12/12/26, 12-12-2026. Không ghi năm thì lấy năm làm ngày gần today nhất. Sai thì '' */
+  function parseDate(text, today) {
+    const m = /^\s*(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2}|\d{4}))?\s*$/.exec(String(text || ''));
+    if (!m) return '';
+    const iso = (y) => {
+      const d = new Date(Date.UTC(y, m[2] - 1, m[1]));
+      return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === Number(m[1]) ? d.toISOString().slice(0, 10) : '';
+    };
+    if (m[3]) return iso(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]));
+    const now = Date.parse(today);
+    const year = Number(today.slice(0, 4));
+    return [year - 1, year, year + 1].map(iso).filter(Boolean).sort((a, b) => Math.abs(Date.parse(a) - now) - Math.abs(Date.parse(b) - now))[0] || '';
+  }
+
+  /* dán khối ô từ Excel vào bảng, bắt đầu ở (row, col). rows: [[tên, từ, đến]]. Trả bảng mới, thiếu dòng thì thêm */
+  function paste(rows, text, row, col) {
+    const next = rows.map((r) => r.slice());
+    String(text).replace(/[\r\n]+$/, '').split(/\r?\n/).forEach((line, i) => {
+      while (next.length <= row + i) next.push(['', '', '']);
+      line.split('\t').forEach((v, j) => { if (col + j < 3) next[row + i][col + j] = v.trim(); });
+    });
+    return next;
+  }
+
+  /* bảng gõ tay thành danh sách kỳ: dòng trống bỏ, bỏ trống Đến ngày là kỳ một ngày. Trả { forms } hoặc { error } */
+  function gridForms(rows, today) {
+    const forms = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      const [name, a, b] = rows[i].map((v) => String(v || '').trim());
+      if (!name && !a && !b) continue;
+      const bad = (text) => ({ error: `Dòng ${i + 1}: ${text}` });
+      if (!name) return bad('chưa nhập tên kỳ sale.');
+      if (!a) return bad('chưa nhập Từ ngày.');
+      const from = parseDate(a, today);
+      const to = b ? parseDate(b, today) : from;
+      if (!from) return bad(`không đọc được ngày "${a}". Gõ kiểu ngày/tháng, ví dụ 12/12.`);
+      if (!to) return bad(`không đọc được ngày "${b}". Gõ kiểu ngày/tháng, ví dụ 13/12.`);
+      forms.push({ name, from, to });
+    }
+    return forms.length ? { forms } : { error: 'Chưa nhập kỳ sale nào.' };
+  }
+
   const days = (from, to) => (from > to ? 0 : Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1);
 
   /* lines: dòng hàng đã lọc kênh, trạng thái (mọi ngày); last: ngày có đơn mới nhất. Trả một dòng mỗi kỳ, cũ trước.
@@ -113,6 +155,6 @@
     return { rows, none: NS.analysis.orderKeys(mine.filter((l) => !chosen.get(l.key).length)).length };
   }
 
-  NS.sales = { batch, newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, report, promos, pickOf, promosOf, promoError, savePromo, removePromo, promoReport };
+  NS.sales = { parseDate, paste, gridForms, batch, newId, list, idOf, of, inMonth, choices, error, saveChanges, removeChanges, assignChanges, report, promos, pickOf, promosOf, promoError, savePromo, removePromo, promoReport };
   if (typeof module !== 'undefined' && module.exports) module.exports = NS.sales;
 })(typeof window !== 'undefined' ? window : globalThis);

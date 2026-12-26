@@ -87,3 +87,20 @@ test('thêm nhiều kỳ một lượt: bỏ dòng trống, chặn trùng giữa
   assert.match(S.batch([twice, { name: 'x', from: '2027-04-02', to: '2027-04-01' }], [], id).error, /^x: Từ ngày/);
   assert.equal(S.batch([{ name: ' ' }], [], id).error, 'Chưa nhập tên kỳ sale.');
 });
+
+test('ngày gõ tay: thiếu năm thì lấy năm gần hôm nay nhất, ngày không có thật thì bỏ', () => {
+  assert.equal(S.parseDate('12/12', '2026-12-26'), '2026-12-12');
+  assert.equal(S.parseDate('1/1', '2026-12-26'), '2027-01-01');
+  assert.equal(S.parseDate('30-12', '2027-01-05'), '2026-12-30');
+  assert.equal(S.parseDate('5.6.27', '2026-12-26'), '2027-06-05');
+  for (const bad of ['31/2', '12/13', 'abc', '']) assert.equal(S.parseDate(bad, '2026-12-26'), '');
+});
+
+test('dán từ Excel và đọc bảng', () => {
+  const rows = S.paste([['', '', ''], ['x', '', '']], '1.1\t1/1\t2/1\r\n2.2\t2/2\t\r\n', 1, 0);
+  assert.deepEqual(rows, [['', '', ''], ['1.1', '1/1', '2/1'], ['2.2', '2/2', '']]);
+  assert.deepEqual(S.gridForms(rows, '2026-12-26').forms, [{ name: '1.1', from: '2027-01-01', to: '2027-01-02' }, { name: '2.2', from: '2027-02-02', to: '2027-02-02' }]);
+  assert.match(S.gridForms([['', '1/1', '']], '2026-12-26').error, /^Dòng 1: chưa nhập tên/);
+  assert.match(S.gridForms([['', '', ''], ['a', '99/1', '']], '2026-12-26').error, /^Dòng 2: không đọc được ngày "99\/1"/);
+  assert.equal(S.gridForms([['', '', '']], '2026-12-26').error, 'Chưa nhập kỳ sale nào.');
+});
