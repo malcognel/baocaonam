@@ -57,8 +57,31 @@
       }, U.ico('calendar'));
       return h('td', null, h('span', { class: 'dcell' }, input, pick));
     }
+    const undo = U.undoStack();
+    const blank = (row) => row.every((v) => !String(v).trim());
+    /* xóa một dòng đang nhập; dòng có chữ thì hỏi trước và hoàn tác được. Luôn còn ít nhất một dòng */
+    function drop(r) {
+      const row = rows[r];
+      const what = `dòng ${r + 1}${row[0].trim() ? ` (${row[0].trim()})` : ''}`;
+      if (!blank(row) && !confirm(`Xóa ${what}? Ngay sau đó có thể Hoàn tác.`)) return;
+      rows.splice(r, 1);
+      const filled = rows.length === 0;
+      if (filled) rows.push(['', '', '']);
+      draw();
+      if (!blank(row)) undo.push(`Đã xóa ${what}`, () => { if (filled && rows.length === 1 && blank(rows[0])) rows.pop(); rows.splice(r, 0, row); draw(); });
+    }
+    /* chép dòng xuống ngay dưới, con trỏ nằm ở tên để sửa (hai kỳ cùng tên trùng ngày thì không lưu được) */
+    function copy(r) {
+      rows.splice(r + 1, 0, rows[r].slice());
+      draw();
+      go(r + 1, 0);
+    }
+    const act = (icon, label, fn) => h('button', { type: 'button', class: 'dopen', tabindex: '-1', title: label, 'aria-label': label, onclick: fn }, U.ico(icon));
     function draw() {
-      box1.replaceChildren(U.sheet.table([['#'], ...COLS.map((x) => [x[0]])], rows.map((row, r) => h('tr', null, h('td', { class: 'mute' }, String(r + 1)), COLS.map((x, c) => cell(r, c))))));
+      box1.replaceChildren(U.sheet.table([['#'], ...COLS.map((x) => [x[0]]), ['']], rows.map((row, r) => h('tr', null,
+        h('td', { class: 'mute' }, String(r + 1)),
+        COLS.map((x, c) => cell(r, c)),
+        h('td', { class: 'ract' }, act('copy', `Nhân bản dòng ${r + 1}`, () => copy(r)), act('trash', `Xóa dòng ${r + 1}`, () => drop(r)))))));
     }
     const save = async () => {
       const typed = S.gridForms(rows, SD.periods.today());
@@ -77,6 +100,7 @@
     const box = U.modal('Thêm kỳ sale', h('div', null,
       h('div', { class: 'hint' }, 'Gõ thẳng vào ô, hoặc chép 3 cột từ Excel rồi dán. Ngày gõ kiểu 12/12 hoặc bấm hình lịch; bỏ trống Đến ngày là kỳ một ngày.'),
       box1,
+      undo.el,
       h('div', { class: 'mfoot' }, U.btn('check', 'Lưu', save, 'pri'), U.btn('plus', 'Thêm 5 dòng', () => more(5)), U.btn('close', 'Đóng', () => box.close()))), { width: '640px' });
     go(0, 0);
   };
