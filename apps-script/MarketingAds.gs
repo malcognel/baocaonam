@@ -32,20 +32,14 @@ function metaView_(ad) {
   return view;
 }
 
-function metaGet_(url) {
-  var res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + prop_('META_TOKEN') }, muteHttpExceptions: true });
-  var j = JSON.parse(res.getContentText());
-  if (j.error) throw new Error('Meta: ' + j.error.message);
-  return j;
-}
-
-/** { id bài: view }, hỏi nhiều bài một lượt */
+/** { id bài: view }, hỏi nhiều bài một lượt. Meta bỏ tham số ?ids= từ v26.0 nên lọc trên danh sách bài của tài khoản */
 function metaViews_(ids) {
-  var root = metaBase_().replace(/act_[^\/]*$/, '');
+  var base = metaBase_();
   var out = {};
   for (var i = 0; i < ids.length; i += META_VIEW_BATCH) {
-    var got = metaGet_(root + '?ids=' + ids.slice(i, i + META_VIEW_BATCH).join(',') + '&fields=' + encodeURIComponent(META_VIEW_FIELDS));
-    Object.keys(got).forEach(function (id) { out[id] = metaView_(got[id]); });
+    var filter = JSON.stringify([{ field: 'ad.id', operator: 'IN', value: ids.slice(i, i + META_VIEW_BATCH) }]);
+    metaPages_(base + '/ads?limit=' + META_VIEW_BATCH + '&fields=' + encodeURIComponent('id,' + META_VIEW_FIELDS) + '&filtering=' + encodeURIComponent(filter))
+      .forEach(function (ad) { out[ad.id] = metaView_(ad); });
   }
   return out;
 }

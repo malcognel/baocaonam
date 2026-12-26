@@ -104,3 +104,15 @@ test('Apps Script: lấy ảnh, chữ, đường dẫn xem bài; lượt lỗi t
   keep(ads, { info: { a: { view: v }, b: { view: v } } });
   assert.deepEqual([ads.info.a.view, ads.info.b.view.thumb], [v, 'mới']);
 });
+
+test('Apps Script: hỏi ảnh bài qua danh sách bài có lọc id, không dùng ?ids=', () => {
+  const urls = [];
+  const day = { date_start: '2026-12-24', ad_id: '7', ad_name: 'A', spend: '1' };
+  Object.assign(globalThis, { META_MSG: 'm', metaBase_: () => 'https://graph.facebook.com/v/act_1', metaShift_: (d) => d,
+    metaPages_: (u) => (urls.push(u), /time_increment/.test(u) ? [day] : /filtering/.test(u) ? [{ id: '7', creative: { thumbnail_url: 'https://t' } }] : []) });
+  const out = require('../apps-script/MarketingAds.gs').fetch('2026-12-25');
+  assert.equal(urls.length, 4);
+  assert.doesNotMatch(urls[3], /[?&]ids=|[{}\[\]" ]/);
+  assert.match(decodeURIComponent(urls[3]), /"field":"ad.id","operator":"IN","value":\["7"\]/);
+  assert.deepEqual([out.info['7'].view.thumb, out.viewError], ['https://t', undefined]);
+});
