@@ -3,12 +3,13 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261226051754`, đã đẩy `main`. 196/196 test đạt.
+- Bản đang chạy: `20261226150227`, đã đẩy `main`. 196/196 test đạt.
+- 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.
 - 26/12: "Thêm kỳ sale" là bảng gõ kiểu Excel (`orders/sale-form.js`): nhiều kỳ một lượt, dán 3 cột từ Excel, ngày gõ ngày/tháng. Chưa thử dán từ Excel thật. Ô ngày bấm hình lịch chọn được; mỗi dòng có nút nhân bản và xóa (xóa dòng có chữ thì hỏi và hoàn tác được).
 - 26/12: chương trình khuyến mãi là danh mục riêng (tab "Chương trình", `orders/promo-programs.js`, `orders/promo-form.js`); kỳ sale tích chọn chương trình (`sale:` có `p`) và có Tháng (`m`, bỏ trống thì tự tính); báo cáo theo kỳ và theo chương trình tách riêng. Chủ dự án: số liệu chỉ để thống kê, chưa cần đúng logic, chưa đồng bộ chương trình từ phần mềm cũ.
-- 26/12: audit phần Khuyến mãi, đã sửa: ngày gõ không ghi năm lấy năm nay; kỳ trùng tên hiện kèm ngày; gắn đơn ngoài ngày của kỳ thì hỏi lại, doanh thu mỗi ngày không tính đơn đó; thêm kỳ từ một đơn chỉ gắn khi kỳ chứa ngày đơn. Còn để ngỏ: vai sales xóa được kỳ sale và chương trình (chặn thật phải sửa `Rules.gs` và deploy), chờ chủ dự án quyết.
+- 26/12: audit phần Khuyến mãi, đã sửa: ngày gõ không ghi năm lấy năm nay; kỳ trùng tên hiện kèm ngày; gắn đơn ngoài ngày của kỳ thì hỏi lại, doanh thu mỗi ngày không tính đơn đó; thêm kỳ từ một đơn chỉ gắn khi kỳ chứa ngày đơn. Chủ dự án quyết (26/12): vai sales giữ quyền xóa kỳ sale và chương trình, không sửa `Rules.gs`.
 - 26/12: nhãn "Nguồn" ở chân thanh bên và trang Dữ liệu nói đúng đã khớp Drive hay chưa (`SD.cloud.source`). Cậu từng báo thấy "chưa đồng bộ Drive" ở vài trang: chưa rõ đúng nhãn này hay cảnh báo lỗi trên máy khác, cần ảnh chụp.
 - 26/12: trang Marketing hiện bài Đang chạy, Ngừng tiêu, Đã tắt; bài không còn chạy thì không đề nghị tắt. Mỗi bài có ảnh nhỏ, rê chuột xem ảnh và nội dung, popup có đường dẫn xem bản thật (`marketing/ad-view.js`, `MarketingAds.gs`). Đã kiểm trên web thật: 62/63 bài có ảnh. Bài nhiều ảnh mới hiện một ảnh.
 - 26/12: trang Xu hướng & mùa vụ cho Tổng quan chung; rê chuột hoặc chạm ở 4 trang xu hướng xem so tháng trước, cùng kỳ, lưu ý; nút Cách đọc. Trang SUNDAY dùng chung component. Không cần deploy Apps Script.
@@ -21,6 +22,12 @@
 - Đã kiểm trên web thật bản đang chạy: 14 trang ở 375 px và 768 px không tràn ngang, bấm sắp xếp mọi cột không lỗi, xuất thử mọi nút CSV.
 - Đã sửa file CSV: cột Đủ bán ghi ∞ thay vì "Infinity"; bảng món moments để trống thay vì "undefined" ở món không có mã.
 - Chưa commit: `SPEC.md`, `DASHBOARD_SPEC.md` (chỉ commit khi người dùng bảo).
+
+## Điểm tiếp nối (26/12)
+- Trang Đơn hàng còn đơn gắn kỳ sale ngoài ngày của kỳ: chủ dự án đã được báo, chưa sửa.
+- Chưa kiểm: trang Khuyến mãi bằng tài khoản sales và tài khoản chỉ xem, dán từ Excel thật.
+- Chưa audit toàn trang: mới rà phần Khuyến mãi và các thay đổi ngày 26/12, chưa rà phần cũ của SUNDAY, moments, Marketing.
+- Lỗi nhỏ chưa sửa ở Khuyến mãi (chưa được yêu cầu): "Δ so kỳ trước" không có nghĩa khi hai kỳ chồng ngày; ô lọc "Kỳ" theo ngày chứ không theo trường Tháng; lọc "Kỳ" làm tab Chương trình để trống cột "Kỳ sale" của kỳ ngoài khoảng; nhân bản đơn thì chép cả kỳ sale; một máy xóa kỳ, máy khác sửa cùng kỳ thì kỳ sống lại.
 
 ## Đã làm trong ngày
 - Marketing: phân tích theo ngày, gắn sản phẩm cho bài quảng cáo, ngày tạo bài, danh sách bài cần gắn sản phẩm.

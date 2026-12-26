@@ -135,7 +135,7 @@
         rows, state: table, sort: { k: 'spend', dir: 'desc' }, cols: [
           { k: 'name', label: 'Chiến dịch', get: (r) => r.name, cls: 'wrap' },
           { k: 'block', label: 'Khối', get: (r) => (r.block === 'shopee' ? 'Shopee' : 'Social') },
-          ...(doc.ads ? [{ k: 'running', label: 'Bài đang chạy', num: true, get: (r) => running.get(r.name) || 0, fmt: (v) => (v ? U.int(v) : h('span', { class: 'dl flat' }, 'Đã tắt')) }] : []),
+          ...(doc.ads ? [{ k: 'running', label: 'Bài đang chạy', num: true, get: (r) => running.get(r.name) || 0, fmt: (v) => (v ? U.int(v) : h('span', { class: 'dl flat' }, 'Không chạy')) }] : []),
           { k: 'spend', label: 'Chi Meta', num: true, get: (r) => r.spend, fmt: U.vnd },
           { k: 'msgs', label: 'Tin nhắn', num: true, get: (r) => r.msgs, fmt: U.int },
           { k: 'cpmsg', label: 'Chi phí mỗi tin', num: true, sum: false, get: (r) => r.cpmsg, fmt: (v, r) => (v === null || v === undefined ? '–' : U.tip(U.vnd(v), r && msgGoal.has(r.name) ? A.price(v, mean, r.msgs) : null)) },
