@@ -3,8 +3,9 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261226033824`, đã đẩy `main`. 180/180 test đạt, mọi file JS qua `node --check`.
-- 26/12: trang Marketing hiện bài Đang chạy, Ngừng tiêu, Đã tắt; bài không còn chạy thì không đề nghị tắt. Mỗi bài có ảnh nhỏ, rê chuột xem ảnh và nội dung, popup có đường dẫn xem bản thật (`marketing/ad-view.js`, `MarketingAds.gs`). Ảnh chỉ có sau một lần "Cập nhật ngay"; tên trường của Meta chưa kiểm hết trên tài khoản thật.
+- Bản đang chạy: `20261226034907`, đã đẩy `main`. 186/186 test đạt.
+- 26/12: Đơn hàng online có kỳ sale: khai kỳ theo tháng (nút hình lịch trên thanh công cụ), chọn tay cho từng đơn, báo cáo "Theo kỳ sale" ở Doanh số Online > Tổng quan. Lưu trong store.edits (`sale:`, `saleof:`), không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt.
+- 26/12: trang Marketing hiện bài Đang chạy, Ngừng tiêu, Đã tắt; bài không còn chạy thì không đề nghị tắt. Mỗi bài có ảnh nhỏ, rê chuột xem ảnh và nội dung, popup có đường dẫn xem bản thật (`marketing/ad-view.js`, `MarketingAds.gs`). Đã kiểm trên web thật: 62/63 bài có ảnh. Bài nhiều ảnh mới hiện một ảnh.
 - 26/12: trang Xu hướng & mùa vụ cho Tổng quan chung; rê chuột hoặc chạm ở 4 trang xu hướng xem so tháng trước, cùng kỳ, lưu ý; nút Cách đọc. Trang SUNDAY dùng chung component. Không cần deploy Apps Script.
 - Chưa xử lý: trang xu hướng SUNDAY so số 2026 (chưa VAT) với 2025 (gồm VAT), mới chỉ ghi lưu ý trong hộp. Trang mới chưa kiểm với số moments và đơn Online thật trên máy.
 - Apps Script: Version 20 (deploy 26/12). File CukCuk trên dự án Apps Script tên `Untitled.gs`, khác bản trong repo: không ghi đè.
