@@ -92,16 +92,17 @@
 
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
+      const ctx = { S, flt, months: sel, tot, prev, cmpName };
       const kpiRow = (f, vat) => {
         const kpi = (title, k, hero) => {
           const v = tot[k], d = change(tot, prev, k, f);
-          return V.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' });
+          return SD.drill.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' }, () => SD.totalDrill.period(ctx, k, f));
         };
         const dayNow = daily(tot, 'all', f);
         const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
         return V.kpiGrid({ marginTop: '14px' },
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
-          V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
+          SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }, () => SD.totalDrill.perDay(ctx, f)));
       };
       lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 

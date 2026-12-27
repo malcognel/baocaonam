@@ -184,7 +184,9 @@
   /* mode: 'month' (tab Theo kỳ) hoặc 'day' (tab Theo ngày) */
   const page = (mode) => (S) => {
     const root = h('div');
-    const openDayTab = (d) => { S.showTab('moments', 'day', d); window.scrollTo(0, 0); };
+    const openDayTab = (d) => { SD.drill.closeAll(); S.showTab('moments', 'day', d); window.scrollTo(0, 0); };
+    /* thẻ số bấm được: key là số đo trong moments/drill.js */
+    const card = (ctx, o, key) => SD.drill.kpi(o, () => SD.momDrill.build(ctx, key));
     const pick = (d) => { selD = d; S.dayPick.moments = d; };
     let lay = null; // khung trang, dựng lại mỗi lần vẽ
     const draw = () => {
@@ -286,20 +288,24 @@
       const same = P && (full ? P : agg(j, Ps.map((x) => x.d)));
       const cover = same && A.cov === A.days && same.cov === same.days;
 
+      const seen = { j, dates: own, base: P ? (full ? P.rows : Ps).map((x) => x.d) : null, baseName: P ? (full ? U.monthVN(pm) : 'Cùng kỳ') : '', onDay: (d) => openDay(j, d) };
+      const whole = Object.assign({}, seen, { base: P ? P.rows.map((x) => x.d) : null, baseName: P ? U.monthVN(pm) : '' }); // ô bình quân so cả tháng trước
+      const extreme = (title, x) => V.kpi({ title, value: x ? U.short(x.r) : '–', sub: x ? U.dateVN(x.d) : '', onClick: x ? () => openDay(j, x.d) : undefined });
+
       lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-        V.kpi({ hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '' }),
-        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }),
+        card(seen, { hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '' }, 'r'),
+        card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }, 'x'),
         forecast !== null
-          ? V.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp })
+          ? SD.drill.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp }, () => SD.momDrill.forecast(A.perDay, A.days, A.dim))
           : null,
-        V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }),
-        V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }),
-        V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp, spark: sp(T.bill) }),
-        V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(A.q, same.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }),
-        V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true }),
-        V.kpi({ title: 'Ngày cao nhất', value: A.hi ? U.short(A.hi.r) : '–', sub: A.hi ? `${U.dateVN(A.hi.d)}` : '' }),
-        V.kpi({ title: 'Ngày thấp nhất', value: A.lo ? U.short(A.lo.r) : '–', sub: A.lo ? `${U.dateVN(A.lo.d)}` : '' }),
-        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR })));
+        card(whole, { title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }, 'perDay'),
+        card(seen, { title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }, 'n'),
+        card(whole, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp, spark: sp(T.bill) }, 'bill'),
+        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(A.q, same.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }, 'q'),
+        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true }, 'disc'),
+        extreme('Ngày cao nhất', A.hi),
+        extreme('Ngày thấp nhất', A.lo),
+        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR }, 'items')));
       if (selM === SD.target.latest(S, 'mo')) lay.kpi(SD.target.card(S, ['mo'])); // mục tiêu chỉ hiện ở tháng mới nhất
 
       /* hàng 1: theo ngày + lũy kế */
@@ -411,17 +417,23 @@
       if (!A.n) lay.alert(V.banner('warn', 'Ngày này chưa có hóa đơn (nghỉ bán hoặc chưa kéo dữ liệu).'));
       else if (!A.cov) lay.alert(V.banner('info', 'Ngày này mới có tổng doanh thu, chưa có chi tiết từng món.'));
 
+      const seen = { j, dates: [selD], base: P && P.n ? [pd] : null, baseName: 'Hôm trước', partial: live };
+      const items = (o, key) => card(A.cov && P && P.cov ? seen : Object.assign({}, seen, { base: null }), o, key);
+      const toDay = (d) => { SD.drill.closeAll(); pick(d); draw(); window.scrollTo(0, 0); };
+
       lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-        V.kpi({ hero: true, title: `Doanh thu gồm VAT ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: live ? undefined : d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }),
-        V.kpi({ title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: live ? undefined : d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }),
-        V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: live ? undefined : d1(A.r, W, 'r'), cmpText: 'ngày này so với đó' }),
-        V.kpi({ title: `Bình quân ${wdOf(selD)} (${four.length} tuần trước)`, value: avg4 === null ? '–' : U.short(avg4), delta: live || !avg4 ? undefined : C.pct(A.r, avg4), cmpText: 'ngày này so với bình quân' }),
-        V.kpi({ title: 'Số hóa đơn', value: U.int(A.n), delta: live ? undefined : d1(A.n, P, 'n'), cmpText: 'vs hôm trước', spark: sp((x) => x.n) }),
-        V.kpi({ title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: live ? undefined : P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước', spark: sp(T.bill) }),
-        V.kpi({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: live ? undefined : A.cov && P && P.cov ? C.pct(A.q, P.q) : undefined, cmpText: 'vs hôm trước', spark: sp((x) => x.q) }),
-        V.kpi({ title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: live ? undefined : P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: dayCmp, invert: true }),
-        V.kpi({ title: `Lũy kế ${U.monthVN(selD.slice(0, 7))}`, value: U.short(mtd), sub: `đến ${U.dateVN(selD)}, ${mkeys.length} ngày có dữ liệu` }),
-        V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: live ? undefined : A.cov && P && P.cov ? C.pct(A.items.length, P.items.length) : undefined, cmpText: dayCmp })));
+        card(seen, { hero: true, title: `Doanh thu gồm VAT ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: live ? undefined : d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }, 'r'),
+        card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: live ? undefined : d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }, 'x'),
+        V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: live ? undefined : d1(A.r, W, 'r'), cmpText: 'ngày này so với đó', onClick: W ? () => openDay(j, wk) : undefined }),
+        SD.drill.kpi({ title: `Bình quân ${wdOf(selD)} (${four.length} tuần trước)`, value: avg4 === null ? '–' : U.short(avg4), delta: live || !avg4 ? undefined : C.pct(A.r, avg4), cmpText: 'ngày này so với bình quân' },
+          () => SD.momDrill.days(j, [28, 21, 14, 7].map((i) => C.addDays(selD, -i)).filter((d) => j.days[d] && dayOf(j.days[d]).n > 0), `Trung bình doanh thu các ${wdOf(selD)} có bán trong 4 tuần trước.`, (d) => openDay(j, d))),
+        card(seen, { title: 'Số hóa đơn', value: U.int(A.n), delta: live ? undefined : d1(A.n, P, 'n'), cmpText: 'vs hôm trước', spark: sp((x) => x.n) }, 'n'),
+        card(seen, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: live ? undefined : P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước', spark: sp(T.bill) }, 'bill'),
+        items({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: live ? undefined : A.cov && P && P.cov ? C.pct(A.q, P.q) : undefined, cmpText: 'vs hôm trước', spark: sp((x) => x.q) }, 'q'),
+        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: live ? undefined : P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: dayCmp, invert: true }, 'disc'),
+        SD.drill.kpi({ title: `Lũy kế ${U.monthVN(selD.slice(0, 7))}`, value: U.short(mtd), sub: `đến ${U.dateVN(selD)}, ${mkeys.length} ngày có dữ liệu` },
+          () => SD.momDrill.days(j, mkeys, 'Cộng doanh thu từ đầu tháng đến ngày đang xem.', toDay)),
+        items({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: live ? undefined : A.cov && P && P.cov ? C.pct(A.items.length, P.items.length) : undefined, cmpText: dayCmp }, 'items')));
 
       const win = []; for (let i = 13; i >= 0; i--) win.push(C.addDays(selD, -i));
       const wk8 = []; for (let i = 7; i >= 0; i--) wk8.push(C.addDays(selD, -7 * i));

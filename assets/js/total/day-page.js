@@ -55,18 +55,21 @@
       const base = DM.baseDays(series, day.d, flt.base);
       const baseName = NS.baseName(base, flt.base);
       const vs = (v, b) => (base.length && b !== null && !day.partial ? { delta: C.pct(v, b), cmpText: 'vs ' + baseName } : {});
-      const chain = (name, v, k) => (v === null ? null : V.kpi(Object.assign({ title: name, value: U.short(v), sub: base.length ? undefined : 'chưa có ngày làm mốc' }, vs(v, mean(base, k)))));
+      const ctx = { S, days, day, cur, base, baseName, got, keep };
+      const card = (o, kind) => SD.drill.kpi(o, () => SD.totalDrill.day(ctx, kind));
+      const opt = { note: 'Chưa VAT: ' + join(got) + '.', onDay: go };
+      const chain = (name, v, k) => (v === null ? null : card(Object.assign({ title: name, value: U.short(v), sub: base.length ? undefined : 'chưa có ngày làm mốc' }, vs(v, mean(base, k))), k));
       const bills = (name, n, money, kn, kv) => {
         if (n === null) return null;
         const bn = mean(base, kn), bv = mean(base, kv);
-        return V.kpi(Object.assign({ title: 'Hóa đơn ' + name, value: U.int(n), sub: n ? 'TB ' + U.short(money / n) + ' mỗi hóa đơn' + (bn ? ' (mốc ' + U.short(bv / bn) + ')' : '') : undefined }, vs(n, bn)));
+        return card(Object.assign({ title: 'Hóa đơn ' + name, value: U.int(n), sub: n ? 'TB ' + U.short(money / n) + ' mỗi hóa đơn' + (bn ? ' (mốc ' + U.short(bv / bn) + ')' : '') : undefined }, vs(n, bn)), kn);
       };
       lay.kpi(V.kpiGrid({},
-        V.kpi(Object.assign({ hero: true, title: (missing.size ? 'Chỉ ' + join(got) : 'Doanh thu') + ' · ' + U.dateVN(day.d), value: U.short(cur.v), sub: 'gồm VAT ' + U.short(cur.g) }, vs(cur.v, mean(base, 'v')))),
-        NS.levelKpi(series, day.d, day.partial),
+        card(Object.assign({ hero: true, title: (missing.size ? 'Chỉ ' + join(got) : 'Doanh thu') + ' · ' + U.dateVN(day.d), value: U.short(cur.v), sub: 'gồm VAT ' + U.short(cur.g) }, vs(cur.v, mean(base, 'v'))), 'all'),
+        NS.levelKpi(series, day.d, day.partial, opt),
         chain('SUNDAY', cur.sd, 'sd'), noSd && cur.sd === null ? V.kpi({ title: 'SUNDAY', value: '–', sub: 'chưa có số theo ngày, chưa cộng vào tổng' }) : null, chain('moments', cur.mo, 'mo'),
         bills('SUNDAY', cur.sdN, cur.sd, 'sdN', 'sd'), bills('moments', cur.moN, cur.mo, 'moN', 'mo'),
-        NS.weekKpis(series, day.d, day.partial)));
+        NS.weekKpis(series, day.d, day.partial, opt)));
 
       const o = { all, series, day: day.d, src: got, onDay: go };
       lay.chart(NS.recent(o), h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));

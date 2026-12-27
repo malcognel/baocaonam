@@ -30,20 +30,21 @@
   NS.baseName = (list, mode) => (!list.length ? '' : mode === 'avg7' ? `TB ${list.length} ngày trước` : mode === 'year' ? U.dateVN(list[0].d) : U.dateS(list[0].d));
 
   /* hai thẻ: 7 ngày đến ngày đang xem (ngày chưa hết thì đến hôm trước) so 7 ngày trước và so năm trước */
-  NS.weekKpis = (series, day, partial) => {
+  /* opt: note (nguồn số), onDay(ngày) cho popup chi tiết */
+  NS.weekKpis = (series, day, partial, opt = {}) => {
     const end = partial ? S.shift(day, -1) : day;
     const last = S.total(series, end, 7);
     const card = (title, back) => {
       const other = S.total(series, S.shift(end, -back), 7);
-      return last === null || other === null ? V.kpi({ title, value: '–', sub: 'thiếu ngày để so' }) : V.kpi({ title, value: U.short(last), delta: SD.calc.pct(last, other), cmpText: 'vs ' + U.short(other) });
+      return last === null || other === null ? V.kpi({ title, value: '–', sub: 'thiếu ngày để so' }) : SD.drill.kpi({ title, value: U.short(last), delta: SD.calc.pct(last, other), cmpText: 'vs ' + U.short(other) }, () => SD.drill.week(series, day, partial, back, opt));
     };
     return [card('7 ngày qua so 7 ngày trước', 7), card('7 ngày qua so năm trước', 364)];
   };
 
   /* ngày đông, bình thường hay vắng so với 28 ngày trước đó */
-  NS.levelKpi = (series, day, partial) => {
+  NS.levelKpi = (series, day, partial, opt) => {
     const lv = S.level(series, day);
-    return V.kpi({ title: 'Ngày này', value: lv ? S.LEVEL[lv] : '–', sub: lv ? 'so với 28 ngày trước: Đông là 25% cao nhất, Vắng là 25% thấp nhất' : partial ? 'ngày chưa hết' : 'chưa đủ 14 ngày để xếp' });
+    return SD.drill.kpi({ title: 'Ngày này', value: lv ? S.LEVEL[lv] : '–', sub: lv ? 'so với 28 ngày trước: Đông là 25% cao nhất, Vắng là 25% thấp nhất' : partial ? 'ngày chưa hết' : 'chưa đủ 14 ngày để xếp' }, () => SD.drill.level(series, day, opt));
   };
 
   /* thứ × giờ của 8 tuần đến ngày đang xem, cộng các chuỗi đang chọn (days: SD.totalDay.build) */

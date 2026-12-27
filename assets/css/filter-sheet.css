@@ -1,0 +1,50 @@
+/* bảng lọc trượt từ đáy trên điện thoại, tablet (V.filterCard) và lưới lọc chi tiết (U.filterPanel) */
+.ftoggle,.fsum,.fscrim,.fshead,.fsfoot,.fdone{display:none}
+.sfsheet{display:contents}
+
+@media screen and (max-width:1100px){
+  .sfbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .sfbar .ftoggle{display:inline-flex;min-height:44px}
+  .sfbar.daybar .ftoggle{flex:0 0 44px;height:44px}
+  .daybar .daynav .btn,.daybar .daynav .sel{min-height:44px}
+  .fsum{display:block;flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:0 4px;text-align:left;color:var(--ink2);font:inherit;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .fsum:empty{display:none}
+  .daybar .fsum{flex-basis:100%;min-height:28px}
+  .sfbar:not(.fopen)>.sfsheet{display:none}
+  .sfbar.fopen{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .sfbar.fopen>.fscrim{display:block;position:fixed;inset:0;z-index:64;background:rgba(20,18,40,.42);touch-action:none}
+  .sfbar.fopen>.sfsheet{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;z-index:65;max-width:600px;margin:0 auto;max-height:85vh;max-height:85dvh;background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:var(--gshadow);outline:0}
+  .sfsheet:has(input.inp:focus){height:92dvh;max-height:92dvh!important}
+  .fanim>.sfsheet{animation:fsup .22s ease-out}
+  .sfsheet>.fshead,.sfsheet>.fsfoot{display:flex;flex:none;align-items:center;gap:8px;padding:10px 14px}
+  .fshead{border-bottom:1px solid var(--line)}
+  .fshead b{flex:1}
+  .fshead .btn{width:44px;height:44px;justify-content:center;padding:0}
+  .fsfoot{border-top:1px solid var(--line)}
+  .sfsheet>.fsfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .fsfoot .btn{flex:1;justify-content:center;min-height:44px}
+  .sfsheet>.sfbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px}
+  .sfbar .sfsheet .sfgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .sfbar .sfsheet .sfrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:14px}
+  .sfbar .sfsheet .sfbody>.sfrow:first-child{margin-top:0}
+  .sfbar .sfsheet .sfrow>.lbl{grid-column:1/-1}
+  .sfbar .sfsheet .sfpair{display:flex;grid-column:1/-1}
+  .sfsheet .sfpair .sel{flex:1}
+  .sfsheet .sfrow>span:empty{display:none}
+  .sfsheet .chip,.sfsheet .sel,.sfsheet .inp,.sfsheet .sfbody .btn{min-height:44px}
+  .sfsheet .chip{justify-content:center;text-align:center;padding:4px 8px}
+  body:has(.sfbar.fopen),body:has(.fgrid:not([hidden])){overflow:hidden}
+  body:has(.sfbar.fopen)>.mask{z-index:68}
+  body:has(.sfbar.fopen)>.pop:not(.pmenu):not(.colpop){position:fixed;z-index:75;left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:70dvh}
+
+  .pop .fdone{display:block;position:sticky;bottom:-12px;margin:8px -12px -12px;padding:10px 12px;background:var(--bg)}
+  .pop .fdone .btn{width:100%;justify-content:center;min-height:44px}
+
+  /* lưới lọc chi tiết của Đơn hàng, Sản phẩm, Khách hàng: cùng kiểu bảng đáy */
+  .card:has(.fgrid:not([hidden])){backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fpanel .fgrid:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:65;max-width:600px;margin:0 auto;max-height:85dvh;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 0 0 100vmax rgba(20,18,40,.42);padding:12px 14px 0}
+  .fgrid .fdone{display:block;position:sticky;bottom:0;grid-column:1/-1;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+  .fgrid .fdone .btn{width:100%;justify-content:center;min-height:44px}
+}
+@keyframes fsup{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.fanim>.sfsheet{animation:none}}

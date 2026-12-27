@@ -59,13 +59,16 @@
       const all = SD.totalDay.build(S.sales, null, SD.tday.today());
       const series = SD.totalDay.series(all, src, keep);
 
+      const ctx = { S, day, cm, keep, baseList, baseName };
+      const card = (o, key) => SD.drill.kpi(o, () => SD.sundayDrill.day(ctx, key));
+      const opt = { note: 'SUNDAY, chưa VAT.', onDay: go };
       lay.kpi(V.kpiGrid({},
-        V.kpi(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r))),
-        V.kpi(Object.assign({ title: 'Số lượng bán', value: U.int(cur.q), unit: 'cái' }, vs(cur.q, base && base.q))),
-        cur.n === null ? V.kpi({ title: 'Số hóa đơn', value: '–', sub: 'bỏ lọc nhóm hàng để xem' }) : V.kpi(Object.assign({ title: 'Số hóa đơn', value: U.int(cur.n) }, vs(cur.n, base && base.n))),
-        cur.n === null ? null : V.kpi(Object.assign({ title: 'Trung bình mỗi hóa đơn', value: U.short(perBill) }, vs(perBill, base && base.n ? base.r / base.n : 0))),
-        SD.tday.levelKpi(series, day.d, day.partial),
-        SD.tday.weekKpis(series, day.d, day.partial)));
+        card(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r)), 'r'),
+        card(Object.assign({ title: 'Số lượng bán', value: U.int(cur.q), unit: 'cái' }, vs(cur.q, base && base.q)), 'q'),
+        cur.n === null ? V.kpi({ title: 'Số hóa đơn', value: '–', sub: 'bỏ lọc nhóm hàng để xem' }) : card(Object.assign({ title: 'Số hóa đơn', value: U.int(cur.n) }, vs(cur.n, base && base.n)), 'n'),
+        cur.n === null ? null : card(Object.assign({ title: 'Trung bình mỗi hóa đơn', value: U.short(perBill) }, vs(perBill, base && base.n ? base.r / base.n : 0)), 'bill'),
+        SD.tday.levelKpi(series, day.d, day.partial, opt),
+        SD.tday.weekKpis(series, day.d, day.partial, opt)));
 
       const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
       lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));

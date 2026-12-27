@@ -1,0 +1,13 @@
+/* popup chi tiết một con số (common/drill.js) */
+.drill .dnum{font-size:30px;font-weight:760;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.drill .dnum small{font-size:13px;color:var(--ink2)}
+.drill .dcmp{margin-top:6px}
+.drill .dnote{margin:10px 0 0;color:var(--ink2);font-size:12.5px}
+.drill .dhint{font-size:12px;margin:-4px 0 8px}
+.drill .dact{margin-top:16px;text-align:right}
+.drill table.t th{cursor:default;white-space:normal}
+.drill table.t td{vertical-align:top;overflow-wrap:normal}
+.drill table.t td.wrap{min-width:0;overflow-wrap:anywhere}
+.drill td small{display:block;font-weight:400}
+.drill tr.click:focus-visible td{background:var(--brand-soft)}
+@media(max-width:500px){.drill table.t th,.drill table.t td{padding:7px 6px;font-size:12.5px;white-space:normal}.drill table.t td.num{white-space:nowrap}}

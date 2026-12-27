@@ -74,7 +74,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 | Component | Dùng khi | Cách gọi | Biến thể, trạng thái | Class, token | Trang đang dùng |
 |---|---|---|---|---|---|
-| `V.filterCard` | Thẻ bộ lọc đầu trang | `V.filterCard(...con)` | Dưới 1100 px thu vào nút "Bộ lọc"; `V.filterOpen` giữ trạng thái mở khi vẽ lại, đổi trang thì thu | `.card.sfbar`, `.sfbody`, `.ftoggle` | SUNDAY in HOI AN và trang con, Tổng quan chung, moments và trang con, Doanh số Online |
+| `V.filterCard` (`common/filter-sheet.js`) | Thẻ bộ lọc đầu trang | `V.filterCard(...con)` | Máy tính: hiện thẳng. Từ 1100 px trở xuống: nút "Bộ lọc" + một dòng tóm tắt, bấm thì bảng trượt từ đáy (đóng bằng Xong, ✕, nền tối, Esc, nút Back); `V.filterOpen` giữ bảng mở khi vẽ lại | `.card.sfbar`, `.fsum`, `.sfsheet`, `.sfbody` (`css/filter-sheet.css`) | mọi trang có bộ lọc, kể cả thẻ ngày `V.dayCard` |
 | `V.fields` | Lưới ô lọc | `V.fields(...ô)` | | `.sfgrid` | như `V.filterCard` |
 | `V.field` | Một ô lọc có nhãn phía trên | `V.field(nhãn, control, { cls, tag })` | `cls: 'sfq'` ô tìm rộng; `tag: 'div'` khi chứa nút hoặc ô ngày | `.sf` | như `V.fields` |
 | `V.chipRow` | Hàng chip hoặc nút dưới lưới | `V.chipRow(nhãn, ...con)` | `nhãn = null` thì không có nhãn | `.sfrow` | Tổng quan chung (Nguồn), Doanh số Online (Kênh), trang con moments (Bỏ lọc) |
@@ -96,12 +96,29 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng bằng `h('input', …)` ngay trong trang.
 
+## Nguyên tắc giao diện điện thoại
+
+Áp cho mọi trang mới hoặc sửa. `tests/ui-rules.test.mjs` giữ nguyên tắc 2 và 3.
+
+1. **Nội dung trước.** Khi chưa mở gì, điều khiển của một trang chiếm tối đa một thẻ thấp: nút lọc (và ngày, nếu là tab Theo ngày) cùng một dòng tóm tắt đang lọc gì.
+2. **Một chỗ lọc.** Bộ lọc chỉ khai qua `V.filterCard` hoặc `V.dayCard`; bảng quản lý dùng `U.filterPanel`. Trang không tự dựng thẻ, bảng hay popup lọc, không viết CSS điện thoại riêng cho bộ lọc.
+3. **Vùng chạm từ 44 px** cho chip, ô chọn, nút trong bảng lọc.
+4. **Lựa chọn nằm trong bảng đáy**, không xổ đẩy nội dung xuống. Chọn là áp dụng ngay; "Xong" chỉ đóng bảng.
+5. **Luôn có đường ra nhìn thấy được:** "Xong" ghim đáy, thêm nền tối, Esc và nút Back.
+6. **Chip xếp lưới**, không cuộn ngang trong bảng. Một nhóm quá khoảng 15 mục thì dùng `V.select` hoặc nút chọn nhiều (`V.groupBtn`).
+7. **Con số bấm được:** thẻ số có chi tiết thì truyền `V.kpi({ onClick })`; thẻ tự hiện dấu `›`. Số trong popup phải đúng bằng số trên thẻ.
+8. **Lớp nổi mới** mở được từ trong bảng lọc phải có `z-index` trên 65.
+9. **Trước khi báo xong:** xem ở 375, 768 và 1280 px, không tràn ngang, không lỗi console, máy tính không bị đổi ngoài ý muốn.
+
+Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen Norman Group, Apple HIG (vùng chạm 44 pt), Material (chip). Các con số 15 mục và 1100 px là quyết định của dự án.
+
 ## Thẻ KPI
 
 | Component | Dùng khi | Cách gọi | Biến thể | Class | Trang đang dùng |
 |---|---|---|---|---|---|
 | `V.kpiGrid` | Hàng thẻ KPI | `V.kpiGrid(style, ...thẻ)` | số cột theo số thẻ; dưới 1250 px 3–4 cột, dưới 900 px 2 cột | `.grid.kpis`, `--cols`, `--cols-s` | mọi trang có KPI, cửa sổ sản phẩm |
-| `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert })` | `hero` thẻ màu | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
+| `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert, onClick })` | `hero` thẻ màu; `onClick` thẻ bấm được (class `click`, dùng được bằng bàn phím) | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
+| `SD.drill.kpi` (`common/drill.js`, `css/drill.css`) | Thẻ số bấm xem chi tiết, dùng thay `V.kpi` trên dashboard | `SD.drill.kpi(o, () => ({ full, note, sections, actions }))`; mục dựng bằng `SD.drill.split / list / hours`; phép gộp ở `common/drill-model.js` (có test); nội dung từng dashboard ở `*/drill.js`, `*/drill-day.js` | popup theo đúng bộ lọc và mốc so sánh của trang | dùng class của `U.modal`, `U.sheet.table` | bốn dashboard, cả hai tab |
 
 ## Bảng và popup sửa
 

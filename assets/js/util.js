@@ -196,9 +196,14 @@
       h('div', { style: { display: 'flex', gap: '6px', marginBottom: '6px' } },
         h('button', { class: 'btn', onclick: () => { items.forEach((i) => sel.add(i)); onChange(new Set(sel)); draw(); } }, 'Chọn hết'),
         h('button', { class: 'btn', onclick: () => { sel.clear(); onChange(new Set(sel)); draw(); } }, 'Bỏ hết')),
-      fil, list);
+      fil, list,
+      /* điện thoại: ô chọn phủ gần hết màn hình nên cần nút đóng (filter-sheet.css) */
+      h('div', { class: 'fdone' }, h('button', { class: 'btn pri', type: 'button', onclick: () => shut() }, 'Xong')));
     document.body.append(pop);
-    const off = (e) => { if (!pop.contains(e.target) && e.target !== anchor) { pop.remove(); document.removeEventListener('mousedown', off); } };
+    const shut = () => { pop.remove(); document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') shut(); };
+    const off = (e) => { if (!pop.contains(e.target) && e.target !== anchor) shut(); };
+    document.addEventListener('keydown', esc);
     setTimeout(() => document.addEventListener('mousedown', off), 0);
     return pop;
   }

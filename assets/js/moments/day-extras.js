@@ -19,8 +19,9 @@
     if (!cur) return;
     const base = SD.dayModel.baseDays(series, day, 'avg7');
     const baseName = `TB ${base.length} ngày trước`;
-    lay.kpi(V.kpiGrid({ marginBottom: '14px' }, NS.levelKpi(series, day, cur.partial),
-      NS.weekKpis(series, day, cur.partial)));
+    const opt = { note: 'moments, chưa VAT (CukCuk).', onDay: (d) => { SD.drill.closeAll(); onDay(d); } };
+    lay.kpi(V.kpiGrid({ marginBottom: '14px' }, NS.levelKpi(series, day, cur.partial, opt),
+      NS.weekKpis(series, day, cur.partial, opt)));
     lay.chart(h('div', { style: gap }, NS.season({ series, day })));
     const items = base.length ? NS.items(S, cur, base) : [];
     const movers = items.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;

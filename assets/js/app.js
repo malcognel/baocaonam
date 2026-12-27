@@ -144,7 +144,7 @@
     if (keyFromHash()) { S.route = 'total'; refresh(true); return; }
     const old = SD.dayTabs.unalias(S);
     const id = location.hash.slice(1);
-    if (ROUTES.some((r) => r.id === id) && (id !== S.route || old) && SD.perms.canSee(S.perms, id)) { S.route = id; S.navOpen = {}; S.dayPick = {}; SD.vc.filterOpen = false; render(); }
+    if (ROUTES.some((r) => r.id === id) && (id !== S.route || old) && SD.perms.canSee(S.perms, id)) { S.route = id; S.navOpen = {}; S.dayPick = {}; SD.vc.filterOpen = false; document.querySelectorAll('.mask .modal > .mh > .x').forEach((b) => b.click()); render(); }
   });
 
   /* tải bản mới từ Drive. Đang trống dữ liệu thì hiện màn hình chờ. */

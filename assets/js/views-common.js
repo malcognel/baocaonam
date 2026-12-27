@@ -17,8 +17,12 @@
   V.card = (title, hint, body, extra) =>
     h('div', { class: 'card' }, (title || extra) ? h('div', { class: 'head' }, h('div', null, title ? h('h3', null, title) : null, hint ? h('div', { class: 'hint' }, hint) : null), h('span', { class: 'sp' }), extra) : null, body);
 
+  /* o.onClick: thẻ bấm được, mở chi tiết con số */
   V.kpi = (o) =>
-    h('div', { class: 'card kpi' + (o.hero ? ' hero' : '') },
+    h('div', Object.assign({ class: 'card kpi' + (o.hero ? ' hero' : '') + (o.onClick ? ' click' : '') }, o.onClick ? {
+      role: 'button', tabindex: '0', title: 'Bấm để xem chi tiết', onclick: o.onClick,
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick(); } },
+    } : {}),
       h('div', { class: 't' }, o.title),
       h('div', { class: 'v' }, o.value, o.unit ? h('small', null, o.unit) : null),
       h('div', { class: 'd' }, o.delta !== undefined ? [U.delta(o.delta, { invert: o.invert }), o.cmpText ? h('span', { class: 'mute' }, o.cmpText) : null] : null, o.sub ? h('span', { class: 'mute' }, o.sub) : null),
@@ -70,15 +74,7 @@
     return h('span', { class: 'datebox' }, shown);
   };
 
-  /** thẻ bộ lọc, lưới ô lọc trong thẻ, dòng tóm tắt cuối thẻ, ô lọc có nhãn */
-  /* trên điện thoại thẻ lọc thu vào nút "Bộ lọc"; mở rồi thì giữ mở khi trang vẽ lại, đổi trang thì thu lại */
-  V.filterOpen = false;
-  V.filterCard = (...kids) => {
-    const card = h('div', { class: 'card sfbar' + (V.filterOpen ? ' fopen' : '') },
-      h('button', { class: 'btn ftoggle', type: 'button', onclick: () => { V.filterOpen = card.classList.toggle('fopen'); } }, U.ico('sliders'), ' Bộ lọc'),
-      h('div', { class: 'sfbody' }, ...kids));
-    return card;
-  };
+  /** lưới ô lọc trong thẻ, dòng tóm tắt cuối thẻ, ô lọc có nhãn. Thẻ: V.filterCard ở common/filter-sheet.js */
   V.fields = (...kids) => h('div', { class: 'sfgrid' }, ...kids);
   V.filterSum = (...kids) => h('div', { class: 'sfsum' }, ...kids);
   V.field = (label, control, o = {}) => h(o.tag || 'label', { class: 'sf' + (o.cls ? ' ' + o.cls : '') }, V.lbl(label), control);
@@ -101,7 +97,7 @@
 
   /** nút chọn nhiều nhóm; chọn hết hoặc bỏ hết thì trả null (= tất cả) */
   V.groupBtn = (all, selected, onPick, text) => {
-    const btn = h('button', { class: 'btn', onclick: () => {
+    const btn = h('button', { class: 'btn gbtn', onclick: () => {
       U.multiPicker(btn, all, selected || all, (s) => onPick(s.size === all.length || s.size === 0 ? null : s));
     } }, text || 'Nhóm hàng: ' + (selected ? selected.size + ' chọn' : 'tất cả'));
     return btn;

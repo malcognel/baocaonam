@@ -99,13 +99,17 @@
         measured ? { delta: K.change(cur, base), cmpText: vs } : {},
         pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
+      const picks = { lines: list, base: prev, baseName: 'Kỳ trước', open: (title, keys) => open(title, keys),
+        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch === 'all' ? 'mọi kênh' : 'kênh ' + ch}, trạng thái: ${STATUS[flt.st][0]}.` };
+      const card = (o, key, more) => SD.drill.kpi(o, () => SD.dailyDrill.build(Object.assign({}, picks, more), key));
       lay.kpi(V.kpiGrid(gap,
-        V.kpi(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net))),
-        V.kpi(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders))),
-        V.kpi(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : null, measured && measured.aov, (r) => r.aov))),
-        V.kpi(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc))),
-        V.kpi({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng'),
-          delta: prev ? K.change(A.orderKeys(draft).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true })));
+        card(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net)), 'net'),
+        card(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders)), 'orders'),
+        card(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : null, measured && measured.aov, (r) => r.aov)), 'aov'),
+        card(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc)), 'disc'),
+        card({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng'),
+          delta: prev ? K.change(A.orderKeys(draft).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true }, 'orders',
+          { lines: draft, base: prev ? draftPrev : null, note: 'Chỉ đơn tạm trong kỳ.' })));
       /* bấm một dòng: danh sách đơn đứng sau dòng đó */
       const open = (title, keys) => {
         const want = new Set(keys);

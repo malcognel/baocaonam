@@ -29,13 +29,15 @@
     const lay = V.page(root);
     V.periodNotes(S).forEach((n) => lay.alert(n));
 
+    const ctx = { S, f, cf: base ? cf : null, cmpName: base ? S.cmpLabel() : '' };
+    const card = (o, key) => SD.drill.kpi(o, () => SD.sundayDrill.period(ctx, key));
     lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-      V.kpi({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText }),
-      V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText }),
-      V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText, spark: line((t) => t.q) }),
-      V.kpi({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: base && base.q ? C.pct(T.r / T.q, base.r / base.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }),
-      V.kpi({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: base ? C.pct(T.nParent, base.nParent) : undefined, cmpText }),
-      V.kpi({ title: 'Tỷ trọng Online', value: U.pct0(online), delta: online0 !== null ? C.pct(online, online0) : undefined, cmpText, spark: line(share) })));
+      card({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText }, 'r'),
+      card({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText }, 'perDay'),
+      card({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText, spark: line((t) => t.q) }, 'q'),
+      card({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: base && base.q ? C.pct(T.r / T.q, base.r / base.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }, 'price'),
+      card({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: base ? C.pct(T.nParent, base.nParent) : undefined, cmpText }, 'parents'),
+      card({ title: 'Tỷ trọng Online', value: U.pct0(online), delta: online0 !== null ? C.pct(online, online0) : undefined, cmpText, spark: line(share) }, 'online')));
 
     /* --- insight --- */
     const ins = [];

@@ -22,8 +22,9 @@
     };
     drawTags();
     /* đơn không ghi địa chỉ thì hiện địa chỉ trong hồ sơ khách, nói rõ nguồn; không ghi vào đơn */
-    const address = h('span', null, row.addr || '—');
-    if (!row.addr && SD.customers.savedAddresses) {
+    const see = act.pii !== false; // tài khoản không được xem người nhận thì ẩn tên, điện thoại, địa chỉ
+    const address = h('span', null, (see && row.addr) || '—');
+    if (see && !row.addr && SD.customers.savedAddresses) {
       SD.customers.savedAddresses(row.tel).then((list) => { if (list.length) address.textContent = `${list.join(' · ')} (theo hồ sơ khách)`; }).catch(() => {});
     }
     const kind = NS.customer.classifier(NS.customer.allRows())(row);
@@ -43,9 +44,9 @@
       h('div', { class: 'bsub' }, `(${row.type.replace(', thu hộ', ' - Thu hộ')})`),
       h('div', { class: 'binfo' },
         info('Số', row.id), info('Ngày', `${U.dateVN(row.d)} ${row.time}`),
-        info('Thu ngân', row.by), info('Điện thoại', row.tel),
-        info('Phân loại khách', kind && row.ck ? kind + ' (chọn tay)' : kind), info('NV bán hàng', row.seller),
-        info('Khách hàng', row.cust), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
+        info('Thu ngân', row.by), info('Điện thoại', see ? row.tel : ''),
+        info('Phân loại khách', !see ? '' : kind && row.ck ? kind + ' (chọn tay)' : kind), info('NV bán hàng', row.seller),
+        info('Khách hàng', see ? row.cust : ''), info('Ngày giao hàng', row.ship ? U.dateVN(row.ship) : ''),
         info('Địa chỉ', address), info('Kênh bán hàng', row.ch),
         info('Ghi chú', row.note), info('Trạng thái', `${row.st} · ${row.src}`),
         info('Tag', tagBox), info('Kỳ sale', (NS.sales.of(SD.daily.cached().edits, row.key) || {}).label), info('Chương trình KM', NS.sales.promosOf(SD.daily.cached().edits, row.key).map(NS.sales.promoLabel).join(', '))),

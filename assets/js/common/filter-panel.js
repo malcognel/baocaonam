@@ -89,7 +89,9 @@
       return box;
     }
     function drawGrid() {
-      grid.replaceChildren(...fields.filter((f) => f !== quick).map((f) => h('label', { class: 'ffield' }, h('span', null, f.label), control(f))));
+      /* điện thoại: lưới là bảng trượt từ đáy, cần nút đóng (filter-sheet.css) */
+      const done = h('div', { class: 'fdone' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { state.open = false; grid.hidden = true; drawHead(); } }, 'Xong'));
+      grid.replaceChildren(...fields.filter((f) => f !== quick).map((f) => h('label', { class: 'ffield' }, h('span', null, f.label), control(f))), done);
     }
 
     grid.hidden = !state.open;

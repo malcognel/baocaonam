@@ -27,7 +27,8 @@
       const channels = SD.orders.analysis.group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
       if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
       const today = NS.today();
-      const days = SD.onlineDay.build(all.filter((l) => flt.ch === 'all' || l.ch === flt.ch).filter(D.STATUS[flt.st][1]), today);
+      const lines = all.filter((l) => flt.ch === 'all' || l.ch === flt.ch).filter(D.STATUS[flt.st][1]);
+      const days = SD.onlineDay.build(lines, today);
       const filters = (pick) => lay.filter(V.dayCard(Object.assign({ base: base_, onBase: (k) => { base_ = k; draw(); } }, pick),
         V.chipRow('Kênh', ...['all', ...channels].map((c) => V.chip(c === 'all' ? 'Tất cả' : c, { on: flt.ch === c, dot: c === 'all' ? null : D.color(c), onClick: () => { flt.ch = c; draw(); } })),
           h('span', { class: 'sfpair' }, V.lbl('Trạng thái'), V.select(Object.entries(D.STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); })))));
@@ -45,17 +46,22 @@
       const baseName = NS.baseName(list, base_);
       const avg = (get) => (list.length ? list.reduce((a, x) => a + get(x), 0) / list.length : null);
       const vs = (v, b) => (list.length && b !== null && !day.partial ? { delta: C.pct(v, b), cmpText: 'vs ' + baseName } : {});
-      const kpi = (title, get, fmt, more) => V.kpi(Object.assign({ title, value: fmt(get(day)) }, vs(get(day), avg(get)), more));
+      const listOrders = (title, keys) => SD.orders.listPopup({ title, may: S.perms.orders, rows: D.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => keys.has(o.key)) });
+      const before_ = new Set(list.map((x) => x.d));
+      const picks = { lines: lines.filter((l) => l.d === day.d), base: list.length ? lines.filter((l) => before_.has(l.d)) : null, div: list.length, baseName, partial: day.partial, hours: day.hours, open: listOrders,
+        note: `Ngày ${U.dateVN(day.d)}, ${flt.ch === 'all' ? 'mọi kênh' : 'kênh ' + flt.ch}, trạng thái: ${D.STATUS[flt.st][0]}.` };
+      const kpi = (title, get, fmt, key, more) => SD.drill.kpi(Object.assign({ title, value: fmt(get(day)) }, vs(get(day), avg(get)), more), () => SD.dailyDrill.build(picks, key));
       const series = days.map((x) => ({ d: x.d, v: x.v, partial: x.partial, ch: x.ch }));
-      const open = () => SD.orders.listPopup({ title: 'Đơn ' + U.dateVN(day.d), may: S.perms.orders, rows: D.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => day.keys.has(o.key)) });
+      const open = () => listOrders('Đơn ' + U.dateVN(day.d), day.keys);
+      const opt = { note: 'Đơn hàng Online, sau giảm giá.', onDay: go };
       lay.kpi(V.kpiGrid({},
-        kpi('Doanh thu sau giảm giá · ' + U.dateVN(day.d), (x) => x.v, U.short, { hero: true, sub: U.vnd(day.v) + ' đ' }),
-        NS.levelKpi(series, day.d, day.partial),
-        kpi('Số đơn', (x) => x.n, U.int),
-        kpi('Trung bình mỗi đơn', (x) => (x.n ? x.v / x.n : 0), U.short),
-        kpi('Số lượng bán', (x) => x.q, U.int),
-        kpi('Giảm giá', (x) => x.disc, U.short, { invert: true }),
-        NS.weekKpis(series, day.d, day.partial)),
+        kpi('Doanh thu sau giảm giá · ' + U.dateVN(day.d), (x) => x.v, U.short, 'net', { hero: true, sub: U.vnd(day.v) + ' đ' }),
+        NS.levelKpi(series, day.d, day.partial, opt),
+        kpi('Số đơn', (x) => x.n, U.int, 'orders'),
+        kpi('Trung bình mỗi đơn', (x) => (x.n ? x.v / x.n : 0), U.short, 'aov'),
+        kpi('Số lượng bán', (x) => x.q, U.int, 'q'),
+        kpi('Giảm giá', (x) => x.disc, U.short, 'disc', { invert: true }),
+        NS.weekKpis(series, day.d, day.partial, opt)),
         day.n ? h('button', { class: 'btn', style: gap, onclick: open }, U.ico('search'), ` Xem ${U.int(day.n)} đơn trong ngày`) : null);
 
       const stack = (flt.ch === 'all' ? channels : [flt.ch]).map((c) => ({ k: c, name: c, color: D.color(c) }));

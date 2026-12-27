@@ -2,6 +2,14 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Đã làm (27/12, đợt 9: điện thoại gọn, bấm số xem chi tiết)
+
+- Bộ lọc trên điện thoại, tablet thành bảng trượt từ đáy, đóng lại chỉ còn nút lọc và một dòng tóm tắt (`common/filter-sheet.js`). Lưới lọc chi tiết của Đơn hàng, Sản phẩm, Khách hàng cùng kiểu.
+- Thẻ số của bốn dashboard bấm được, popup chia theo kênh, chi nhánh, giờ, ngày, mã (`common/drill*.js`, `*/drill*.js`).
+- Nguyên tắc giao diện điện thoại ở COMPONENTS.md, `tests/ui-rules.test.mjs` giữ.
+- QA: sửa 5 lỗi (tỷ trọng Online theo tháng, mốc TB/đơn, ẩn người nhận khi thiếu quyền, đóng rồi mở lại bảng lọc ngay, popup khi đổi trang). 237/237 test đạt.
+- Chưa thử trên điện thoại thật. Chưa làm: nút Back với popup số (Back đổi trang, popup đóng theo).
+
 ## Đã làm (27/12, đợt 8: một thẻ điều khiển cho tab Theo ngày)
 
 - Ngày, mốc so sánh và bộ lọc gộp vào một thẻ (`V.dayCard`) ở cả bốn tab Theo ngày; điện thoại chỉ còn hàng ngày và nút lọc.
@@ -43,7 +51,7 @@
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
 
 ## Trạng thái
-- Bản đang chạy: `20261227054638`, đã đẩy `main`. 229/229 test đạt.
+- Bản đang chạy: `20261227060806`, đã đẩy `main`. 237/237 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.
