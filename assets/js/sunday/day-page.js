@@ -110,7 +110,7 @@
           ] }).el)));
 
         const rows = days.filter((x) => x.m === day.m && (x.rows.length || x.d === day.d)).map((x) => Object.assign(DM.sum(x, cm, keep), { partial: x.partial }));
-        const byCh = [0, 1, 2].filter((i) => cm & (1 << i)).map((i) => ({ k: 'c' + i, label: V.CH_NAME[i], num: true, get: (x) => DM.sum(days.find((d) => d.d === x.d), 1 << i, keep).r, fmt: U.vnd }));
+        const byCh = V.CH_ORDER.filter((i) => cm & (1 << i)).map((i) => ({ k: 'c' + i, label: V.CH_NAME[i], num: true, get: (x) => DM.sum(days.find((d) => d.d === x.d), 1 << i, keep).r, fmt: U.vnd }));
         lay.table(h('div', { style: gap }, V.card('Từng ngày trong ' + U.monthVN(day.m), 'Bấm một dòng để xem ngày đó', U.dataTable({
           rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: 'sunday-tung-ngay-' + day.m, onRow: (x) => { go(x.d); root.scrollIntoView(); },
           cols: [

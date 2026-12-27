@@ -21,7 +21,7 @@
   /* o: days (mọi ngày), month, day (đang chọn), cm, keep, onDay */
   NS.monthChart = (o) => {
     const list = o.days.filter((x) => x.m === o.month);
-    const chans = [0, 1, 2].filter((i) => o.cm & (1 << i));
+    const chans = V.CH_ORDER.filter((i) => o.cm & (1 << i));
     return V.card('Doanh thu từng ngày · ' + U.monthVN(o.month), 'Cột đậm là ngày đang xem. Bấm cột để chuyển ngày', U.chart({
       type: 'bar',
       data: { labels: list.map((x) => U.dateS(x.d)), datasets: chans.map((i) => ({ label: V.CH_NAME[i], data: list.map((x) => DM.sum(x, 1 << i, o.keep).r), backgroundColor: list.map((x) => V.CH_COL[i] + (x.d === o.day ? '' : '73')), borderRadius: 3, stack: 's' })) },

@@ -26,7 +26,7 @@
       body.replaceChildren(
         date('from', 'Ngày bắt đầu'), date('to', 'Ngày kết thúc'),
         U.formRow('Áp dụng tại', S.radios([['all', 'Toàn bộ chuỗi'], ['pick', 'Các cửa hàng được chọn']], form.stores ? 'pick' : 'all', (v) => { form.stores = v === 'all' ? null : []; touch(); draw(); })),
-        ...(form.stores ? [U.formRow('Cửa hàng', h('div', { class: 'promochips' }, SD.parse.CHANNELS.map((c) => V.chip(c.name, { on: form.stores.includes(c.name), onClick: () => {
+        ...(form.stores ? [U.formRow('Cửa hàng', h('div', { class: 'promochips' }, SD.parse.ORDER.map((i) => SD.parse.CHANNELS[i]).map((c) => V.chip(c.name, { on: form.stores.includes(c.name), onClick: () => {
           form.stores = form.stores.includes(c.name) ? form.stores.filter((x) => x !== c.name) : [...form.stores, c.name];
           touch(); draw();
         } }))))] : []),

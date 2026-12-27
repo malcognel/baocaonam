@@ -134,7 +134,7 @@
     body.append(h('div', { class: 'grid g21' },
       V.card('Doanh thu theo tháng', 'Gộp tất cả sản phẩm khớp, chia theo kênh (cột nhạt = tháng chưa đủ ngày)', U.chart({
         type: 'bar',
-        data: { labels: ser.map((o) => U.monthS(o.m)), datasets: V.CH_NAME.map((n, i) => ({ label: n, data: ser.map((o) => o.r[i]), backgroundColor: V.CH_COL[i], stack: 's' })) },
+        data: { labels: ser.map((o) => U.monthS(o.m)), datasets: V.CH_ORDER.map((i) => ({ label: V.CH_NAME[i], data: ser.map((o) => o.r[i]), backgroundColor: V.CH_COL[i], stack: 's' })) },
         options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.y)}` } } }, scales: { x: { stacked: true, ticks: { maxTicksLimit: 14 } }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
       }, 'sm')),
       ips.length ? V.card('Giá trị tồn theo tình trạng', 'Hàng khớp đang khỏe hay nằm kho', U.chart({ type: 'doughnut', data: { labels: ST_ORDER.map((st) => C.STATUS[st].label), datasets: [{ data: ST_ORDER.map((st) => valBy[st]), backgroundColor: ST_ORDER.map((st) => ST_COL[st]) }] }, options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.short(c.parsed)}` } } } } }, 'sm')) : V.card('Tồn kho', '', h('div', { class: 'empty' }, 'Chưa có dữ liệu tồn kho.'))));

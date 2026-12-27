@@ -112,6 +112,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 10. **Popup là bảng trượt** (từ 900 px trở xuống): chỉ dùng `U.modal` (`common/modal-sheet.js`, `css/modal-sheet.css`): cao tối đa 92% màn hình, đầu cố định có ✕, chỉ thân cuộn, nút hành động ghim đáy (`.mfoot`), đóng được bằng ✕, nền tối, vuốt đầu bảng xuống và nút Back.
 11. **Popup dài thì gập:** khối báo cáo trong popup thẻ số chỉ hiện tiêu đề, bấm mới mở (`.card.fold`, `common/drill.js`).
 12. **Popup dễ đọc:** nền đặc qua token `--pop-bg`, `--pop-card`, `--pop-ink2`, `--pop-ink3`, `--pop-line` (`app.css`), chữ phụ tương phản từ 4,5:1 (có test). Popup không dùng nền kính mờ.
+13. **Thứ tự cửa hàng SUNDAY:** mọi danh sách, chip, cột bảng, biểu đồ xếp Online, Offline Hội An, Ký gửi (cuối). Lặp theo `V.CH_ORDER` (`SD.parse.ORDER`), không lặp `[0,1,2]`; `SD.parse.CHANNELS` giữ thứ tự cột dữ liệu.
 
 Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen Norman Group, Apple HIG (vùng chạm 44 pt), Material (chip). Các con số 15 mục và 1100 px là quyết định của dự án.
 

@@ -26,7 +26,7 @@
       sections.push(split('Theo chi nhánh', cur[bill ? 'moN' : 'mo'], M.momBranches(S.mom.days).map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: at(day.d, id), base: mean(base.map((x) => at(x.d, id))) })), { name: 'Chi nhánh' }));
     } else {
       const raw = base.map((x) => days.find((y) => y.d === x.d)).filter((x) => x && x.sd);
-      const chans = CH.filter((k) => got.has(k)).map((k) => {
+      const chans = V.CH_ORDER.map((i) => CH[i]).filter((k) => got.has(k)).map((k) => {
         const bit = 1 << CH.indexOf(k);
         return { name: V.CH_NAME[CH.indexOf(k)], v: bill ? DM.sum(day.sd, bit, keep).n : cur.ch[k], base: bill ? mean(raw.map((x) => DM.sum(x.sd, bit, keep).n)) : mean(base.map((x) => x.ch[k])) };
       });

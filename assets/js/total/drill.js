@@ -42,7 +42,7 @@
       return D.split('Theo chi nhánh', M.split(value(tot, k), ids.map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: of(id) }))), Object.assign({}, o, { hint: '' }));
     }
     if (k !== 'all' && k !== 'sd') return null;
-    const keys = [...CH, 'oth', ...(k === 'all' ? ['mo'] : [])].filter((key) => value(tot, key) !== null);
+    const keys = [...V.CH_ORDER.map((i) => CH[i]), 'oth', ...(k === 'all' ? ['mo'] : [])].filter((key) => value(tot, key) !== null);
     /* ký gửi chốt cuối tháng: cắt cùng số ngày thì kỳ đối chiếu còn 0, ghi số cả tháng để khỏi hiểu lầm */
     const late = (key) => (cmp && cmp.same && key === 'kg' && !value(base, key) && value(prev, key) ? `Cả kỳ trước ${U.short(value(prev, key))}, chốt cuối tháng` : '');
     const parts = keys.map((key) => ({ name: NAMES[key], v: value(cur, key), base: value(base, key), chg: cmp ? SD.total.change(cur, base, key, f) : null,

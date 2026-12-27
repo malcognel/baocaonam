@@ -13,6 +13,9 @@
     { id: 'onl', key: 'ONLINE', name: 'Online', short: 'Online' },
   ];
 
+  /* Thứ tự hiện ở mọi danh sách: Online, Offline, Ký gửi cuối. Chỉ để hiện: chỉ số cột trong dữ liệu vẫn theo CHANNELS */
+  const ORDER = [2, 0, 1];
+
   const pad = (n) => String(n).padStart(2, '0');
   const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
   const num = (v) => {
@@ -351,6 +354,6 @@
     throw new Error('Không nhận ra loại file. Cần "Doanh thu theo mặt hàng" hoặc "Tổng hợp nhập xuất tồn kho".');
   }
 
-  SD.parse = { CHANNELS, parentOf, parsePeriod, hintDateFromName, detectAndParse, parseSalesSheet, parseInventorySheet, daysInMonth, norm, iso };
+  SD.parse = { CHANNELS, ORDER, parentOf, parsePeriod, hintDateFromName, detectAndParse, parseSalesSheet, parseInventorySheet, daysInMonth, norm, iso };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.parse;
 })(typeof window !== 'undefined' ? window : globalThis);

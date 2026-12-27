@@ -104,7 +104,7 @@
       const sh = (hex, p) => (p ? hex + '80' : hex);
       const mainChart = U.chart({
         data: { labels: view.map((s) => U.monthS(s.m)), datasets: [
-          ...[0, 1, 2].map((i) => ({ type: 'bar', label: V.CH_NAME[i], data: view.map((s) => s.ch[i * 2 + 1]), backgroundColor: view.map((s) => sh(V.CH_COL[i], s.partial)), stack: 's', order: 2 })),
+          ...V.CH_ORDER.map((i) => ({ type: 'bar', label: V.CH_NAME[i], data: view.map((s) => s.ch[i * 2 + 1]), backgroundColor: view.map((s) => sh(V.CH_COL[i], s.partial)), stack: 's', order: 2 })),
           { type: 'line', label: 'Cùng tháng năm trước', data: yoy, borderColor: '#a3a8c7', borderDash: [5, 4], pointRadius: 0, borderWidth: 2, tension: .2, order: 1, spanGaps: true },
         ] },
         options: {
@@ -122,7 +122,7 @@
       }, 'sm');
       const chDonut = U.chart({
         type: 'doughnut',
-        data: { labels: V.CH_NAME, datasets: [{ data: [T.ch[1], T.ch[3], T.ch[5]], backgroundColor: V.CH_COL }] },
+        data: { labels: V.CH_ORDER.map((i) => V.CH_NAME[i]), datasets: [{ data: V.CH_ORDER.map((i) => T.ch[i * 2 + 1]), backgroundColor: V.CH_ORDER.map((i) => V.CH_COL[i]) }] },
         options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(c.parsed / (T.ch[1] + T.ch[3] + T.ch[5]))})` } } } },
       }, 'sm');
 

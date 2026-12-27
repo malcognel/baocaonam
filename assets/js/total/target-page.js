@@ -5,8 +5,8 @@
   'use strict';
   const SD = window.SD;
   const TG = SD.target;
-  const SRC = ['off', 'kg', 'onl', 'mo']; // 3 cửa hàng SUNDAY và moments
-  const PICK = { all: SRC, sd: ['off', 'kg', 'onl'], off: ['off'], kg: ['kg'], onl: ['onl'], mo: ['mo'] };
+  const SRC = ['onl', 'off', 'kg', 'mo']; // 3 cửa hàng SUNDAY và moments
+  const PICK = { all: SRC, sd: ['onl', 'off', 'kg'], off: ['off'], kg: ['kg'], onl: ['onl'], mo: ['mo'] };
   const flt = { year: null, src: 'all', level: 'mid' };
   let pulledAt = 0;
 

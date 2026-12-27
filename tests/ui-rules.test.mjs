@@ -23,6 +23,14 @@ test('popup nền đặc, chữ phụ đủ tương phản (sáng và tối, t�
   }));
 });
 
+test('cửa hàng SUNDAY luôn xếp Online, Offline, Ký gửi', () => {
+  const read = (f) => fs.readFileSync(path.join(root, 'js', f), 'utf8');
+  assert.match(read('parse.js'), /ORDER = \[2, 0, 1\]/);
+  const chan = read('total/model.js').match(/const CHAN = \[([\s\S]*?)\];/)[1];
+  assert.deepEqual([...chan.matchAll(/k: '(\w+)'/g)].map((m) => m[1]), ['onl', 'off', 'kg']);
+  ['total/target-page.js', 'total/target-report.js'].forEach((f) => assert.match(read(f), /'onl', 'off', 'kg'/, f));
+});
+
 test('popup trên điện thoại là bảng trượt: cao có hạn, đầu cố định, thân cuộn', () => {
   const css = fs.readFileSync(path.join(root, 'css', 'modal-sheet.css'), 'utf8');
   for (const rule of ['max-height:92dvh', '.modal .mb{flex:1;min-height:0;overflow-y:auto', 'width:44px;height:44px']) assert.ok(css.includes(rule), rule);

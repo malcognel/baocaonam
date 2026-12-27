@@ -74,7 +74,7 @@
         time('t1', 'Giờ bắt đầu'), time('t2', 'Giờ kết thúc'),
         h('div', { class: 'fsec' }, 'Cửa hàng áp dụng'),
         S.radios([['all', 'Toàn bộ chuỗi'], ['pick', 'Các cửa hàng được chọn']], form.stores ? 'pick' : 'all', (v) => { form.stores = v === 'all' ? null : []; touch(); draw(); }),
-        form.stores ? h('div', { class: 'promochips' }, SD.parse.CHANNELS.map((c) => V.chip(c.name, { on: form.stores.includes(c.name), onClick: () => toggle(form.stores, c.name) }))) : null,
+        form.stores ? h('div', { class: 'promochips' }, SD.parse.ORDER.map((i) => SD.parse.CHANNELS[i]).map((c) => V.chip(c.name, { on: form.stores.includes(c.name), onClick: () => toggle(form.stores, c.name) }))) : null,
         S.promoRule(ctx));
     }
 

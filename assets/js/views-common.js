@@ -13,6 +13,7 @@
   const CH_NAME = SD.parse.CHANNELS.map((c) => c.name);
   V.CH_COL = CH_COL;
   V.CH_NAME = CH_NAME;
+  V.CH_ORDER = SD.parse.ORDER; // lặp kênh để hiện thì lặp theo mảng này
 
   V.card = (title, hint, body, extra) =>
     h('div', { class: 'card' }, (title || extra) ? h('div', { class: 'head' }, h('div', null, title ? h('h3', null, title) : null, hint ? h('div', { class: 'hint' }, hint) : null), h('span', { class: 'sp' }), extra) : null, body);
@@ -90,7 +91,7 @@
   V.chipRow = (label, ...kids) => h('div', { class: 'sfrow' }, label ? V.lbl(label) : null, ...kids);
 
   /* kênh bán SUNDAY: một thứ tự, một tên, một màu cho mọi trang. cm là mặt nạ bit, 7 = tất cả */
-  V.CH_PICKS = [[7, 'Tất cả'], ...CH_NAME.map((n, i) => [1 << i, n])];
+  V.CH_PICKS = [[7, 'Tất cả'], ...V.CH_ORDER.map((i) => [1 << i, CH_NAME[i]])];
   /** chọn kênh bằng chip. o: count(cm) hiện số mã; extra: nút đặt cuối hàng */
   V.channelRow = (current, onPick, o = {}) => V.chipRow('Kênh', V.CH_PICKS.map(([cm, name]) =>
     V.chip(o.count ? [name, h('span', { class: 'cnt' }, U.int(o.count(cm)))] : name, { on: current === cm, dot: cm === 7 ? null : CH_COL[Math.log2(cm)], onClick: () => onPick(cm) })), ...(o.extra || []));
@@ -255,7 +256,7 @@
         }, 'sm')),
         V.card('Cơ cấu kênh bán', 'Theo kỳ đang lọc', U.chart({
           type: 'doughnut',
-          data: { labels: CH_NAME, datasets: [{ data: [per.ch[1], per.ch[3], per.ch[5]], backgroundColor: CH_COL }] },
+          data: { labels: V.CH_ORDER.map((i) => CH_NAME[i]), datasets: [{ data: V.CH_ORDER.map((i) => per.ch[i * 2 + 1]), backgroundColor: V.CH_ORDER.map((i) => CH_COL[i]) }] },
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ` } } } },
         }, 'sm'))),
       h('div', { style: { marginTop: '14px' } }, V.card('Các biến thể (mã hàng)', 'Doanh thu và tồn của từng mã hàng thuộc mã cha này', SD.u.dataTable({
@@ -291,5 +292,5 @@
   };
 
   /** thanh chia kênh */
-  V.chBar = (ch) => SD.compare.mixBar(CH_NAME.map((name, i) => ({ name, value: ch[i * 2 + 1], color: CH_COL[i] })));
+  V.chBar = (ch) => SD.compare.mixBar(V.CH_ORDER.map((i) => ({ name: CH_NAME[i], value: ch[i * 2 + 1], color: CH_COL[i] })));
 })();

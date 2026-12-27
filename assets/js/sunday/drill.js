@@ -11,7 +11,7 @@
 
   const SRC = 'SUNDAY, chưa VAT. ';
   /* cm: mặt nạ kênh đang lọc */
-  const channels = (cm) => V.CH_NAME.map((name, i) => ({ name, bit: 1 << i })).filter((c) => cm & c.bit);
+  const channels = (cm) => V.CH_ORDER.map((i) => ({ name: V.CH_NAME[i], bit: 1 << i })).filter((c) => cm & c.bit);
 
   /* top mã theo bySku { q, r }; bấm mở cửa sổ mã cha */
   NS.skuSection = (S, bySku, title = 'Mã bán nhiều nhất') => D.list(title, M.top([...bySku || []], (x) => x[1].r).map(([sku, v]) => {
