@@ -68,7 +68,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 - `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.
 - `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày).
 - `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (tab Theo ngày), `SD.vc.hourHeat` thứ × giờ (tab Theo ngày).
-- `total/day-strip.js`: `SD.total.dayStrip(S)` thẻ ngày hiện hành đầu trang `total`, nút mở tab Theo ngày.
+- `total/day-strip.js`: thẻ ngày hiện hành ở đầu tab Theo kỳ của `total`. **Đang ẩn** (đã có tab Theo ngày): không nạp trong `index.html`. Muốn hiện lại thì thêm thẻ script và gọi `SD.total.dayStrip(S)` trong `view-total.js`.
 
 ## Bộ lọc và chip
 
