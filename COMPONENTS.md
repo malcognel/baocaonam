@@ -4,7 +4,45 @@
 
 ## Chuẩn xếp trang
 
-Mọi trang xếp theo thứ tự: thanh tiêu đề, thẻ lọc, cảnh báo, KPI, biểu đồ, bảng. Thanh tiêu đề không chứa bộ lọc.
+Mỗi trang thuộc đúng một kiểu dưới đây. Thêm trang mới thì chọn kiểu trước, không tự nghĩ bố cục. Thanh tiêu đề không chứa bộ lọc.
+
+| Kiểu trang | Thứ tự khối, từ trên xuống | Cách hoạt động giống nhau |
+|---|---|---|
+| A. Báo cáo | thẻ lọc › cảnh báo (kể cả lời nhắc kèm nút lưu) › KPI › biểu đồ › bảng › ghi chú cách tính | Đổi bộ lọc là vẽ lại cả trang. Bấm dòng bảng mở popup chi tiết. Bảng có CSV |
+| B. Xu hướng | thẻ lọc hoặc hàng chip chỉ số › bản đồ nhiệt › biểu đồ › bảng từng tháng | Một component `SD.vc.trendReport`; rê chuột hoặc chạm xem so tháng trước, cùng kỳ |
+| C. Danh sách quản lý | tab (nếu có) › thanh công cụ và `U.filterPanel` › bảng | Thêm mới, sửa, nhân bản qua popup; xóa có hỏi và Hoàn tác; lọc theo cột |
+| D. Nhập file | xem "Khối trang nhập file" | Kéo thả file, xem trước, xác nhận, lịch sử nhập |
+| E. Cài đặt | các thẻ | Lưu từng thẻ |
+
+Biểu đồ đứng trước bảng. Một trang chỉ một hàng KPI, ở trên biểu đồ. Thẻ mục tiêu tháng đứng ngay sau KPI.
+
+### Bản đồ trang
+
+Cột "Lệch" ghi theo lần kiểm ngày 27/12/2026 bằng dữ liệu giả trên máy; để trống là đúng kiểu.
+
+| Trang (route) | Kiểu | File chính | Lệch chuẩn |
+|---|---|---|---|
+| Tổng quan chung (`total`) | A | `view-total.js` | còn một biểu đồ nằm sau bảng |
+| Mục tiêu (`total-target`) | A | `total/target-page.js` | |
+| Xu hướng chung (`total-trends`) | B | `total/trends.js` | |
+| moments (`moments`) | A | `view-moments.js` | |
+| moments Xu hướng (`m-trends`) | B | `view-moments-more.js` | |
+| moments Nhóm hàng (`m-groups`) | A | `view-moments-more.js` | không có KPI |
+| moments Mã hàng, Biến động (`m-items`, `m-movers`) | A | `view-moments-more.js` | |
+| SUNDAY tổng quan (`overview`) | A | `view-overview.js` | |
+| SUNDAY Xu hướng (`trends`) | B | `view-trends.js` | |
+| SUNDAY Nhóm hàng (`groups`) | A | `view-catalog.js` | không có KPI |
+| Mã cha & mã hàng, Kênh bán, Biến động (`products`, `channels`, `movers`) | A | `view-catalog.js`, `view-trends.js` | |
+| Báo cáo tồn kho (`stockrep`) | A | `view-stockrep.js` | hai hàng KPI, hàng sau nằm giữa biểu đồ và bảng |
+| Tồn kho & nhập hàng (`inventory`) | A | `view-inventory.js` | không có hàng KPI, thẻ riêng đứng trước biểu đồ |
+| Doanh số Online (`daily`) | A | `view-daily.js` | |
+| Online Xu hướng (`d-trends`) | B | `daily/trends.js` | |
+| Đơn hàng, Sản phẩm Online (`d-orders`, `d-products`) | C | `orders/page.js`, `products/page.js` | |
+| Khuyến mãi (`d-promo`) | C | `orders/promo-page.js` | |
+| Khách hàng (`d-customers`) | C | `customers/page.js` | hàng KPI đứng trên bộ lọc |
+| Marketing (`d-marketing`) | A | `marketing/page.js` | chưa kiểm (máy không có số quảng cáo) |
+| Nhập đơn hàng, Dữ liệu & Import (`d-import`, `data`) | D | `view-daily-import.js`, `view-data.js` | hai trang xếp khối khác nhau |
+| Tài khoản (`accounts`) | E | `accounts/page.js` | |
 
 Thẻ lọc xếp: lưới ô có nhãn (`V.fields`), hàng chip (`V.chipRow` hoặc `V.channelRow`), dòng tóm tắt (`V.filterSum`). Nút `V.clearBtn` đặt ở hàng chip, chỉ hiện khi đang lọc.
 

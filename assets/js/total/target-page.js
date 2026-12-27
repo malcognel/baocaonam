@@ -80,7 +80,7 @@
         V.chipRow('Mức đề xuất', [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']].map(([k, n]) => chip('level', k, n))));
       const loading = failed ? V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Số bên dưới chỉ có SUNDAY.')
         : S.mom ? '' : V.banner('info', 'Đang tải dữ liệu moments… Số bên dưới tạm thời chỉ có SUNDAY.');
-      if (!picked.length) { root.replaceChildren(loading, filters, V.banner('info', 'Nguồn này chưa có tháng nào đủ số để tính.')); return; }
+      if (!picked.length) { root.replaceChildren(filters, loading, V.banner('info', 'Nguồn này chưa có tháng nào đủ số để tính.')); return; }
 
       const plans = picked.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).filter((p) => p.plan);
       /* mỗi nguồn đang có số: 12 tháng; báo cáo theo cửa hàng dùng đủ, phần đầu trang theo ô Nguồn */
@@ -99,10 +99,10 @@
       const unsaved = proposed && canEdit && plans.length ? h('div', { class: 'card' },
         h('div', null, `${proposed} tháng của ${flt.year} chưa lưu mục tiêu, đang hiện số đề xuất.`),
         h('div', { style: { marginTop: '8px' } }, U.btn('check', `Lưu mức ${plans[0].plan.levels.find((x) => x.key === flt.level).name} cho ${flt.year}`, () => save(plans), 'pri'))) : '';
-      root.replaceChildren(loading, filters,
-        goals.undoBanner(draw) || '', goals.problem() ? V.banner('warn', goals.problem()) : '',
-        flt.year === year0 ? TG.card(S, picked) : '',
-        kpis, unsaved,
+      /* thứ tự chuẩn: lọc, cảnh báo, KPI, biểu đồ, bảng (COMPONENTS.md, Chuẩn xếp trang) */
+      root.replaceChildren(filters, loading,
+        goals.undoBanner(draw) || '', goals.problem() ? V.banner('warn', goals.problem()) : '', unsaved,
+        kpis, flt.year === year0 ? TG.card(S, picked) : '',
         ...TG.yearView({ year: flt.year, rows, plans, level: flt.level, canEdit, edit, report: TG.report({ year: flt.year, every, merge, log: goals.log() }),
           visual: TG.visual({ year: flt.year, parts: every.filter((p) => picked.includes(p.src)), rows }) }));
     }
