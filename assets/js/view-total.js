@@ -32,6 +32,7 @@
     const draw = () => {
       U.destroyCharts();
       root.replaceChildren();
+      const lay = V.page(root);
       const momMonths = S.mom ? Object.keys(S.mom.days).map((k) => k.slice(0, 7)) : [];
       const months = [...new Set([...S.M.months, ...momMonths])].sort();
       const last = months[months.length - 1];
@@ -72,7 +73,7 @@
         (v) => { flt.preset = 'custom'; flt.year = 'all'; onPick(v); draw(); });
       const dirty = flt.unit !== 'month' || flt.preset !== 'last' || flt.cmp !== 'prev' || flt.groups || flt.src.size !== SOURCES.length;
 
-      root.append(V.filterCard(
+      lay.filter(V.filterCard(
         V.fields(
           V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset !== 'lastfull') flt.preset = 'last'; draw(); })),
           V.field('Kỳ', V.periodSelect(['last', ...quickKeys, 'lastfull', 'custom'], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); }, { last: unit.name + ' mới nhất', lastfull: unit.name + ' đủ gần nhất' })),
@@ -84,10 +85,10 @@
         V.filterSum(h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
 
       /* --- cảnh báo --- */
-      if (failed) root.append(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
-      else if (!S.mom) root.append(V.banner('info', 'Đang tải dữ liệu moments… Tổng bên dưới tạm thời chỉ có SUNDAY.'));
-      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !S.M.info[m])) root.append(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !S.M.info[m]).map(U.monthVN).join(', ') + '.'));
-      if (flt.groups && flt.src.has('mo')) root.append(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
+      if (failed) lay.alert(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
+      else if (!S.mom) lay.alert(V.banner('info', 'Đang tải dữ liệu moments… Tổng bên dưới tạm thời chỉ có SUNDAY.'));
+      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !S.M.info[m])) lay.alert(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !S.M.info[m]).map(U.monthVN).join(', ') + '.'));
+      if (flt.groups && flt.src.has('mo')) lay.alert(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
@@ -102,7 +103,7 @@
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
           V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
       };
-      root.append(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
+      lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
       /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
       /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
@@ -195,10 +196,10 @@
         setData(progBox, progData());
         if (histCard) { setData(histBox, histData()); histCard.querySelector('.hint').textContent = histHint(); }
       }
-      if (progBox) root.append(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
+      if (progBox) lay.chart(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
         'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
 
-      root.append(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
+      lay.table(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
         h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
       dt.el.classList.add('tong');
 
@@ -219,7 +220,7 @@
         options: { plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
       });
       histCard = V.card('Cơ cấu theo nguồn', histHint(), histBox);
-      root.append(h('div', { style: { marginTop: '14px' } }, histCard));
+      lay.chart(h('div', { style: { marginTop: '14px' } }, histCard));
     };
 
     draw();
