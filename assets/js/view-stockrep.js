@@ -42,6 +42,7 @@
       const hadQ = document.activeElement && document.activeElement.id === 'sr-q';
       U.destroyCharts();
       root.replaceChildren();
+      const lay = V.page(root);
       qSet = SD.search.codes(S, F.q);
       const R = S.getR(F.ch);
       const K = R.kpi;
@@ -56,7 +57,7 @@
         F.groups ? `${F.groups.size} nhóm` : 'Tất cả nhóm');
       const q = h('input', { class: 'inp', id: 'sr-q', placeholder: 'Từ khóa: áo thun, mã, nhóm…', value: F.q, oninput: (e) => { F.q = e.target.value.trim(); clearTimeout(qTimer); qTimer = setTimeout(draw, 300); } });
       const mv = h('input', { class: 'inp', type: 'number', min: '0', step: '1', placeholder: '0', value: F.minVal, style: { width: '96px' }, onchange: (e) => setF({ minVal: e.target.value.trim() }) });
-      root.append(V.filterCard(
+      lay.filter(V.filterCard(
         V.fields(
           V.field('Nhóm hàng', gbtn),
           sel('Tình trạng', 'st', [['all', 'Tất cả'], ['need', 'Cần nhập (4 mức)'], ['out', 'Hết hàng'], ['crit', 'Nhập gấp'], ['warn', 'Sắp cần nhập'], ['part', 'Thiếu vài màu/size'], ['ok', 'Đủ hàng'], ['idle', 'Tồn dư + không bán'], ['over', 'Tồn dư'], ['slow', 'Không bán'], ['low', 'Bán ít']]),
@@ -71,7 +72,7 @@
           F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, F.q, L) }, U.ico('chart'), ' Xem chung ' + U.int(L.length) + ' mã') : null)));
 
       if (!L.length) {
-        root.append(V.banner('warn', 'Không có mã cha nào khớp bộ lọc. Hãy nới bớt điều kiện hoặc bấm "Bỏ lọc".'));
+        lay.alert(V.banner('warn', 'Không có mã cha nào khớp bộ lọc. Hãy nới bớt điều kiện hoặc bấm "Bỏ lọc".'));
         finish(y, hadQ);
         return;
       }
@@ -88,10 +89,10 @@
       const cover = vSum > 0 ? stockQ / vSum : null;
       const nNeed = nBy.out + nBy.crit + nBy.warn + nBy.part;
 
-      root.append(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
+      lay.alert(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
         `Giá trị tính theo giá vốn. "Đủ bán" = tồn chia tốc độ bán ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}). Tồn dư = đủ bán trên ${st.overDays} ngày; không bán = có tồn nhưng không bán trong cửa sổ tính. Bấm vào biểu đồ để lọc nhanh.`));
 
-      root.append(V.kpiGrid({ marginBottom: '14px' },
+      lay.kpi(V.kpiGrid({ marginBottom: '14px' },
         V.kpi(Object.assign({ title: 'Giá trị tồn kho', value: U.short(sum(L, (p) => p.value)), sub: `${U.int(stockQ)} cái`, hero: true },
           /* lịch sử chỉ có số toàn kho nên đang lọc thì không so */
           !isFiltered() && hist.length > 1 ? { delta: C.pct(hist[hist.length - 1].v, hist[hist.length - 2].v), cmpText: `so lần cập nhật ${U.dateS(hist[hist.length - 2].d)}` } : {})),
@@ -120,12 +121,12 @@
       L.forEach((p) => { const b = bucketOf(p); bV[b] += p.value; bN[b]++; });
 
       const pick = (fn) => (e, els) => { if (els && els.length) fn(els[0].index); };
-      root.append(h('div', { class: 'grid g3', style: { marginBottom: '14px' } },
+      lay.chart(h('div', { class: 'grid g3', style: { marginBottom: '14px' } },
         V.card('Giá trị tồn theo tình trạng', 'Bấm một miếng để lọc theo tình trạng đó', U.chart({ type: 'doughnut', data: { labels: ST_ORDER.map((s) => C.STATUS[s].label), datasets: [{ data: ST_ORDER.map((s) => valBy[s]), backgroundColor: ST_ORDER.map((s) => ST_COL[s]) }] }, options: { onClick: pick((i) => setF({ st: F.st === ST_ORDER[i] ? 'all' : ST_ORDER[i] })), plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.short(c.parsed)} (${U.pct0(c.parsed / tot, 0)}) · ${U.int(nBy[ST_ORDER[c.dataIndex]])} mã cha` } } } } }, 'sm')),
         V.card('Giá trị tồn theo nhóm hàng', 'Giá vốn, top 12 nhóm. Bấm một nhóm để lọc', U.chart({ type: 'bar', data: { labels: gTop.map((x) => x.g), datasets: [{ label: 'Tồn đang bán', data: gTop.map((x) => x.value - x.idle), backgroundColor: '#3fc1c9', borderRadius: 4 }, { label: 'Tồn dư / không bán', data: gTop.map((x) => x.idle), backgroundColor: '#6366f1', borderRadius: 4 }] }, options: { indexAxis: 'y', onClick: pick((i) => setF({ groups: new Set([gTop[i].g]) })), plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.short(c.parsed.x)}` } } }, scales: { x: { stacked: true, ticks: { callback: U.shortAxis } }, y: { stacked: true } } } }, 'sm')),
         V.card('Phân bố theo số ngày đủ bán', 'Giá trị tồn theo mức đủ bán. Bấm một cột để lọc', U.chart({ type: 'bar', data: { labels: BUCKETS.map((b) => b[1]), datasets: [{ label: 'Giá trị tồn', data: BUCKETS.map(([k]) => bV[k]), backgroundColor: BUCKETS.map((b) => b[2]), borderRadius: 4 }] }, options: { onClick: pick((i) => setF({ cov: F.cov === BUCKETS[i][0] ? 'all' : BUCKETS[i][0] })), plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.short(c.parsed.y)} · ${U.int(bN[BUCKETS[c.dataIndex][0]])} mã cha` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } } }, 'sm'))));
 
-      if (hist.length > 1) root.append(V.card('Diễn biến giá trị tồn kho (toàn kho)', 'Theo từng lần cập nhật file tồn, không bị ảnh hưởng bởi bộ lọc', U.chart({ type: 'line', data: { labels: hist.map((x) => U.dateS(x.d)), datasets: [{ label: 'Giá trị tồn', data: hist.map((x) => x.v), borderColor: '#7a6cff', backgroundColor: '#7a6cff', tension: .2, pointRadius: 2 }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + U.short(c.parsed.y) } } }, scales: { y: { ticks: { callback: U.shortAxis } } } } }, 'sm')));
+      if (hist.length > 1) lay.chart(V.card('Diễn biến giá trị tồn kho (toàn kho)', 'Theo từng lần cập nhật file tồn, không bị ảnh hưởng bởi bộ lọc', U.chart({ type: 'line', data: { labels: hist.map((x) => U.dateS(x.d)), datasets: [{ label: 'Giá trị tồn', data: hist.map((x) => x.v), borderColor: '#7a6cff', backgroundColor: '#7a6cff', tension: .2, pointRadius: 2 }] }, options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + U.short(c.parsed.y) } } }, scales: { y: { ticks: { callback: U.shortAxis } } } } }, 'sm')));
       const histGap = hist.length > 1 ? '14px' : '0';
 
       /* theo hạng ABC (bấm để lọc) */
@@ -134,14 +135,14 @@
         const stock = sum(ps, (p) => p.stock), v = sum(ps, (p) => p.v);
         return { c, n: ps.length, stock, value: sum(ps, (p) => p.value), cover: v > 0 ? stock / v : stock > 0 ? Infinity : 0, need: ps.filter((p) => NEED.includes(p.status)).length, idle: sum(ps.filter((p) => IDLE.includes(p.status)), (p) => p.value) };
       });
-      root.append(h('div', { class: 'grid g3', style: { margin: histGap + ' 0 14px' } }, abcRows.map((a) =>
+      lay.kpi(h('div', { class: 'grid g3', style: { margin: histGap + ' 0 14px' } }, abcRows.map((a) =>
         h('div', { class: 'card kpi click' + (F.abc === a.c ? ' sel' : ''), title: 'Bấm để lọc hạng ' + a.c, onclick: () => setF({ abc: F.abc === a.c ? 'all' : a.c }) },
           h('div', { class: 't' }, 'Hạng ' + a.c + { A: ' · bán chạy (80% doanh thu)', B: ' · trung bình', C: ' · đuôi dài' }[a.c]),
           h('div', { class: 'v' }, U.short(a.value), h('small', null, ` · ${U.int(a.n)} mã cha`)),
           h('div', { class: 'd' }, h('span', { class: 'mute' }, `${U.pct0(a.value / tot, 0)} giá trị tồn · đủ bán ${coverTxt(a.cover)} ngày · ${U.int(a.need)} mã cần nhập · tồn dư ${U.short(a.idle)}`))))));
 
       /* bảng theo nhóm */
-      root.append(V.card('Tồn kho theo nhóm hàng', 'Bấm tiêu đề cột để sắp xếp, bấm dòng để lọc theo nhóm. Đủ bán thấp = sắp hết, cao = tồn nhiều.', U.dataTable({
+      lay.table(V.card('Tồn kho theo nhóm hàng', 'Bấm tiêu đề cột để sắp xếp, bấm dòng để lọc theo nhóm. Đủ bán thấp = sắp hết, cao = tồn nhiều.', U.dataTable({
         rows: GL, sort: { k: 'value', dir: 'desc' }, pageSize: 30, csv: 'ton-kho-theo-nhom-' + K.asOf, onRow: (r) => setF({ groups: new Set([r.g]) }),
         cols: [
           { k: 'g', label: 'Nhóm hàng', get: (r) => r.g },
@@ -160,7 +161,7 @@
 
       /* danh sách mã cha đầy đủ theo bộ lọc */
       const sc = [V.m1(), '3T', '6T'].map((label, i) => ({ k: 's' + i, label, num: true, title: i === 0 ? 'Số cái bán trong tháng mới nhất (tháng này, có thể chưa đủ ngày)' : 'Số cái bán trong ' + [1, 3, 6][i] + ' tháng gần nhất', get: (p) => p.s[i], fmt: U.int }));
-      root.append(h('div', { style: { marginTop: '14px' } }, V.card(`Danh sách mã cha (${U.int(L.length)})`, 'Theo bộ lọc phía trên. Bấm dòng để xem lịch sử bán, bấm "CSV" để xuất.', U.dataTable({
+      lay.table(h('div', { style: { marginTop: '14px' } }, V.card(`Danh sách mã cha (${U.int(L.length)})`, 'Theo bộ lọc phía trên. Bấm dòng để xem lịch sử bán, bấm "CSV" để xuất.', U.dataTable({
         rows: L, sort: { k: 'value', dir: 'desc' }, pageSize: 25, csv: 'ton-kho-ma-cha-' + K.asOf, onRow: (p) => V.openProduct(S, p.code),
         cols: [
           { k: 'code', label: 'Mã cha', get: (p) => p.code },
@@ -189,7 +190,7 @@
       ];
       const topBy = (arr, n) => arr.slice().sort((a, b) => b.value - a.value).slice(0, n);
       const mkTable = (rows, csv) => U.dataTable({ rows, sort: { k: 'value', dir: 'desc' }, pageSize: 10, csv, onRow: (p) => V.openProduct(S, p.code), cols: topCols() }).el;
-      root.append(h('div', { class: 'grid g2', style: { marginTop: '14px' } },
+      lay.table(h('div', { class: 'grid g2', style: { marginTop: '14px' } },
         V.card('Top 10 mã cha tồn nhiều nhất (giá trị)', 'Vốn đang nằm ở đâu nhiều nhất. Bấm dòng để xem lịch sử bán.', mkTable(topBy(L, 10), 'top-gia-tri-ton')),
         V.card('Top 10 tồn dư / không bán', `Đủ bán trên ${st.overDays} ngày hoặc không bán trong ${K.window.days} ngày gần nhất`, mkTable(topBy(L.filter((p) => IDLE.includes(p.status)), 10), 'top-ton-du'))));
 
