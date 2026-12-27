@@ -99,12 +99,17 @@
       const unsaved = proposed && canEdit && plans.length ? h('div', { class: 'card' },
         h('div', null, `${proposed} tháng của ${flt.year} chưa lưu mục tiêu, đang hiện số đề xuất.`),
         h('div', { style: { marginTop: '8px' } }, U.btn('check', `Lưu mức ${plans[0].plan.levels.find((x) => x.key === flt.level).name} cho ${flt.year}`, () => save(plans), 'pri'))) : '';
-      /* thứ tự chuẩn: lọc, cảnh báo, KPI, biểu đồ, bảng (COMPONENTS.md, Chuẩn xếp trang) */
-      root.replaceChildren(filters, loading,
-        goals.undoBanner(draw) || '', goals.problem() ? V.banner('warn', goals.problem()) : '', unsaved,
-        kpis, flt.year === year0 ? TG.card(S, picked) : '',
-        ...TG.yearView({ year: flt.year, rows, plans, level: flt.level, canEdit, edit, report: TG.report({ year: flt.year, every, merge, log: goals.log() }),
-          visual: TG.visual({ year: flt.year, parts: every.filter((p) => picked.includes(p.src)), rows }) }));
+      /* thứ tự khối do V.page giữ (COMPONENTS.md, Chuẩn xếp trang) */
+      root.replaceChildren();
+      const lay = V.page(root);
+      lay.filter(filters);
+      lay.alert(loading, goals.undoBanner(draw), goals.problem() ? V.banner('warn', goals.problem()) : '', unsaved);
+      lay.kpi(kpis, flt.year === year0 ? TG.card(S, picked) : '');
+      const view = TG.yearView({ year: flt.year, rows, plans, level: flt.level, canEdit, edit, report: TG.report({ year: flt.year, every, merge, log: goals.log() }),
+        visual: TG.visual({ year: flt.year, parts: every.filter((p) => picked.includes(p.src)), rows }) });
+      lay.chart(view.charts);
+      lay.table(view.tables);
+      lay.note(view.notes);
     }
 
     const start = async () => {

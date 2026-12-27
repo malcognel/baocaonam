@@ -81,5 +81,9 @@
   }
 
   /* thứ tự để trình bày: hình trước, bảng số sau, cách tính cuối cùng */
-  TG.yearView = (o) => [...o.visual.top, chart(o), ...o.visual.bottom, ...o.report.top, table(o), ...o.report.bottom, explain(o)];
+  TG.yearView = (o) => ({
+    charts: [...o.visual.top, chart(o), ...o.visual.bottom].filter(Boolean),
+    tables: [...o.report.top, table(o), ...o.report.bottom].filter(Boolean),
+    notes: explain(o),
+  });
 })();
