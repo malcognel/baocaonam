@@ -26,9 +26,10 @@
     const cmpText = base ? 'vs ' + S.cmpLabel() : '';
 
     const root = h('div');
-    V.periodNotes(S).forEach((n) => root.append(n));
+    const lay = V.page(root);
+    V.periodNotes(S).forEach((n) => lay.alert(n));
 
-    root.append(V.kpiGrid({ marginBottom: '14px' },
+    lay.kpi(V.kpiGrid({ marginBottom: '14px' },
       V.kpi({ hero: true, title: 'Doanh thu', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText }),
       V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText }),
       V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText, spark: line((t) => t.q) }),
@@ -113,7 +114,7 @@
       options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(c.parsed / (T.ch[1] + T.ch[3] + T.ch[5]))})` } } } },
     }, 'sm');
 
-    root.append(
+    lay.chart(
       h('div', { class: 'grid g21', style: { marginBottom: '14px' } },
         V.card('Doanh thu theo tháng', 'Cột = từng kênh (cột nhạt = tháng chưa đủ ngày) · đường = cùng tháng năm trước', mainChart),
         V.card('Nhận định tự động', 'Rút ra từ số liệu của bộ lọc hiện tại', h('div', { class: 'ins' }, ins))),
@@ -126,7 +127,7 @@
     const tot = par.reduce((a, p) => a + Math.max(0, p.r), 0) || 1;
     const rows = par.slice(0, 15);
     const sp = V.sparkMap(S, (F) => F.parent);
-    root.append(V.card('Top 15 mã cha bán chạy', 'Bấm vào một dòng để xem chi tiết biến thể, tồn kho và xu hướng', U.dataTable({
+    lay.table(V.card('Top 15 mã cha bán chạy', 'Bấm vào một dòng để xem chi tiết biến thể, tồn kho và xu hướng', U.dataTable({
       rows, sort: { k: 'r', dir: 'desc' }, pageSize: 15, onRow: (r) => V.openProduct(S, r.key), csv: 'top-ma-cha',
       cols: [
         { k: 'i', label: '#', get: (r) => rows.indexOf(r) + 1, nosort: true },
