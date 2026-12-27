@@ -147,7 +147,7 @@
       const r = replaceMonths(next, incoming, done);
       const why = [];
       if (r.removed.length > r.old * 0.2) why.push(`sẽ bỏ ${r.removed.length}/${r.old} đơn đang có`);
-      if (r.lastNew < r.lastOld) why.push(`có đơn mới nhất là ngày ${r.lastNew.slice(8, 10)}/${r.lastNew.slice(5, 7)}/${r.lastNew.slice(2, 4)}, cũ hơn dữ liệu đang có`);
+      if (r.lastNew < r.lastOld) why.push(`đơn mới nhất là ${SD.u ? SD.u.dateVN(r.lastNew) : `${r.lastNew.slice(8, 10)}/${r.lastNew.slice(5, 7)}/${r.lastNew.slice(2, 4)}`}, cũ hơn dữ liệu đang có`);
       const info = { item, scopes, before: stat(next), after: stat(r.orders), added: Object.keys(incoming).filter((k) => !next[k]).length, removed: r.removed, why };
       if (item.include) { next = r.orders; r.scopes.forEach((x) => done.add(x)); }
       return info;

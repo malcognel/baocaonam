@@ -56,7 +56,7 @@
       K.deltaCol('m1', 'Δ tháng trước', (r) => against(r, K.monthBack(r.key))), mix];
 
     const days = card('Theo ngày', note + click, A.group(list, (l) => l.d, kindOf), [{ k: 'key', label: 'Ngày', get: (r) => r.key, fmt: U.dateVN }, ...money, ...dayCols, ...who],
-      { sort: { k: 'key', dir: 'desc' }, file: 'ban-hang-theo-ngay', title: (r) => 'Đơn ngày ' + U.dateVN(r.key) });
+      { sort: { k: 'key', dir: 'desc' }, file: 'ban-hang-theo-ngay', title: (r) => 'Đơn · ' + U.dateVN(r.key) });
     const channels = card('Theo kênh', click, A.group(list, (l) => l.ch, kindOf), [text('Kênh', (r) => r.key), ...money, share(total), ...trend((l) => l.ch), ...who],
       { sort: { k: 'net', dir: 'desc' }, file: 'ban-hang-theo-kenh', title: (r) => 'Đơn kênh ' + r.key });
 

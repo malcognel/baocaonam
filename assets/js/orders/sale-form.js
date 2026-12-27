@@ -28,14 +28,14 @@
     const h = U.h;
     const COLS = [['Tên kỳ sale', 'Sale 12.12'], ['Từ ngày', '12/12'], ['Đến ngày', '12/12']];
     let rows = Array.from({ length: 5 }, () => ['', '', '']);
-    if (date) rows[0] = ['', U.dateVN(date), U.dateVN(date)];
+    if (date) rows[0] = ['', U.datePlain(date), U.datePlain(date)];
     const box1 = h('div', { class: 'salegrid' });
     const at = (r, c) => box1.querySelector(`input[data-at="${r}-${c}"]`);
     const go = (r, c) => { const el = at(r, c); if (el) { el.focus(); el.select(); } };
     const more = (n) => { for (let i = 0; i < n; i += 1) rows.push(['', '', '']); draw(); };
     /* ô ngày đọc được thì hiện đủ ngày/tháng/năm để thấy đúng năm */
     const readDay = (v, c, row) => (c === 2 ? S.endDate(v, S.parseDate(row[1], SD.periods.today()), SD.periods.today()) : S.parseDate(v, SD.periods.today()));
-    const full = (v, c, row) => { const d = (c === 1 || c === 2) && readDay(v, c, row); return d ? U.dateVN(d) : v; };
+    const full = (v, c, row) => { const d = (c === 1 || c === 2) && readDay(v, c, row); return d ? U.datePlain(d) : v; };
     const monthCells = [];
     const monthBox = (r) => {
       const from = S.parseDate(rows[r][1], SD.periods.today());
@@ -69,7 +69,7 @@
       /* ô ngày: gõ tay hoặc bấm nút lịch */
       const pick = h('button', {
         type: 'button', class: 'dopen', tabindex: '-1', title: 'Chọn ngày trên lịch', 'aria-label': `Lịch ${COLS[c][0]} dòng ${r + 1}`,
-        onclick: () => U.datePicker(pick, { value: S.parseDate(rows[r][c], SD.periods.today()), onPick: (v) => { rows[r][c] = U.dateVN(v); input.value = rows[r][c]; drawMonth(r); } }),
+        onclick: () => U.datePicker(pick, { value: S.parseDate(rows[r][c], SD.periods.today()), onPick: (v) => { rows[r][c] = U.datePlain(v); input.value = rows[r][c]; drawMonth(r); } }),
       }, U.ico('calendar'));
       return h('td', null, h('span', { class: 'dcell' }, input, pick));
     }

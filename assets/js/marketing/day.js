@@ -44,7 +44,7 @@
     if (!dates.includes(st.day)) st.day = dates.filter((d) => d < today).pop() || dates[dates.length - 1]; // mặc định ngày trọn gần nhất
     const r = M.day.report({ ads, lines, day: st.day, len: st.len, block, orderKeys: SD.orders.analysis.orderKeys, tags: M.tags.items(), today });
     const mayTag = M.tags.mayEdit();
-    const when = st.len > 1 ? `trong ${st.len} ngày ${U.dateS(r.from)}–${U.dateS(r.to)}` : `ngày ${U.dateVN(r.to)}`;
+    const when = st.len > 1 ? `trong ${st.len} ngày ${U.dateS(r.from)}–${U.dateS(r.to)}` : U.dateVN(r.to);
     const open = (x, from = r, period = when) => M.adPopup({ ad: x, advice: A.ad(x, A.averages(from.ads)), options: M.tags.options(M.day.catalog(lines)), stats: (key) => from.products.find((p) => p.key === key), when: period, redraw });
     const productText = (v, x) => {
       if (!x || !x.id) return v;
@@ -59,7 +59,7 @@
       V.fields(V.field('Ngày', V.dateInput(st.day, (v) => { st.day = v; redraw(); }, { min: dates[0], max: dates[dates.length - 1], 'aria-label': 'Ngày xem' }), { tag: 'div' })),
       V.chipRow('Gộp', [[1, '1 ngày'], [3, '3 ngày'], [7, '7 ngày']].map(([n, t]) => V.chip(t, { on: st.len === n, onClick: () => { st.len = n; redraw(); } }))),
       blockRow,
-      V.filterSum(`${st.len > 1 ? U.dateVN(r.from) + ' – ' : ''}${U.dateVN(r.to)}${r.to === today ? ' (hôm nay, số chưa đủ)' : ''} · số từng bài có từ ${U.dateVN(dates[0])} · đơn gồm đơn tạm, đã bỏ đơn hủy · chi chỉ gồm Meta (Shopee Ads chỉ có số cả tháng)`));
+      V.filterSum(`${st.len > 1 ? U.dateVN(r.from) + ' – ' : ''}${U.dateVN(r.to)}${r.to === today ? ' (số chưa đủ)' : ''} · số từng bài có từ ${U.dateVN(dates[0])} · đơn gồm đơn tạm, đã bỏ đơn hủy · chi chỉ gồm Meta (Shopee Ads chỉ có số cả tháng)`));
 
     const t = r.total;
     const K = SD.compare;

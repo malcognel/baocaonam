@@ -25,7 +25,7 @@
   function daysTable(o, m) {
     const head = [['Ngày'], ['Thứ'], ['Doanh thu', true], o.gross ? ['Gồm VAT', true] : null, [o.countShort, true], [o.perCount, true]].filter(Boolean);
     const num = (v) => h('td', { class: 'num' }, v);
-    const rows = o.days.filter((x) => x.d.slice(0, 7) === m).slice().reverse().map((x) => h('tr', null, h('td', null, U.dateVN(x.d)), h('td', null, WD[wdIndex(x.d)]),
+    const rows = o.days.filter((x) => x.d.slice(0, 7) === m).slice().reverse().map((x) => h('tr', null, h('td', null, U.datePlain(x.d)), h('td', null, SD.dayWord(x.d)),
       num(U.vnd(x.r)), o.gross ? num(U.vnd(x.gross)) : null, num(U.int(x.q)), num(x.q ? U.vnd(x.r / x.q) : '–')));
     return U.sheet.table(head, rows);
   }

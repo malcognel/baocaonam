@@ -16,7 +16,7 @@
     const U = SD.u, h = U.h;
     const change = p.cpmsg && p.avgCpmsg ? Math.round((p.cpmsg / p.avgCpmsg - 1) * 100) : 0;
     const part = (label, value) => h('span', null, label + ' ', h('b', null, value));
-    return h('div', { class: 'todo-pulse' }, h('b', null, 'Ngày ' + U.dateS(p.d)), part('chi', U.short(p.spend)), part('tin nhắn', U.int(p.msgs)),
+    return h('div', { class: 'todo-pulse' }, h('b', null, U.dateS(p.d)), part('chi', U.short(p.spend)), part('tin nhắn', U.int(p.msgs)),
       part('mỗi tin', p.cpmsg ? U.vnd(p.cpmsg) : '–'),
       change ? h('span', { class: change > 0 ? 'todo-bad' : 'todo-good' }, `${change > 0 ? '▲ đắt hơn' : '▼ rẻ hơn'} ${Math.abs(change)}% so với 7 ngày trước`) : null);
   }
