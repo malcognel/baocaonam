@@ -14,39 +14,33 @@ Mỗi trang thuộc đúng một kiểu dưới đây. Thêm trang mới thì ch
 | D. Nhập file | xem "Khối trang nhập file" | Kéo thả file, xem trước, xác nhận, lịch sử nhập |
 | E. Cài đặt | các thẻ | Lưu từng thẻ |
 
-Biểu đồ đứng trước bảng. Một trang chỉ một hàng KPI, ở trên biểu đồ. Thẻ mục tiêu tháng đứng ngay sau KPI.
+Biểu đồ đứng trước bảng. KPI gom thành một khối ở trên biểu đồ (có thể nhiều hàng liền nhau). Thẻ mục tiêu tháng đứng ngay sau KPI.
+
+Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`, có test): `lay.filter`, `lay.alert`, `lay.kpi`, `lay.chart`, `lay.table`, `lay.note`. Gọi theo thứ tự nào khối cũng nằm đúng chỗ; không `root.append` thẳng khi vẽ trang. Class `.page` (`controls.css`) cho mọi khối cách nhau 14px, khối rỗng không chiếm chỗ. Khối gộp cả biểu đồ và bảng thì xếp vào `chart`.
 
 ### Bản đồ trang
 
-Cột "Lệch" ghi theo lần kiểm ngày 27/12/2026 bằng dữ liệu giả trên máy; để trống là đúng kiểu.
-
-| Trang (route) | Kiểu | File chính | Lệch chuẩn |
+| Trang (route) | Kiểu | File chính | Ghi chú |
 |---|---|---|---|
-| Tổng quan chung (`total`) | A | `view-total.js` | còn một biểu đồ nằm sau bảng |
+| Tổng quan chung (`total`) | A | `view-total.js` | hai hàng KPI (chưa VAT, gồm VAT) |
 | Mục tiêu (`total-target`) | A | `total/target-page.js` | |
 | Xu hướng chung (`total-trends`) | B | `total/trends.js` | |
-| moments (`moments`) | A | `view-moments.js` | |
+| moments (`moments`) | A | `view-moments.js` | xem theo tháng hoặc theo ngày |
 | moments Xu hướng (`m-trends`) | B | `view-moments-more.js` | |
-| moments Nhóm hàng (`m-groups`) | A | `view-moments-more.js` | không có KPI |
-| moments Mã hàng, Biến động (`m-items`, `m-movers`) | A | `view-moments-more.js` | |
+| moments Nhóm hàng, Mã hàng, Biến động (`m-groups`, `m-items`, `m-movers`) | A | `view-moments-more.js` | |
 | SUNDAY tổng quan (`overview`) | A | `view-overview.js` | |
 | SUNDAY Xu hướng (`trends`) | B | `view-trends.js` | |
-| SUNDAY Nhóm hàng (`groups`) | A | `view-catalog.js` | không có KPI |
-| Mã cha & mã hàng, Kênh bán, Biến động (`products`, `channels`, `movers`) | A | `view-catalog.js`, `view-trends.js` | |
-| Báo cáo tồn kho (`stockrep`) | A | `view-stockrep.js` | hai hàng KPI, hàng sau nằm giữa biểu đồ và bảng |
-| Tồn kho & nhập hàng (`inventory`) | A | `view-inventory.js` | không có hàng KPI, thẻ riêng đứng trước biểu đồ |
+| Nhóm hàng, Mã cha & mã hàng, Kênh bán, Biến động (`groups`, `products`, `channels`, `movers`) | A | `view-catalog.js`, `view-trends.js` | |
+| Báo cáo tồn kho (`stockrep`) | A | `view-stockrep.js` | |
+| Tồn kho & nhập hàng (`inventory`) | A | `view-inventory.js` | thẻ tóm tắt đóng vai KPI; tham số cảnh báo ở cuối trang |
 | Doanh số Online (`daily`) | A | `view-daily.js` | |
 | Online Xu hướng (`d-trends`) | B | `daily/trends.js` | |
 | Đơn hàng, Sản phẩm Online (`d-orders`, `d-products`) | C | `orders/page.js`, `products/page.js` | |
-| Khuyến mãi (`d-promo`) | C | `orders/promo-page.js` | |
-| Khách hàng (`d-customers`) | C | `customers/page.js` | hàng KPI đứng trên bộ lọc |
-| Marketing (`d-marketing`) | A | `marketing/page.js` | chưa kiểm (máy không có số quảng cáo) |
-| Nhập đơn hàng, Dữ liệu & Import (`d-import`, `data`) | D | `view-daily-import.js`, `view-data.js` | hai trang xếp khối khác nhau |
-| Tài khoản (`accounts`) | E | `accounts/page.js` | |
-
-Thẻ lọc xếp: lưới ô có nhãn (`V.fields`), hàng chip (`V.chipRow` hoặc `V.channelRow`), dòng tóm tắt (`V.filterSum`). Nút `V.clearBtn` đặt ở hàng chip, chỉ hiện khi đang lọc.
-
-Kênh bán luôn theo thứ tự Offline Hội An, Ký gửi, Online. Ngày luôn hiện dd/mm/yy.
+| Khuyến mãi (`d-promo`) | C | `orders/promo-page.js` | tab đứng trên bộ lọc; chưa dùng `V.page` |
+| Khách hàng (`d-customers`) | C | `customers/page.js` | có hàng KPI giữa bộ lọc và bảng |
+| Marketing (`d-marketing`) | A | `marketing/page.js` | "Việc hôm nay" nằm ở chỗ cảnh báo; chế độ Theo ngày giữ thứ tự của `marketing/day.js` |
+| Nhập đơn hàng, Dữ liệu & Import (`d-import`, `data`) | D | `view-daily-import.js`, `view-data.js` | chưa dùng `V.page` |
+| Tài khoản (`accounts`) | E | `accounts/page.js` | chưa dùng `V.page` |
 
 ## Bộ lọc và chip
 

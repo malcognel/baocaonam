@@ -33,6 +33,7 @@
 - Mọi ngày hiển thị kèm "Hôm qua, Hôm nay, Ngày mai" hoặc thứ.
 - Ảnh quảng cáo bài đăng sẵn (`MarketingAds.gs`): lấy `full_picture` của bài. Chờ: deploy Apps Script và thêm quyền `pages_read_engagement` cho `META_TOKEN`; chưa thử với token thật.
 - Trang Tổng quan chung › Mục tiêu (`#total-target`), thay thẻ mục tiêu ở Tổng quan chung: mục tiêu tháng và năm cho 3 cửa hàng SUNDAY và moments, đề xuất 2027 (chưa lưu, chờ người dùng bấm), báo cáo theo cửa hàng, nhật ký đặt và sửa (`log:` trong `targets.json`). Chưa thử ghi lên kho Drive thật; mục tiêu `sd` đặt trước đó không tự chia cho cửa hàng.
+- Bố cục trang gom vào `V.page` (`common/page-layout.js`), quy tắc và bản đồ trang trong `COMPONENTS.md`. Đã so cấu trúc trước và sau bằng dữ liệu giả trên máy, chưa xem với dữ liệu thật.
 
 ## Điểm tiếp nối (26/12)
 - Trang Đơn hàng còn đơn gắn kỳ sale ngoài ngày của kỳ: chủ dự án đã được báo, chưa sửa.
