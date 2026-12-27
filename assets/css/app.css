@@ -17,6 +17,8 @@
   --radius:28px; --radius-s:18px; --pill:999px;
   --font:"Segoe UI Variable Display","Segoe UI","Inter",system-ui,-apple-system,Roboto,Arial,sans-serif;
   --chart-grid:rgba(112,118,170,.14);
+  /* popup: nền đặc, chữ phụ đậm hơn trang để đủ tương phản */
+  --pop-bg:#f2f3f9; --pop-card:#fff; --pop-ink2:#3d4166; --pop-ink3:#5b5f85; --pop-line:rgba(70,76,130,.22);
   color-scheme:light;
 }
 [data-theme=dark]{
@@ -31,6 +33,7 @@
   --tag-red:#fda4af; --tag-red-bg:rgba(244,63,94,.24); --tag-or:#fdba74; --tag-or-bg:rgba(251,146,60,.24); --tag-ye:#fde047; --tag-ye-bg:rgba(250,204,21,.2);
   --tag-gr:#86efac; --tag-gr-bg:rgba(34,197,94,.22); --tag-vi:#c4b5fd; --tag-vi-bg:rgba(143,132,255,.24); --tag-gy:#b4b8d6; --tag-gy-bg:rgba(255,255,255,.09);
   --chart-grid:rgba(255,255,255,.09);
+  --pop-bg:#161826; --pop-card:#232638; --pop-ink2:#d0d3ea; --pop-ink3:#a9adcc; --pop-line:rgba(255,255,255,.18);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -176,8 +179,7 @@ table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filt
 .kidwrap{padding:8px 14px 12px 44px}
 /* modal */
 .mask{grid-template-columns:minmax(0,1fr);position:fixed;inset:0;background:rgba(20,18,40,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:50;display:grid;place-items:start center;overflow:auto;padding:4vh 16px}
-.modal{background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:32px;max-width:1100px;width:100%;box-shadow:0 30px 80px rgba(30,20,80,.35), inset 0 1px 0 rgba(255,255,255,.5)}
-[data-theme=dark] .modal{background:rgba(30,32,48,.9)}
+.modal{--glass:var(--pop-card);--glass2:var(--pop-card);--ink2:var(--pop-ink2);--ink3:var(--pop-ink3);--line:var(--pop-line);--gborder:var(--pop-line);background:var(--pop-bg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:32px;max-width:1100px;width:100%;box-shadow:0 30px 80px rgba(30,20,80,.35), inset 0 1px 0 rgba(255,255,255,.5)}
 .modal .mh{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--line)}
 .modal .mh h2{margin:0;font-size:18px;flex:1}
 .modal .mb{padding:20px 24px 26px}

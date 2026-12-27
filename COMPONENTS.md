@@ -111,6 +111,7 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 9. **Trước khi báo xong:** xem ở 375, 768 và 1280 px, không tràn ngang, không lỗi console, máy tính không bị đổi ngoài ý muốn.
 10. **Popup là bảng trượt** (từ 900 px trở xuống): chỉ dùng `U.modal` (`common/modal-sheet.js`, `css/modal-sheet.css`): cao tối đa 92% màn hình, đầu cố định có ✕, chỉ thân cuộn, nút hành động ghim đáy (`.mfoot`), đóng được bằng ✕, nền tối, vuốt đầu bảng xuống và nút Back.
 11. **Popup dài thì gập:** khối báo cáo trong popup thẻ số chỉ hiện tiêu đề, bấm mới mở (`.card.fold`, `common/drill.js`).
+12. **Popup dễ đọc:** nền đặc qua token `--pop-bg`, `--pop-card`, `--pop-ink2`, `--pop-ink3`, `--pop-line` (`app.css`), chữ phụ tương phản từ 4,5:1 (có test). Popup không dùng nền kính mờ.
 
 Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen Norman Group, Apple HIG (vùng chạm 44 pt), Material (chip). Các con số 15 mục và 1100 px là quyết định của dự án.
 

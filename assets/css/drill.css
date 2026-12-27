@@ -12,7 +12,7 @@
 .drill .dsec tr.click:focus-visible td{background:var(--brand-soft)}
 /* khối so sánh (common/drill-compare.js): thanh đậm = đang xem, thanh xám = đối chiếu */
 .drill .cmplist{display:grid;gap:10px}
-.drill .cmprow{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.drill .cmprow{background:var(--pop-card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
 .drill .cmprow.click{cursor:pointer}
 .drill .cmprow.click:hover{border-color:var(--brand)}
 .drill .cmphead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
