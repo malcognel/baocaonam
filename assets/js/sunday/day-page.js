@@ -46,6 +46,9 @@
       const vs = (a, b) => (base ? { delta: C.pct(a, b), cmpText: 'vs ' + baseName } : { sub: 'chưa có số ngày làm mốc' });
       if (day.partial) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa hết ngày: '), 'số lấy lúc xuất file, đừng so với ngày đã bán xong.'));
 
+      const gaps = Object.keys(S.sales.months).filter((m) => m >= days[0].m && !S.sales.months[m].days).sort();
+      if (gaps.length) lay.alert(V.banner('info', 'Chưa có số theo ngày của ' + gaps.map((m) => U.monthVN(m)).join(', ') + '. Nhập file chi tiết của các tháng đó để xem.'));
+
       const perBill = cur.n ? cur.r / cur.n : 0;
       lay.kpi(V.kpiGrid({},
         V.kpi(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r))),
@@ -56,7 +59,10 @@
       const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
       lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
 
-      const items = [...cur.bySku].map(([sku, v]) => {
+      /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
+      const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);
+      const items = [...skus].map((sku) => {
+        const v = cur.bySku.get(sku) || { q: 0, r: 0 };
         const b = base && base.bySku.get(sku);
         return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
       });

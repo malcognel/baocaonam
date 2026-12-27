@@ -5,10 +5,9 @@
   const U = SD.u;
   const C = SD.calc;
 
-  const VAT = 1.08;
-  /* file doanh thu SUNDAY: từ tháng này là số chưa VAT, trước đó là số đã gồm VAT */
-  const NET_FROM = '2026-01';
-  const pair = (m, v) => (m >= NET_FROM ? { x: v, r: v * VAT } : { x: v / VAT, r: v });
+  /* mô hình đã quy hết về chưa VAT (calc.js) */
+  const VAT = C.VAT;
+  const pair = (m, v) => ({ x: v, r: v * VAT });
 
   /* c = vị trí doanh thu trong F.c của model (off, ký gửi, online) */
   const CHAN = [

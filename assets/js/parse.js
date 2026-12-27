@@ -154,7 +154,7 @@
       for (let k = 0; k < 6; k++) row[3 + k] += k % 2 ? Math.round(ch[k]) : ch[k];
       if (!products[sku]) products[sku] = [name, group, txt(r[col.unit]), parentOf(sku)];
     }
-    const out = [...map.values()].filter((r) => r[1] !== 0 || r[2] !== 0);
+    const out = [...map.values()].filter((r) => r.slice(1).some((v) => v !== 0)); // tổng 0 nhưng từng kênh khác 0 vẫn giữ
     const sumRev = out.reduce((a, r) => a + r[2], 0);
     const sumQty = out.reduce((a, r) => a + r[1], 0);
     if (fileTotalRev !== null && Math.abs(fileTotalRev - sumRev) > 5)
@@ -236,7 +236,7 @@
       .sort()
       .map((m) => {
         const [y, mo] = m.split('-').map(Number);
-        const rowsM = [...months[m].values()].filter((r) => r[1] !== 0 || r[2] !== 0);
+        const rowsM = [...months[m].values()].filter((r) => r.slice(1).some((v) => v !== 0));
         return {
           kind: 'sales',
           fileName,

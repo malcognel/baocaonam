@@ -1,5 +1,6 @@
 /* Trang Tổng quan chung · Mục tiêu: tháng đang chạy (thẻ TG.card), đánh giá cả năm, bảng 12 tháng, đề xuất năm.
-   Tháng chưa lưu mục tiêu (từ tháng này trở đi) hiện số đề xuất và ghi rõ là đề xuất. */
+   Tháng chưa lưu mục tiêu hiện số đề xuất và ghi rõ là đề xuất. Năm đang chạy và năm cũ: đề xuất là số lập hồi cứu,
+   chỉ dùng doanh thu đến 31/12 năm trước, nên so với thực đạt được cả 12 tháng. */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -19,7 +20,7 @@
     const today = SD.periods.today();
     const now = today.slice(0, 7);
     const year0 = Number(today.slice(0, 4));
-    if (!flt.year) flt.year = year0 + 1;
+    if (!flt.year) flt.year = Number(today.slice(5, 7)) <= 2 ? year0 : year0 + 1; // đầu năm còn nhìn năm đang chạy
     let failed = null;
 
     /* 12 tháng của một nguồn: mục tiêu đã lưu, hoặc đề xuất (từ tháng này trở đi), và số đã đạt */
@@ -29,9 +30,7 @@
       return Array.from({ length: 12 }, (_, i) => {
         const m = `${flt.year}-${String(i + 1).padStart(2, '0')}`;
         const saved = (goals.items()[m] || {})[src];
-        /* tháng đang chạy dùng đề xuất theo tháng (như thẻ tháng); tháng sau đó dùng đề xuất năm */
-        const month = !(saved > 0) && m === now ? TG.suggest(ser, m).levels.find((x) => x.key === flt.level) : null;
-        const proposed = saved > 0 || m < now ? null : month ? month.value : level ? level.months[i] : null;
+        const proposed = saved > 0 || !level ? null : level.months[i];
         const state = m < now ? 'past' : m === now ? 'now' : 'future';
         const p = state === 'future' ? null : TG.progress(S, src, m);
         const actual = p && p.day ? p.actual : null;
@@ -50,23 +49,33 @@
     function save(plans) {
       const level = plans[0].plan.levels.find((x) => x.key === flt.level);
       const changes = {};
+      const total = {};
       for (const { src, plan } of plans) {
         plan.levels.find((x) => x.key === flt.level).months.forEach((v, i) => {
           const m = `${flt.year}-${String(i + 1).padStart(2, '0')}`;
-          const month = m === now ? TG.suggest(TG.series(S, src), m).levels.find((x) => x.key === flt.level) : null;
-          if (m >= now) (changes[m] = changes[m] || {})[src] = month ? month.value : v;
+          /* tháng đã qua: chỉ điền chỗ còn trống, không viết lại mục tiêu đã đặt */
+          if (m < now && (goals.items()[m] || {})[src] > 0) return;
+          if (!(v > 0)) return;
+          (changes[m] = changes[m] || {})[src] = v;
+          total[src] = (total[src] || 0) + v;
         });
       }
       const old = Object.keys(changes).filter((m) => SRC.some((k) => (goals.items()[m] || {})[k] > 0 && changes[m][k] !== undefined));
-      const what = plans.map((p) => `${TG.SOURCES[p.src].name} ${U.short(p.plan.levels.find((x) => x.key === flt.level).total)}`).join(', ');
-      if (!confirm(`Lưu mục tiêu ${flt.year}, mức ${level.name}: ${what} (chưa VAT)?${old.length ? ` ${old.length} tháng đã đặt sẽ bị ghi đè.` : ''} Ngay sau đó có thể Hoàn tác.`)) return;
-      goals.save(changes, `Đã lưu mục tiêu ${flt.year}`, draw);
+      const what = Object.entries(total).map(([src, v]) => `${TG.SOURCES[src].name} ${U.short(v)}`).join(', ');
+      const late = flt.year <= year0 ? ' Đây là mục tiêu lập hồi cứu, chỉ dùng số đến 31/12 năm trước.' : '';
+      if (!what) return U.toast('Không có tháng nào để lưu.');
+      if (!confirm(`Lưu mục tiêu ${flt.year}, mức ${level.name}: ${what} (chưa VAT)?${late}${old.length ? ` ${old.length} tháng đã đặt sẽ bị ghi đè.` : ''} Ngay sau đó có thể Hoàn tác.`)) return undefined;
+      goals.save(changes, `Đã lưu mục tiêu ${flt.year}${late ? ' (lập hồi cứu)' : ''}`, draw);
+      return undefined;
     }
 
     const edit = (m) => TG.form({
       S, src: PICK[flt.src][0], sources: SRC, month: m, months: [m], saved: (x) => goals.items()[x], canEdit,
       onSave: (changes) => goals.save(changes, 'Đã lưu mục tiêu doanh thu', draw),
     });
+
+    /* các năm có doanh thu, thêm năm sau để đặt trước */
+    const years = () => { const first = Number((S.M.months[0] || today).slice(0, 4)) + 1; return Array.from({ length: year0 + 2 - first }, (_, i) => first + i); };
 
     function draw() {
       U.destroyCharts();
@@ -75,7 +84,7 @@
       const picked = have.filter((k) => PICK[flt.src].includes(k));
       const chip = (field, v, label) => V.chip(label, { on: flt[field] === v, onClick: () => { flt[field] = v; draw(); } });
       const filters = V.filterCard(
-        V.chipRow('Năm', [year0, year0 + 1].map((y) => chip('year', y, String(y)))),
+        V.chipRow('Năm', years().map((y) => chip('year', y, String(y)))),
         V.chipRow('Nguồn', [chip('src', 'all', 'Tất cả'), chip('src', 'sd', 'SUNDAY (3 cửa hàng)'), ...SRC.map((k) => chip('src', k, TG.SOURCES[k].name))]),
         V.chipRow('Mức đề xuất', [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']].map(([k, n]) => chip('level', k, n))));
       const loading = failed ? V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Số bên dưới chỉ có SUNDAY.')
@@ -97,14 +106,19 @@
         V.kpi({ title: s.set < 12 ? 'Dự phóng các tháng có mục tiêu' : 'Dự phóng cả năm', value: s.forecast === null ? '–' : U.short(s.forecast), sub: s.forecast === null ? (lyTotal ? `cùng kỳ có số: ${U.short(lyTotal)}` : '') : `${U.pct0(s.forecast / s.target)} mục tiêu` }),
         V.kpi({ title: 'Cần mỗi tháng còn lại', value: s.perMonth === null ? '–' : U.short(s.perMonth), sub: s.left ? `còn ${s.left} tháng` : 'hết năm' }));
       const unsaved = proposed && canEdit && plans.length ? h('div', { class: 'card' },
-        h('div', null, `${proposed} tháng của ${flt.year} chưa lưu mục tiêu, đang hiện số đề xuất.`),
+        h('div', null, `${proposed} tháng của ${flt.year} chưa lưu mục tiêu, đang hiện số đề xuất${flt.year <= year0 ? ' lập hồi cứu (chỉ dùng doanh thu đến 31/12/' + (flt.year - 1) + ')' : ''}.`),
         h('div', { style: { marginTop: '8px' } }, U.btn('check', `Lưu mức ${plans[0].plan.levels.find((x) => x.key === flt.level).name} cho ${flt.year}`, () => save(plans), 'pri'))) : '';
       /* thứ tự khối do V.page giữ (COMPONENTS.md, Chuẩn xếp trang) */
       root.replaceChildren();
       const lay = V.page(root);
       lay.filter(filters);
       lay.alert(loading, goals.undoBanner(draw), goals.problem() ? V.banner('warn', goals.problem()) : '', unsaved);
-      lay.kpi(kpis, flt.year === year0 ? TG.card(S, picked) : '');
+      const planMonth = { name: `mức ${({ safe: 'Chắc chắn', mid: 'Cân bằng', push: 'Thách thức' })[flt.level]} của kế hoạch ${flt.year}`, value: (src, m) => {
+        const p = every.find((x) => x.src === src);
+        const r = p && p.rows.find((x) => x.m === m);
+        return r ? r.target : null;
+      } };
+      lay.kpi(kpis, flt.year === year0 ? TG.card(S, picked, planMonth) : '');
       const view = TG.yearView({ year: flt.year, rows, plans, level: flt.level, canEdit, edit, report: TG.report({ year: flt.year, every, merge, log: goals.log() }),
         visual: TG.visual({ year: flt.year, parts: every.filter((p) => picked.includes(p.src)), rows }) });
       lay.chart(view.charts);

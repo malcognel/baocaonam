@@ -42,15 +42,18 @@
     const keys = Object.keys(months).sort();
     if (!keys.length) throw new Error('File chi tiết không có dòng bán nào.');
     const products = {};
-    const items = keys.map((month) => oneMonth(month, months[month], { col, period, products, fileName, today: opts.today }));
+    const items = keys.map((month) => oneMonth(month, months[month], { col, period, products, fileName, today: opts.today, last: month === keys[keys.length - 1] }));
     const sumRev = items.reduce((s, x) => s + x.totals.r, 0);
     const off = fileRev !== null && Math.abs(fileRev - sumRev) > 5 ? [`Tổng doanh thu cộng lại (${sumRev}) lệch dòng tổng của file (${fileRev}).`] : [];
     if (items.length === 1) { items[0].warnings.push(...off); return items[0]; }
     return { kind: 'sales-multi', fileName, items, warnings: off };
   }
 
+  /* bán ở kênh này, trả ở kênh kia thì tổng bằng 0 nhưng từng kênh khác 0: vẫn giữ dòng */
+  const sold = (r) => r.slice(1).some((v) => v !== 0);
+
   /* số của một tháng: cộng từng ngày trước, làm tròn, rồi cộng tháng, để tổng tháng đúng bằng tổng các ngày */
-  function oneMonth(month, dayLines, { col, period, products, fileName, today }) {
+  function oneMonth(month, dayLines, { col, period, products, fileName, today, last }) {
     const [y, m] = month.split('-').map(Number);
     const first = month + '-01';
     const end = P.iso(y, m, P.daysInMonth(y, m));
@@ -77,23 +80,23 @@
           row[4 + ch * 2] += rev;
           bills[ch].add(txt(r[col.inv]));
         } else unknown.set(store, (unknown.get(store) || 0) + 1);
-        if (!products[sku]) products[sku] = [name, txt(r[col.group]) || 'Nhóm khác', txt(r[col.unit]), P.parentOf(sku)];
+        products[sku] = [name, txt(r[col.group]) || 'Nhóm khác', txt(r[col.unit]), P.parentOf(sku)];
       }
       const dayRows = [...bySku.values()].map((r) => r.map((v, i) => (i === 2 || (i > 2 && i % 2 === 0) ? Math.round(v) : v)));
-      outDays[d] = { n: bills.map((s) => s.size), rows: dayRows.filter((r) => r[1] !== 0 || r[2] !== 0) };
+      outDays[d] = { n: bills.map((s) => s.size), rows: dayRows.filter(sold) };
       for (const r of dayRows) {
         const t = total.get(r[0]);
         if (!t) total.set(r[0], [...r]);
         else for (let i = 1; i < 9; i++) t[i] += r[i];
       }
     }
-    const out = [...total.values()].filter((r) => r[1] !== 0 || r[2] !== 0);
+    const out = [...total.values()].filter(sold);
 
-    /* khoảng xuất đã qua thì tính đủ đến cuối khoảng, kể cả ngày cuối không bán. Khoảng còn đang chạy thì đến ngày
-       bán cuối; hôm nay chưa hết ngày nên lùi về hôm qua, số của hôm nay vẫn giữ */
+    /* tháng có tháng sau trong file thì chắc chắn đã đủ, tính đến cuối khoảng. Tháng cuối file không biết xuất lúc nào
+       nên đến ngày bán cuối; hôm nay chưa hết ngày nên lùi về hôm qua, số của hôm nay vẫn giữ */
     let to = list[list.length - 1];
     let toSource = 'ngày bán cuối trong file';
-    if (today && span.to < today) { to = span.to; toSource = 'file'; }
+    if (!last) { to = span.to; toSource = 'file'; }
     else if (today && to >= today && dayBefore(today) >= span.from) { to = dayBefore(today); toSource = 'hôm qua (hôm nay chưa hết ngày)'; }
 
     return {

@@ -1,5 +1,6 @@
 /* Thẻ "Mục tiêu tháng": đã đạt, nhịp, cần mỗi ngày, dự phóng và cảnh báo. Dùng ở Tổng quan chung và moments.
-   TG.card(S, ['sd', 'mo']) → phần tử, hoặc '' khi tài khoản không xem được mục tiêu */
+   TG.card(S, ['sd', 'mo'], kế hoạch) → phần tử, hoặc '' khi tài khoản không xem được mục tiêu.
+   kế hoạch = { name, value(nguồn, tháng) }: số dùng khi tháng chưa lưu, thay cho đề xuất theo tháng */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -14,24 +15,26 @@
   const goals = () => SD.hub.goals;
 
   /* mục tiêu đã lưu; chưa đặt thì mức Cân bằng của đề xuất */
-  function targetOf(S, src, m) {
+  function targetOf(S, src, m, plan) {
     const v = (goals().items()[m] || {})[src];
     if (v > 0) return { value: v, set: true };
+    const year = plan && plan.value(src, m);
+    if (year > 0) return { value: year, set: false, from: plan.name };
     const mid = TG.suggest(TG.series(S, src), m).levels.find((x) => x.key === 'mid');
     return mid ? { value: mid.value, set: false } : null;
   }
 
-  function block(S, src, m, alerts) {
+  function block(S, src, m, alerts, plan) {
     const name = TG.SOURCES[src].name;
     const title = (tag) => h('div', { class: 'sfrow', style: { marginTop: '12px' } }, h('b', null, name), h('span', { class: 'mute' }, tag));
-    const t = targetOf(S, src, m);
+    const t = targetOf(S, src, m, plan);
     if (!t) return h('div', null, title('chưa đủ lịch sử để đề xuất, bấm "Đặt mục tiêu" để nhập'));
     const p = TG.progress(S, src, m);
     const r = TG.pace({ month: m, target: t.value, actual: p.actual, day: p.day, lastYearDays: TG.lastYearDays(S, src, m) });
     const to = p.day ? `đến ${p.day}/${Number(m.slice(5))}` : 'chưa có số';
     if (p.day && r.ratio < L.pace) alerts.push(['err', `${name} đạt ${U.pct0(r.ratio)} nhịp tháng (ngưỡng ${U.pct0(L.pace)}): thiếu ${U.short(r.expected - p.actual)} so với mức nên có ${to}.`]);
     return h('div', null,
-      title(t.set ? 'mục tiêu đã đặt' : 'chưa đặt, đang lấy mức Cân bằng được đề xuất'),
+      title(t.set ? 'mục tiêu đã đặt' : `chưa đặt, đang lấy ${t.from || 'mức Cân bằng được đề xuất'}`),
       V.kpiGrid({ marginTop: '8px' },
         V.kpi({ title: 'Mục tiêu', value: U.short(t.value), sub: U.vnd(t.value) + ' đ' }),
         V.kpi({ title: 'Đã đạt', value: U.short(p.actual), sub: `${U.pct0(r.done)} mục tiêu, ${to}` }),
@@ -60,7 +63,7 @@
     return true;
   }
 
-  TG.card = (S, sources) => {
+  TG.card = (S, sources, plan) => {
     if (!sources.length || !SD.perms.canSee(S.perms, 'd-hub')) return ''; // máy chủ chỉ cho quyền d-hub đọc mục tiêu
     const box = h('div', { style: { marginTop: '14px' } });
     const canEdit = !!S.perms.manageData;
@@ -70,7 +73,7 @@
       const m = have.map((k) => TG.latest(S, k)).sort().pop();
       if (!m) { box.replaceChildren(); return; }
       const alerts = [];
-      const blocks = have.map((k) => block(S, k, m, alerts));
+      const blocks = have.map((k) => block(S, k, m, alerts, plan));
       alertsOfDay(S, m, have, alerts);
       const open = U.btn('edit', canEdit ? 'Đặt mục tiêu' : 'Xem cách tính', () => TG.form({
         S, src: have[0], sources: have, month: m, months: [m, TG.back(m, -1)], saved: (x) => goals().items()[x], canEdit,

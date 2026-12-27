@@ -21,7 +21,8 @@ test('đủ hai năm: hệ số lấy từ tăng trưởng cùng kỳ, tháng c�
 
 test('hệ số bị chặn; thiếu lịch sử thì dùng hệ số giả định và quy ra 12 tháng', () => {
   const big = TG.yearPlan({ ...months(2025, flat(10e6)), ...months(2026, flat(100e6)) }, 2027);
-  assert.equal(big.levels[2].factor, TG.BOUND[1]);
+  assert.equal(big.levels[1].factor, TG.BOUND[1]);
+  assert.equal(big.levels[2].factor, TG.BOUND[1] * 1.1);
   const short = TG.yearPlan({ '2026-10': 100e6, '2026-11': 100e6 }, 2027);
   assert.deepEqual([short.assumed, short.annualized, short.base, short.share.from], [true, true, 1200e6, 'even']);
   assert.equal(TG.yearPlan({}, 2027), null);
@@ -47,4 +48,11 @@ test('lưu: SUNDAY là tổng 3 cửa hàng; nhật ký chỉ ghi số mục ti�
   const log = TG.changeLog(items, { '2027-01': { off: 2, revenue: 7 }, '2027-02': { mo: 3 } }, { at: 't', by: 'A' });
   assert.deepEqual(log.c, [['2027-01', 'off', 1, 2], ['2027-02', 'mo', null, 3]]);
   assert.equal(TG.changeLog(items, { '2027-01': { off: 1, revenue: 9 } }, {}), null);
+});
+
+test('hệ số theo đà 3 tháng cuối, ba mức không trùng nhau kể cả khi chạm sàn', () => {
+  const ser = { ...months(2025, flat(100e6)), ...months(2026, [...Array(9).fill(130e6), 50e6, 50e6, 50e6]) };
+  const plan = TG.yearPlan(ser, 2027);
+  assert.equal(plan.momentum, 0.5);
+  assert.deepEqual(plan.levels.map((l) => +l.factor.toFixed(4)), [+(0.85 * 0.95).toFixed(4), 0.85, +(0.85 * 1.1).toFixed(4)]);
 });

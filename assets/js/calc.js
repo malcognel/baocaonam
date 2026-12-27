@@ -5,6 +5,9 @@
 
   const OTHER_GROUP = 'Nhóm khác';
   const ALL_CH = 7;
+  /* file doanh thu SUNDAY: trước NET_FROM là số đã gồm VAT, từ đó là chưa VAT. Mô hình quy hết về chưa VAT */
+  const VAT = 1.08;
+  const NET_FROM = '2026-01';
 
   /* ---------- tiện ích tháng ---------- */
   const addMonths = (key, n) => {
@@ -58,13 +61,14 @@
       const days = Number(cover.to.slice(8, 10)) - Number(cover.from.slice(8, 10)) + 1;
       const partial = cover.to < m + '-' + String(dIM(m)).padStart(2, '0');
       let rev = 0, qty = 0;
+      const net = m < NET_FROM ? 1 / VAT : 1;
       const arr = (byMonth[m] = []);
       for (const r of mo.rows) {
         const p = getProd(r[0]);
-        const F = { m, sku: r[0], parent: p.parent, group: p.group, isOther: p.isOther, q: r[1], r: r[2], c: [r[3], r[4], r[5], r[6], r[7], r[8]] };
+        const F = { m, sku: r[0], parent: p.parent, group: p.group, isOther: p.isOther, q: r[1], r: r[2] * net, c: [r[3], r[4] * net, r[5], r[6] * net, r[7], r[8] * net] };
         arr.push(F);
         facts.push(F);
-        rev += r[2];
+        rev += F.r;
         qty += r[1];
       }
       info[m] = { m, cover, days, dim: dIM(m), partial, rev, qty, rows: mo.rows.length, src: mo.src, at: mo.at };
@@ -385,7 +389,7 @@
   }
 
   SD.calc = {
-    ALL_CH, OTHER_GROUP, buildModel, rowsOf, totals, series, groupBy, comparePeriod, pct, abc, restock, STATUS, SEV,
+    ALL_CH, OTHER_GROUP, VAT, NET_FROM, buildModel, rowsOf, totals, series, groupBy, comparePeriod, pct, abc, restock, STATUS, SEV,
     addMonths, monthsBetween, diffMonths, periodDays, periodHasPartial, periodMissing, vq, vr, dIM, addDays, deriveParentName,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.calc;

@@ -1,14 +1,16 @@
 /* Mục tiêu cả năm và đánh giá tiến độ (không đụng DOM, test ở tests/target-year.test.mjs).
    ser = { 'YYYY-MM': doanh thu chưa VAT } chỉ gồm tháng đã đủ ngày.
-   Cách tính: nền = 12 tháng đủ ngày gần nhất; hệ số tăng = phân vị 25%, 50%, 75% của "tháng này / cùng tháng năm trước"
-   trong 12 tháng đó (chặn trong khoảng BOUND); chia xuống tháng theo tỷ trọng mùa vụ. */
+   Cách tính: nền = 12 tháng đủ ngày gần nhất; đà = 3 tháng cuối so cùng 3 tháng năm trước (chặn trong khoảng BOUND);
+   ba mức = đà × 0,95 · 1 · 1,1; chia xuống tháng theo tỷ trọng mùa vụ. Thử ngược 2025 và 2026 (27/12/2026): sát hơn
+   cách lấy phân vị 12 tháng cũ, và ba mức không còn trùng nhau. */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
   const TG = SD.target;
-  const BOUND = [0.85, 1.35];
+  const BOUND = [0.85, 1.25];
+  const STEP = { safe: 0.95, mid: 1, push: 1.1 };
   const ASSUMED = { safe: 1, mid: 1.05, push: 1.1 }; // khi chưa đủ 6 tháng so được cùng kỳ
-  const LEVELS = [['safe', 'Chắc chắn', 0.25], ['mid', 'Cân bằng', 0.5], ['push', 'Thách thức', 0.75]];
+  const LEVELS = [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']];
   const sum = (list) => list.reduce((a, x) => a + x, 0);
   const clamp = (v) => Math.min(BOUND[1], Math.max(BOUND[0], v));
   const roundM = (v) => Math.round(v / 1e6) * 1e6;
@@ -33,16 +35,18 @@
     if (!last.length) return null;
     const total = sum(last.map((m) => ser[m]));
     const base = last.length === 12 ? total : (total / last.length) * 12;
-    const ratios = last.filter((m) => ser[TG.back(m, 12)] > 0).map((m) => ({ m, r: ser[m] / ser[TG.back(m, 12)] }));
-    const enough = ratios.length >= 6;
+    const recent = last.slice(-3);
+    const now = sum(recent.map((m) => ser[m])), then = sum(recent.map((m) => ser[TG.back(m, 12)] || 0));
+    const enough = recent.length === 3 && recent.every((m) => ser[TG.back(m, 12)] > 0);
+    const momentum = enough ? now / then : null;
     const share = shares(ser, last, year);
-    const levels = LEVELS.map(([k, name, q]) => {
-      const raw = enough ? TG.quantile(ratios.map((x) => x.r), q) : ASSUMED[k];
-      const factor = clamp(raw);
+    const levels = LEVELS.map(([k, name]) => {
+      const raw = enough ? momentum * STEP[k] : ASSUMED[k];
+      const factor = enough ? clamp(momentum) * STEP[k] : ASSUMED[k];
       const months = share.list.map((s) => roundM(base * factor * s));
       return { key: k, name, raw, factor, months, total: sum(months) };
     });
-    return { year, last, base, annualized: last.length < 12, ratios, assumed: !enough, share, levels };
+    return { year, last, base, annualized: last.length < 12, recent, momentum, assumed: !enough, share, levels };
   }
 
   const GRADES = [[1, 'Đạt', 'ok'], [TG.LIMITS.pace, 'Gần đạt', 'near'], [0, 'Chưa đạt', 'bad']];

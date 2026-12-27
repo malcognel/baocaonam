@@ -78,3 +78,20 @@ test('file nhiều tháng: tách từng tháng, tháng đã qua tính đủ đ�
   assert.deepEqual(p.items.map((x) => [x.month, x.cover.to, x.totals.r]), [['2026-11', '2026-11-30', 100], ['2026-12', '2026-12-01', 200]]);
   assert.deepEqual(p.warnings, []);
 });
+
+test('file bù lịch sử: tháng đã đủ chỉ thêm số theo ngày, giữ số và tên đang có', () => {
+  const D = require('../assets/js/data.js');
+  const sales = { months: { '2026-11': { cover: { from: '2026-11-01', to: '2026-11-30' }, rows: [['MOI-1', 1, 100, 1, 100, 0, 0, 0, 0]] } }, products: { 'MOI-1': ['Tên mới'] } };
+  const parsed = { month: '2026-11', days: { '2026-11-02': { n: [1, 0, 0], rows: [] } }, products: { 'CU-1': ['Tên cũ'], 'MOI-1': ['Tên khác'] } };
+  assert.equal(D.daysOnly(sales, parsed), true);
+  D.addDays(sales, parsed, '2026-12-27T00:00:00Z');
+  assert.equal(sales.months['2026-11'].rows.length, 1);
+  assert.ok(sales.months['2026-11'].days['2026-11-02']);
+  assert.deepEqual([sales.products['MOI-1'][0], sales.products['CU-1'][0]], ['Tên mới', 'Tên cũ']);
+  assert.equal(D.daysOnly(sales, { ...parsed, month: '2026-12' }), false);
+});
+
+test('mã bán ở kênh này, trả ở kênh kia: tổng 0 vẫn giữ số từng kênh', () => {
+  const p = parseDetail(sheet(line('01/12/2026', 'H1', 'ZZ-1', 1, 100, '184TP'), line('01/12/2026', 'H2', 'ZZ-1', -1, -100, 'KYGOI')), 'x.xlsx', {});
+  assert.deepEqual(p.rows, [['ZZ-1', 0, 0, 1, 100, -1, -100, 0, 0]]);
+});

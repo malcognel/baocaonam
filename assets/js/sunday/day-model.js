@@ -11,6 +11,9 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
 
+  /* trước 01/2026 số trong file đã gồm VAT 8%: quy về chưa VAT như calc.js */
+  const net = (m, rows) => (m < '2026-01' ? rows.map((r) => r.map((v, i) => (i && i % 2 === 0 ? v / 1.08 : v))) : rows);
+
   /* mọi ngày của các tháng có số theo ngày, ngày không bán để trống. partial: xuất file khi chưa hết ngày đó */
   function list(sales) {
     const out = [];
@@ -21,7 +24,7 @@
       const imported = mo.at ? localDate(mo.at) : '9999';
       for (let d = m + '-01'; d <= last; d = shift(d, 1)) {
         const e = mo.days[d];
-        out.push({ d, m, n: e ? e.n : [0, 0, 0], rows: e ? e.rows : [], partial: d >= imported });
+        out.push({ d, m, n: e ? e.n : [0, 0, 0], rows: e ? net(m, e.rows) : [], partial: d >= imported });
       }
     }
     return out;

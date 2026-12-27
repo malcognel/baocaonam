@@ -59,7 +59,7 @@
         });
     }
     if (old && old.days && !parsed.days)
-      issues.push({ level: 'warn', text: 'File này không có số theo ngày. Ghi vào sẽ mất số theo ngày đang có của tháng này.' });
+      issues.push({ level: 'error', text: 'File này không có số theo ngày. Ghi vào sẽ mất số theo ngày đang có của tháng này.' });
     if (parsed.cover.from !== P().iso(+parsed.month.slice(0, 4), +parsed.month.slice(5), 1))
       issues.push({ level: 'warn', text: 'File không bắt đầu từ ngày 1 của tháng — số liệu tháng sẽ thiếu.' });
     for (const w of parsed.warnings || []) issues.push({ level: 'warn', text: w });
@@ -68,6 +68,20 @@
 
   const fmtN = (n) => Math.round(n).toLocaleString('vi-VN');
   const fmtD = (iso) => (SD.u ? SD.u.dateVN(iso) : iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4)); // node không có giao diện
+
+  /* file nhiều tháng là file bù lịch sử: tháng đã đủ ngày thì chỉ thêm số theo ngày. File chi tiết dùng mã hàng lúc bán,
+     file theo mặt hàng dùng mã hiện tại, thay cả tháng sẽ tách lịch sử một mã thành hai */
+  const daysOnly = (sales, parsed) => {
+    const old = sales.months[parsed.month];
+    return !!(parsed.days && old && old.cover.to >= monthEnd(parsed.month));
+  };
+  function addDays(sales, parsed, now) {
+    now = now || new Date().toISOString();
+    Object.assign(sales.months[parsed.month], { days: parsed.days, at: now });
+    for (const [sku, p] of Object.entries(parsed.products)) if (!sales.products[sku]) sales.products[sku] = p;
+    sales.updatedAt = now;
+    return sales;
+  }
 
   /* ----- Ghi file doanh thu vào bộ dữ liệu: thay nguyên cả tháng ----- */
   function applySales(sales, parsed, now) {
@@ -234,7 +248,7 @@
   SD.data = {
     emptySales, emptyInv, previewSales, applySales, previewInventory, applyInventory, inventoryTotals,
     load, saveSales, saveInv, loadOrders, saveOrders, resetLocal, undoReset, kvGet: idbGet, kvSet: idbSet, getSettings, setSettings, DEFAULT_SETTINGS, cloudCall,
-    monthEnd, coverDays, isPartial, sumRev, sumQty, fmtN, fmtD,
+    monthEnd, coverDays, isPartial, sumRev, sumQty, fmtN, fmtD, daysOnly, addDays,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.data;
 })(typeof window !== 'undefined' ? window : globalThis);

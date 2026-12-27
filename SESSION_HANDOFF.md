@@ -2,6 +2,20 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Đã làm (27/12, đợt 4: audit toàn bộ)
+- Doanh thu SUNDAY trước 01/2026 quy về chưa VAT (chia 1,08) ngay ở mô hình (`calc.js`, `day-model.js`), mọi trang so được giữa các năm.
+- File chi tiết nhiều tháng: tháng đã đủ chỉ thêm số theo ngày, giữ số và mã hàng đang có (file chi tiết dùng mã lúc bán). Tên hàng lấy bản mới nhất. Dòng tổng 0 nhưng từng kênh khác 0 được giữ.
+- Đồng bộ Drive: chỉ đẩy phần mới hơn Drive, ghi file mới thì tải bản mới hơn về trước; khôi phục sao lưu có hỏi và đẩy lên.
+- File không có số theo ngày không còn tự xóa số theo ngày đang có. Trang Theo ngày gồm cả mã bán ở ngày mốc.
+- Mục tiêu năm: đà 3 tháng cuối (0,85 đến 1,25) × 0,95 · 1 · 1,1. Năm đang chạy và năm cũ có đề xuất lập hồi cứu đủ 12 tháng, xem từng tháng theo cửa hàng.
+- Sửa lỗi popup khuyến mãi, ảnh quảng cáo, che nhầm ghi chú khuyến mãi (xem git log).
+
+## Còn dở sau audit
+- Cần deploy Apps Script: `Rules.gs` (ghi chú khuyến mãi), `MarketingAds.gs` (giữ ảnh thật). Ảnh bài còn cần quyền `pages_read_engagement`.
+- Chưa nhập file 4 năm vào web thật. Không nhập file CSV gộp 2023–2026 (cột lệch kênh).
+- Kế toán cần xác nhận: tháng 01/2026 file còn lẫn hóa đơn gồm VAT; 6 tháng đầu 2023 thuế suất 10% trong khi web chia 1,08.
+- `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
+
 ## Trạng thái
 - Bản đang chạy: `20261227042157`, đã đẩy `main`. 219/219 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).

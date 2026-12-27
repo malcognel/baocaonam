@@ -56,12 +56,35 @@
     ], `muc-tieu-${year}-theo-cua-hang`);
   }
 
-  function nowCard(rows, month) {
-    return card(`${U.monthVN(month)} đang chạy, theo cửa hàng`, 'Nhịp = đã đạt so với phần mục tiêu nên có đến ngày có số mới nhất', rows, [
-      label, col('nowTarget', 'Mục tiêu tháng'), col('nowActual', 'Đã đạt'), col('pace', 'Nhịp', pct),
-      { k: 'g', label: 'Đánh giá', get: (r) => (TG.grade(r.pace) || [])[1] || '', fmt: (v, r) => (r ? badge(TG.grade(r.pace)) : '') },
-      col('need', 'Còn thiếu'),
-    ], 'muc-tieu-thang-theo-cua-hang');
+  /* một tháng, theo cửa hàng; ô chọn tháng ở đầu thẻ. Tháng đang chạy có thêm nhịp */
+  let picked = null;
+  function monthCard(lines, year) {
+    const months = lines[0].rows;
+    const running = months.findIndex((r) => r.state === 'now');
+    const fallback = running >= 0 ? running : months.every((r) => r.state === 'future') ? 0 : 11;
+    const box = h('div');
+    const draw = () => {
+      const at = picked === null ? fallback : picked;
+      const now = months[at].state === 'now';
+      const rows = lines.map((g) => {
+        const r = g.rows[at];
+        const done = r.actual !== null && r.target ? r.actual / r.target : null;
+        const pace = now && r.target ? (r.actual || 0) / (r.target * (r.share || 1)) : null;
+        return { label: g.label, strong: g.strong, target: r.target, actual: r.actual, done, gap: done === null ? null : r.actual - r.target,
+          pace, ly: r.ly, up: r.ly && r.actual !== null ? r.actual / r.ly - 1 : null, grade: TG.grade(now ? pace : done) };
+      });
+      const delta = (v) => (v === null ? '–' : U.delta(v));
+      box.replaceChildren(
+        SD.vc.chipRow('Tháng', months.map((r, i) => SD.vc.chip('T' + (i + 1), { on: i === at, onClick: () => { picked = i; draw(); } }))),
+        U.dataTable({ rows, quick: false, footer: false, csv: `muc-tieu-${months[at].m}-theo-cua-hang`, cols: [
+          label, col('target', 'Mục tiêu'), col('actual', 'Thực đạt'), col('done', '% đạt', pct), col('gap', 'Chênh', (v) => (v === null ? '–' : (v > 0 ? '+' : '') + U.vnd(v))),
+          ...(now ? [col('pace', 'Nhịp', pct)] : []),
+          { k: 'g', label: 'Đánh giá', get: (r) => (r.grade || [])[1] || '', fmt: (v, r) => (r ? badge(r.grade) : '') },
+          col('ly', 'Cùng kỳ'), col('up', 'So cùng kỳ', delta),
+        ] }).el);
+    };
+    draw();
+    return SD.vc.card(`Xem từng tháng ${year}, theo cửa hàng`, 'Chưa VAT. Chọn tháng; % đạt so với mục tiêu cả tháng', box);
   }
 
   /* bảng 12 tháng × cửa hàng. value(dòng tháng) → số; total(dòng năm) cho dòng cuối */
@@ -94,9 +117,8 @@
     if (!every.length) return { top: [], bottom: [logCard(log)] };
     const lines = groups({ every, merge });
     const rows = yearRows(lines, year);
-    const now = every[0].rows.find((r) => r.state === 'now');
     return {
-      top: [summaryCard(rows, year), now ? nowCard(rows, now.m) : ''],
+      top: [summaryCard(rows, year), monthCard(lines, year)],
       bottom: [
         matrix({ title: `Mục tiêu 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT. Tháng chưa lưu là số đề xuất', lines, year, value: (r) => r.target, total: (rs) => add(rs, 'target'), fmt: money, csv: `muc-tieu-thang-${year}` }),
         matrix({ title: `Thực đạt 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT', lines, year, value: (r) => r.actual, total: (rs) => add(rs, 'actual'), fmt: money, csv: `thuc-dat-thang-${year}` }),

@@ -25,15 +25,19 @@ const today = arg('today', new Date().toISOString().slice(0, 10));
 const now = new Date().toISOString();
 
 const sales = data.emptySales();
-const files = fs.readdirSync(salesDir).filter((f) => /\.xlsx$/i.test(f) && !f.startsWith('~$')).sort();
+const detail = (f) => /^Chi_tiet/i.test(f);
+const files = fs.readdirSync(salesDir).filter((f) => /\.xlsx$/i.test(f) && !f.startsWith('~$')).sort((a, b) => detail(a) - detail(b) || a.localeCompare(b));
 let nOk = 0;
 for (const f of files) {
   try {
     const buf = fs.readFileSync(path.join(salesDir, f));
     const p = parse.detectAndParse(XLSX, new Uint8Array(buf), f, { today });
-    if (p.kind !== 'sales') throw new Error('không phải file doanh thu');
+    if (p.kind !== 'sales' && p.kind !== 'sales-multi') throw new Error('không phải file doanh thu');
     for (const w of p.warnings) console.warn(`  ! ${f}: ${w}`);
-    data.applySales(sales, p, now);
+    for (const x of p.kind === 'sales' ? [p] : p.items) {
+      if (data.daysOnly(sales, x)) data.addDays(sales, x, now);
+      else if (!data.previewSales(sales, x).issues.some((i) => i.level === 'error')) data.applySales(sales, x, now);
+    }
     nOk++;
   } catch (e) {
     console.error(`LỖI ${f}: ${e.message}`);
@@ -42,6 +46,8 @@ for (const f of files) {
 }
 sales.log = []; // lịch sử import chỉ có ý nghĩa với thao tác trên web
 sales.updatedAt = now;
+
+if (!nOk) { console.error('Không đọc được file doanh thu nào, giữ nguyên data/.'); process.exit(1); }
 
 // tồn kho: lấy file mới nhất (theo ngày trong tên file)
 const inv = data.emptyInv();

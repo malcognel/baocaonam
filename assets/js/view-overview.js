@@ -30,7 +30,7 @@
     V.periodNotes(S).forEach((n) => lay.alert(n));
 
     lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-      V.kpi({ hero: true, title: 'Doanh thu', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText }),
+      V.kpi({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText }),
       V.kpi({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText }),
       V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText, spark: line((t) => t.q) }),
       V.kpi({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: base && base.q ? C.pct(T.r / T.q, base.r / base.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }),

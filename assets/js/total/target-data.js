@@ -21,14 +21,16 @@
 
   const months = (S, src) => (src !== 'mo' ? S.M.months : [...new Set(momDates(S).map((k) => k.slice(0, 7)))]).slice().sort();
 
-  /* các tháng đã đủ ngày (thiếu tối đa 3 ngày nghỉ), trước tháng hiện tại hoặc đã trọn */
+  /* các tháng đã đủ ngày. moments được thiếu tối đa 3 ngày nghỉ. Cửa hàng SUNDAY không bán gì trong một tháng đủ ngày thì tháng đó là 0 */
   function series(S, src, today = SD.periods.today()) {
     const out = {};
     for (const m of months(S, src)) {
       const r = row(S, src, m), v = r[src];
       const days = src === 'mo' ? r.moDays : r.sdDays;
-      if (!v || !(v.x > 0)) continue;
-      if (days >= TG.dim(m) || (m < today.slice(0, 7) && days >= TG.dim(m) - 3)) out[m] = v.x;
+      const full = days >= TG.dim(m) || (src === 'mo' && m < today.slice(0, 7) && days >= TG.dim(m) - 3);
+      if (!full) continue;
+      if (v && v.x > 0) out[m] = v.x;
+      else if (src !== 'mo' && Object.keys(out).length) out[m] = 0;
     }
     return out;
   }

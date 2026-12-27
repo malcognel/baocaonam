@@ -15,11 +15,22 @@
   SD.cloud = {
     cfg: () => { const s = D.getSettings(); return s.cloudUrl && s.cloudKey ? s : null; },
     async meta() { const s = this.cfg(); return D.cloudCall(s.cloudUrl, s.cloudKey, 'meta'); },
+    /* chỉ đẩy phần máy này mới hơn Drive: máy đang giữ bản cũ không đè được lên bản mới. Trả về các phần đã đẩy */
     async push(S) {
       const s = this.cfg();
-      await D.cloudCall(s.cloudUrl, s.cloudKey, 'put', { what: 'sales', data: S.sales });
-      await D.cloudCall(s.cloudUrl, s.cloudKey, 'put', { what: 'inv', data: S.inv });
-      S.onDrive = true;
+      const m = await this.meta();
+      const mine = (w) => S[w].updatedAt || '';
+      const theirs = (w) => (m[w] && m[w].updatedAt) || '';
+      const newer = ['sales', 'inv'].filter((w) => mine(w) > theirs(w));
+      for (const w of newer) await D.cloudCall(s.cloudUrl, s.cloudKey, 'put', { what: w, data: S[w] });
+      S.onDrive = !['sales', 'inv'].some((w) => mine(w) < theirs(w));
+      return newer;
+    },
+    /* trước khi ghi file mới: lấy bản mới hơn trên Drive về, để ghi chồng lên số mới nhất */
+    async freshen(S) {
+      const m = await this.meta();
+      const need = ['sales', 'inv'].filter((w) => m[w] && (m[w].updatedAt || '') > (S[w].updatedAt || ''));
+      if (need.length) await this.pull(S, need);
     },
     /* câu nói số đang xem lấy từ đâu. onDrive: true đã khớp Drive, false máy này mới hơn, chưa có là chưa hỏi được */
     source(S) {
@@ -114,15 +125,21 @@
   }
 
   /* một file nhiều tháng: CSV gộp hoặc file chi tiết hóa đơn */
-  function multiCard(it, redraw) {
+  function multiCard(it, redraw, sales) {
     const items = it.parsed.items;
     const hasDays = !!items[0].days;
-    const changed = items.map((x, k) => ({ x, i: it.infos[k] })).filter(({ i }) => !i.isNew && (Math.abs(i.dRev) >= 1 || i.dQty));
+    const kept = items.map((x) => D.daysOnly(sales, x));
+    const changed = items.map((x, k) => ({ x, i: it.infos[k], kept: kept[k] })).filter(({ i }) => !i.isNew && (Math.abs(i.dRev) >= 1 || i.dQty));
+    const list = (l) => l.map(({ x, i }) => `${U.monthVN(x.month)} (${i.dRev > 0 ? '+' : ''}${U.vnd(i.dRev)} đ)`).join(', ');
     const notes = [...(it.parsed.warnings || []).map((text) => ({ level: 'warn', text })),
-      ...it.infos.flatMap((i) => i.issues.filter((s) => s.level !== 'info').map((s) => ({ level: s.level, text: U.monthVN(i.month) + ': ' + s.text })))];
+      ...it.infos.flatMap((i, k) => (kept[k] ? [] : i.issues.filter((s) => s.level !== 'info').map((s) => ({ level: s.level, text: U.monthVN(i.month) + ': ' + s.text }))))];
+    const nKept = kept.filter(Boolean).length;
+    const line = (text) => h('div', { class: 'mute', style: { marginTop: '6px' } }, text);
     return V.fileCard({ title: `File ${items.length} tháng`, pill: hasDays ? 'có số theo ngày' : '', file: it.parsed.fileName, include: it.include, onToggle: () => { it.include = !it.include; redraw(); } },
-      h('div', { class: 'mute' }, hasDays ? 'Mỗi tháng trong file thay tháng tương ứng đang có.' : 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
-      h('div', { class: 'mute', style: { marginTop: '6px' } }, changed.length ? 'Khác số đang có: ' + changed.map(({ x, i }) => `${U.monthVN(x.month)} (${i.dRev > 0 ? '+' : ''}${U.vnd(i.dRev)} đ)`).join(', ') : 'Các tháng đã có đều khớp số đang có.'),
+      h('div', { class: 'mute' }, hasDays ? `${nKept} tháng đã đủ: giữ nguyên số tháng và mã hàng đang có, chỉ thêm số theo ngày. ${items.length - nKept} tháng còn lại được thay bằng số trong file.` : 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
+      changed.some((c) => !c.kept) ? line('Sẽ đổi số: ' + list(changed.filter((c) => !c.kept))) : null,
+      changed.some((c) => c.kept) ? line('File lệch nhưng vẫn giữ số đang có: ' + list(changed.filter((c) => c.kept))) : null,
+      changed.length ? null : line('Các tháng đã có đều khớp số đang có.'),
       h('div', { class: 'mgrid', style: { marginTop: '10px' } }, items.map((x, k) => h('div', { class: 'mcell' }, h('b', null, U.monthVN(x.month)), U.short(x.totals.r), it.infos[k].isNew ? ' · mới' : ''))),
       V.issues(notes));
   }
@@ -131,19 +148,30 @@
   async function apply(S) {
     const now = new Date().toISOString();
     const done = [];
+    if (SD.cloud.cfg()) { try { await SD.cloud.freshen(S); } catch (e) { U.toast('Chưa kiểm được Drive: ' + e.message, 5000); } }
+    const bad = (preview) => preview.issues.find((i) => i.level === 'error');
     for (const it of pending) {
       if (!it.include) continue;
       if (it.kind === 'sales') {
+        /* số đang có có thể đã đổi sau lúc đọc file (file khác vừa ghi, hay vừa tải bản mới từ Drive) */
+        const late = !bad(it.info) && bad(D.previewSales(S.sales, it.parsed));
+        if (late) { done.push(`Bỏ qua ${U.monthVN(it.parsed.month)} trong ${it.parsed.fileName}: ${late.text}`); continue; }
         const before = S.sales.months[it.parsed.month];
         it.parsed.cover = { from: it.parsed.cover.from, to: it.to };
         D.applySales(S.sales, it.parsed, now);
         done.push(`Doanh thu ${U.monthVN(it.parsed.month)}: ${before ? U.dateVN(before.cover.to) + ' → ' : ''}${U.dateVN(it.to)} (${it.info.isNew ? 'mới ' : ''}${U.vnd(it.info.newRev)} đ)`);
       } else if (it.kind === 'multi') {
-        const older = (k) => it.infos[k].issues.some((i) => i.level === 'error'); // cũ hơn số đang có thì giữ số đang có
-        const items = it.parsed.items.filter((_, k) => !older(k));
-        for (const x of items) D.applySales(S.sales, x, now);
-        const skipped = it.parsed.items.filter((_, k) => older(k)).map((x) => U.monthVN(x.month));
-        if (items.length) done.push(`Nhiều tháng: ${items.length} tháng (${U.monthVN(items[0].month)} → ${U.monthVN(items[items.length - 1].month)})` + (skipped.length ? `, bỏ qua ${skipped.join(', ')} vì file cũ hơn` : ''));
+        const items = [];
+        const skipped = [];
+        let dayOnly = 0;
+        for (const x of it.parsed.items) {
+          if (D.daysOnly(S.sales, x)) { D.addDays(S.sales, x, now); dayOnly += 1; }
+          else if (bad(D.previewSales(S.sales, x))) skipped.push(U.monthVN(x.month)); // giữ số đang có
+          else { D.applySales(S.sales, x, now); items.push(x); }
+        }
+        if (dayOnly) done.push(`Thêm số theo ngày cho ${dayOnly} tháng đã đủ, giữ nguyên số tháng và mã hàng đang có`);
+        if (items.length) done.push(`Nhiều tháng: ${items.length} tháng (${U.monthVN(items[0].month)} → ${U.monthVN(items[items.length - 1].month)})` + (skipped.length ? `, bỏ qua ${skipped.join(', ')} vì số đang có mới hơn hoặc có số theo ngày` : ''));
+        else if (skipped.length && !dayOnly) done.push(`Không ghi tháng nào: số đang có mới hơn hoặc có số theo ngày (${skipped.join(', ')})`);
       } else if (it.kind === 'inv') {
         D.applyInventory(S.inv, it.parsed, now, it.asOf);
         done.push(`Tồn kho đến ${U.dateVN(it.asOf)} (${U.int(it.info.tot.q)} cái)`);
@@ -203,7 +231,7 @@
           if (it.kind === 'err') list.append(h('div', { class: 'banner err' }, h('div', null, h('b', null, it.name + ': '), it.error)));
           else if (it.kind === 'sales') list.append(salesCard(it, draw));
           else if (it.kind === 'inv') list.append(invCard(it, draw));
-          else list.append(multiCard(it, draw));
+          else list.append(multiCard(it, draw, S.sales));
         }
         const nInc = pending.filter((x) => x.include).length;
         list.append(V.applyBar(nInc, () => apply(S), () => { pending = []; draw(); }));
@@ -237,17 +265,22 @@
         try {
           const j = JSON.parse(await e.target.files[0].text());
           if (!j.sales || !j.inv) throw new Error('File không đúng định dạng sao lưu.');
-          S.sales = j.sales; S.inv = j.inv; await D.saveSales(S.sales); await D.saveInv(S.inv); S.from = { sales: 'local', inv: 'local' }; S.rebuild(); S.render(); U.toast('Đã khôi phục từ bản sao lưu.');
+          if (!confirm('Thay toàn bộ doanh thu và tồn kho bằng bản sao lưu này' + (SD.cloud.cfg() ? ', trên máy này và trên Google Drive' : '') + '?')) return;
+          const now = new Date().toISOString();
+          S.sales = j.sales; S.inv = j.inv; S.sales.updatedAt = now; S.inv.updatedAt = now; S.sales.log = S.sales.log || [];
+          await D.saveSales(S.sales); await D.saveInv(S.inv); S.from = { sales: 'local', inv: 'local' }; S.onDrive = false; S.rebuild(); S.render();
+          if (SD.cloud.cfg()) await SD.cloud.push(S);
+          U.toast('Đã khôi phục từ bản sao lưu.');
         } catch (err) { U.toast('Lỗi: ' + err.message, 5000); }
       } });
       const stamp = new Date().toISOString().slice(0, 10);
       root.append(h('div', { class: 'grid g2', style: { marginTop: '16px' } },
         h('div', { class: 'card' }, h('h3', null, 'Sao lưu & xuất bản'),
-          h('div', { class: 'hint' }, SD.cloud.cfg() ? 'Máy này giữ một bản để mở nhanh; file đã ghi được đẩy lên Google Drive, máy khác tự tải về. Xuất file chỉ để sao lưu thêm.' : 'Dữ liệu import nằm trong trình duyệt của máy này. Hãy xuất ra file để lưu lên Drive / đưa lên GitHub, để máy khác cũng thấy.'),
+          h('div', { class: 'hint' }, SD.cloud.cfg() ? 'Máy này giữ một bản để mở nhanh; file đã ghi được đẩy lên Google Drive, máy khác tự tải về. Xuất file chỉ để sao lưu thêm.' : 'Dữ liệu import nằm trong trình duyệt của máy này. Hãy xuất ra file và lưu trên Drive riêng; không đưa số kinh doanh lên GitHub công khai.'),
           h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
             h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, U.ico('down'), ' Sao lưu (.json)'),
             h('button', { class: 'btn', onclick: () => jsonIn.click() }, U.ico('up'), ' Khôi phục từ sao lưu'), jsonIn,
-            h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js trong thư mục web rồi đẩy lên GitHub', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, U.ico('down'), ' Xuất data cho web (sales.js + inventory.js)')),
+            h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js để mở web trên máy này. Đây là số kinh doanh: không đưa lên GitHub công khai', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, U.ico('down'), ' Xuất data cho web (sales.js + inventory.js)')),
           h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web? Ngay sau đó có thể Hoàn tác.')) { await D.resetLocal(true); sessionStorage.setItem('justReset', '1'); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
         cloudCard(S)));
     };
@@ -267,7 +300,7 @@
       url, key,
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } },
         h('button', { class: 'btn', onclick: run(async () => { const m = await SD.cloud.meta(); return `Kết nối được. Drive: doanh thu cập nhật ${m.sales && m.sales.updatedAt ? U.dtVN(m.sales.updatedAt) : 'chưa có'}.`; }) }, 'Kiểm tra'),
-        h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.push(S); return 'Đã tải lên Drive.'; }) }, U.ico('up'), ' Đẩy lên Drive'),
+        h('button', { class: 'btn', onclick: run(async () => { const sent = await SD.cloud.push(S); return sent.length ? 'Đã tải lên Drive.' : S.onDrive ? 'Drive đã có bản này.' : 'Không đẩy: Drive đang có bản mới hơn máy này.'; }) }, U.ico('up'), ' Đẩy lên Drive'),
         h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.pull(S); S.render(); return 'Đã tải từ Drive.'; }) }, U.ico('down'), ' Lấy từ Drive')),
       msg,
       shareBox());

@@ -58,19 +58,17 @@
       const picked = plan.levels.find((x) => x.key === level);
       const span = `${U.monthVN(plan.last[0])} → ${U.monthVN(plan.last[plan.last.length - 1])}`;
       const head = ['Mức', 'Hệ số so nền', 'Cả năm', 'Trung bình tháng'];
-      const up = plan.ratios.filter((x) => x.r > 1).length;
-      const mid = plan.levels.find((x) => x.key === 'mid');
       return h('div', null,
         h('h3', null, TG.SOURCES[src].name),
-        !plan.assumed && mid.raw < TG.BOUND[0] ? SD.vc.banner('warn', `Đà hiện tại là ${times(mid.raw)} so cùng kỳ, thấp hơn mức sàn ${times(TG.BOUND[0])}: mục tiêu này đòi cải thiện so với đà, mức Chắc chắn và Cân bằng bằng nhau.`) : '',
+        !plan.assumed && plan.momentum < TG.BOUND[0] ? SD.vc.banner('warn', `Đà hiện tại là ${times(plan.momentum)} so cùng kỳ, thấp hơn mức sàn ${times(TG.BOUND[0])}: mục tiêu này đòi cải thiện so với đà.`) : '',
         h('p', null, h('b', null, '1. Nền: '), `${U.short(plan.base)} = doanh thu ${plan.last.length} tháng đủ ngày ${span}${plan.annualized ? ', quy ra 12 tháng' : ''}.`),
         h('p', null, h('b', null, '2. Hệ số tăng: '), plan.assumed
-          ? 'chưa đủ 6 tháng so được cùng kỳ nên dùng hệ số giả định 0%, 5%, 10%.'
-          : `lấy ${plan.ratios.length} tỷ số "tháng / cùng tháng năm trước" (${up} tháng tăng). Chắc chắn = phân vị 25%, Cân bằng = trung vị, Thách thức = phân vị 75%; chặn trong khoảng ${times(TG.BOUND[0])} đến ${times(TG.BOUND[1])}.`),
+          ? 'chưa đủ 3 tháng so được cùng kỳ nên dùng hệ số giả định 0%, 5%, 10%.'
+          : `đà = ${U.monthVN(plan.recent[0])} → ${U.monthVN(plan.recent[2])} so cùng 3 tháng năm trước (${times(plan.momentum)}), chặn trong khoảng ${times(TG.BOUND[0])} đến ${times(TG.BOUND[1])}. Chắc chắn = đà × 0,95; Cân bằng = đà; Thách thức = đà × 1,1.`),
         h('div', { class: 'tw plain' }, h('table', { class: 't' },
           h('thead', null, h('tr', null, head.map((x, i) => h('th', { class: i ? 'num' : '' }, x)))),
           h('tbody', null, plan.levels.map((l) => h('tr', null, h('td', null, l === picked ? h('b', null, l.name + ' (đang xem)') : l.name),
-            h('td', { class: 'num' }, times(l.factor) + (l.raw !== l.factor ? ` (lịch sử ${times(l.raw)})` : '')), h('td', { class: 'num' }, U.short(l.total)), h('td', { class: 'num' }, U.short(l.total / 12))))))),
+            h('td', { class: 'num' }, times(l.factor) + (Math.abs(l.raw - l.factor) > 1e-9 ? ` (chưa chặn ${times(l.raw)})` : '')), h('td', { class: 'num' }, U.short(l.total)), h('td', { class: 'num' }, U.short(l.total / 12))))))),
         h('p', null, h('b', null, '3. Chia xuống tháng: '), `mục tiêu tháng = nền × hệ số × tỷ trọng tháng; tỷ trọng là ${SHARE_FROM[plan.share.from]}. Cao nhất: tháng ${plan.share.list.indexOf(Math.max(...plan.share.list)) + 1} (${U.pct0(Math.max(...plan.share.list))} cả năm); thấp nhất: tháng ${plan.share.list.indexOf(Math.min(...plan.share.list)) + 1} (${U.pct0(Math.min(...plan.share.list))}).`));
     };
     if (!plans.length) return '';
