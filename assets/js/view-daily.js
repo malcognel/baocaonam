@@ -33,12 +33,13 @@
     const draw = () => {
       U.destroyCharts();
       rootEl.replaceChildren();
+      const lay = V.page(rootEl);
       const note = SD.daily.syncNote();
-      if (note) rootEl.append(note);
+      if (note) lay.alert(note);
       const all = flatten(store.orders, store.edits);
-      if (!all.length && goods) { goods.setSales([]); rootEl.append(goods.el); return; }
-      if (!all.length && sheet) { sheet.setKeys(new Set()); rootEl.append(sheet.el); return; }
-      if (!all.length) { rootEl.append(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', S.perms.orders.import ? h('a', { href: '#d-import' }, 'Nhập đơn hàng') : null))); return; }
+      if (!all.length && goods) { goods.setSales([]); lay.table(goods.el); return; }
+      if (!all.length && sheet) { sheet.setKeys(new Set()); lay.table(sheet.el); return; }
+      if (!all.length) { lay.alert(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', S.perms.orders.import ? h('a', { href: '#d-import' }, 'Nhập đơn hàng') : null))); return; }
       const days = [...new Set(all.map((l) => l.d))].sort();
       const last = days[days.length - 1];
       if (flt.preset === 'day') { flt.from = flt.to = last; }
@@ -57,7 +58,7 @@
       const chip = (v, name) => V.chip(name, { on: flt.ch === v, dot: v === 'all' ? null : color(v), onClick: () => { flt.ch = v; draw(); } });
       const dirty = flt.preset !== 'last' || ch !== 'all' || flt.st !== 'live';
       const clear = dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.st = 'live'; if (!goods) flt.ch = 'all'; draw(); }) : null;
-      rootEl.append(V.filterCard(
+      lay.filter(V.filterCard(
         V.fields(
           V.field('Kỳ', V.periodSelect(['last', ...SD.periods.LIST.map(([k]) => k), 'day', 'd7', 'd14', 'all', 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
           V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
@@ -65,17 +66,17 @@
           V.field('Trạng thái', V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))),
         goods ? clear && V.chipRow(null, clear) : V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)), clear)));
 
-      const empty = () => rootEl.append(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
+      const empty = () => lay.alert(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
 
       if (goods) {
         const to = flt.to < last ? flt.to : last;
         const r = flt.preset !== 'all' && flt.from <= to ? SD.compare.prevRange(flt.from, to) : null;
         const before = r && days[0] <= r.from ? all.filter((l) => l.d >= r.from && l.d <= r.to).filter(STATUS[flt.st][1]) : null;
         goods.setSales(list, before && { lines: before, vs: `${U.dateS(r.from)}–${U.dateS(r.to)}` });
-        rootEl.append(h('div', { style: gap }, goods.el));
+        lay.table(h('div', { style: gap }, goods.el));
         return;
       }
-      if (sheet) { sheet.setKeys(new Set(list.map((l) => l.key))); rootEl.append(h('div', { style: gap }, sheet.el)); return; }
+      if (sheet) { sheet.setKeys(new Set(list.map((l) => l.key))); lay.table(h('div', { style: gap }, sheet.el)); return; }
 
       const A = SD.orders.analysis;
       const net = sum(list, 'net'), n = A.orderKeys(list).length, draft = inRange.filter((l) => isDraft(l.st));
@@ -97,7 +98,7 @@
         measured ? { delta: K.change(cur, base), cmpText: vs } : {},
         pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
-      rootEl.append(V.kpiGrid(gap,
+      lay.kpi(V.kpiGrid(gap,
         V.kpi(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net))),
         V.kpi(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders))),
         V.kpi(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : null, measured && measured.aov, (r) => r.aov))),
@@ -111,8 +112,8 @@
       };
       /* báo cáo kỳ sale và chương trình nằm cuối trang, không phụ thuộc ô Kỳ nên kỳ trống vẫn hiện */
       const saleCards = () => {
-        rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') })));
-        rootEl.append(h('div', { style: gap }, SD.orders.sales.programCard({ lines: counted, edits: store.edits, sales: SD.orders.sales.list(store.edits), open, csv: csv('chuong-trinh') })));
+        lay.table(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') })));
+        lay.table(h('div', { style: gap }, SD.orders.sales.programCard({ lines: counted, edits: store.edits, sales: SD.orders.sales.list(store.edits), open, csv: csv('chuong-trinh') })));
       };
       if (!list.length) { empty(); saleCards(); return; }
 
@@ -123,7 +124,7 @@
       for (let t = Date.parse(sold[0] + 'T12:00:00Z'); t <= Date.parse(sold[sold.length - 1] + 'T12:00:00Z'); t += 86400000) shownDays.push(new Date(t).toISOString().slice(0, 10));
       const shownCh = channels.filter((c) => list.some((l) => l.ch === c));
       const byCh = A.group(list, (l) => l.ch).sort((a, b) => b.net - a.net);
-      rootEl.append(h('div', { class: 'grid g21', style: gap },
+      lay.chart(h('div', { class: 'grid g21', style: gap },
         V.card('Doanh thu theo ngày', 'Sau giảm giá, chia theo kênh', U.chart({
           type: 'bar',
           data: { labels: shownDays.map(U.dateS), datasets: shownCh.map((c) => ({ label: c, backgroundColor: color(c), data: shownDays.map((d) => Math.round(sum(list.filter((l) => l.d === d && l.ch === c), 'net'))) })) },
@@ -135,7 +136,7 @@
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
         }))));
 
-      rootEl.append(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
+      lay.table(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
       saleCards();
     };
 
