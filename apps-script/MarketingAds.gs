@@ -79,11 +79,19 @@ function metaPostPictures_(info) {
   return error;
 }
 
-/** lượt này không lấy được ảnh của bài nào thì giữ bản của lượt trước */
+/** lượt này không lấy được ảnh của bài nào, hoặc chỉ có logo trang, thì giữ bản của lượt trước */
 function metaKeepViews_(ads, old) {
   if (!ads || !old || ads === old) return;
   Object.keys(ads.info).forEach(function (id) {
-    if (!ads.info[id].view && old.info[id] && old.info[id].view) ads.info[id].view = old.info[id].view;
+    var now = ads.info[id].view;
+    var was = old.info[id] && old.info[id].view;
+    if (!was) return;
+    if (!now) { ads.info[id].view = was; return; }
+    if (META_AVATAR.test(now.img || now.thumb || '') && !META_AVATAR.test(was.img || was.thumb || '')) {
+      now.img = was.img;
+      now.thumb = was.thumb;
+      if (was.cards) now.cards = was.cards;
+    }
   });
 }
 

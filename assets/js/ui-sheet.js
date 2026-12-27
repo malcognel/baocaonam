@@ -92,7 +92,8 @@
   /* ---------- popup nhập liệu ---------- */
   U.numOr = (v) => (v === '' ? NaN : Number(v)); // ô số bỏ trống là chưa hợp lệ, không phải 0
   U.btn = (icon, label, onclick, cls) => h('button', { class: 'btn ' + (cls || ''), onclick }, ico(icon), label);
-  U.formRow = (label, control, required) => h('label', { class: 'frow' }, h('span', null, label, required ? h('b', { class: 'req' }, ' *') : null), control);
+  const manyPicks = (el) => el && el.querySelector && (el.matches('.fradios,.promochips') || el.querySelector('.fradios,.promochips'));
+  U.formRow = (label, control, required) => h(manyPicks(control) ? 'div' : 'label', { class: 'frow' }, h('span', null, label, required ? h('b', { class: 'req' }, ' *') : null), control);
 
   /* popup có hỏi trước khi bỏ nội dung đang sửa. Trả { touch, open(body), close, leave } */
   U.editModal = (title) => {

@@ -71,6 +71,7 @@
     }
     if (doc.adsError) warn('err', 'Chưa lấy được số từng bài: ' + doc.adsError);
     if (doc.ads && doc.ads.viewError) warn('warn', 'Chưa lấy được ảnh và nội dung bài: ' + doc.ads.viewError);
+    if (doc.ads && doc.ads.pictureError) warn('warn', 'Một số bài chưa lấy được ảnh, đang hiện logo trang: ' + doc.ads.pictureError);
 
     if (!doc.ads) {
       parts.push(V.banner('info', 'Chưa có số từng bài quảng cáo nên chưa có gợi ý.'));

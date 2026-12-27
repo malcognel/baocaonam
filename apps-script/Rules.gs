@@ -87,7 +87,10 @@ function redact_(perms, what, doc) {
   var clean = what === 'orders' && !perms.orders.pii ? maskOrder_ : what === 'products' && !perms.products.cost ? dropCost_ : null;
   if (!clean || !doc || !doc.items) return doc;
   var items = {};
-  Object.keys(doc.items).forEach(function (id) { items[id] = clean(doc.items[id]); });
+  Object.keys(doc.items).forEach(function (id) {
+    var shared = what === 'orders' && /^edit:(promo|voucher|sale):/.test(id); // khai báo khuyến mãi, không có thông tin khách
+    items[id] = shared ? doc.items[id] : clean(doc.items[id]);
+  });
   return { v: doc.v, updatedAt: doc.updatedAt, items: items };
 }
 

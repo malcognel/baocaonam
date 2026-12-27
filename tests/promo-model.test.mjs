@@ -63,3 +63,13 @@ test('voucher: kiểm, lưu, xóa, trạng thái', () => {
   assert.deepEqual(['2026-12-31', '2027-01-15', '2027-02-01'].map((d) => S.voucherStatus(edits['voucher:v1'], d)), ['Chưa áp dụng', 'Đang áp dụng', 'Hết hạn']);
   assert.deepEqual(S.removeVoucher('v1'), { edits: { 'voucher:v1': null } });
 });
+
+test('chương trình khai kiểu cũ: đổi tên, ngừng theo dõi không bị đòi khai lại mức', () => {
+  for (const kind of ['pct', 'amt', 'multi', 'gift', 'ship']) {
+    const form = S.programForm({ name: 'Cũ', kind, value: '10%', note: '' });
+    form.stopped = true;
+    assert.equal(S.programError(form), '', kind);
+    const rec = S.programRecord(form);
+    assert.deepEqual([rec.kind, rec.value, rec.stopped, rec.type], [kind, '10%', true, undefined], kind);
+  }
+});

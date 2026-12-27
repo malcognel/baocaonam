@@ -87,6 +87,9 @@
   const TIME = /^([01]?\d|2[0-3]):[0-5]\d$/;
   const hhmm = (v) => (TIME.test(txt(v)) ? txt(v).padStart(5, '0') : '');
 
+  /* khai kiểu cũ (name, kind, value) chưa khai mức theo hình thức mới: giữ nguyên kiểu cũ */
+  const untouched = (f) => !!f.kind && f.type === OLD[f.kind] && JSON.stringify(f.rule) === JSON.stringify(RULES[f.type]());
+
   /* lỗi phần khai của chương trình (tên đã kiểm ở promoError); chuỗi rỗng là được */
   function programError(f) {
     if (f.who === '') return 'Chưa nhập nhóm khách hàng.';
@@ -94,7 +97,7 @@
     if (early) return early;
     for (const k of ['t1', 't2']) if (txt(f[k]) && !hhmm(f[k])) return `Giờ "${f[k]}" chưa đúng. Gõ kiểu 08:00.`;
     if (hhmm(f.t1) && hhmm(f.t2) && hhmm(f.t1) >= hhmm(f.t2)) return 'Giờ kết thúc phải sau giờ bắt đầu.';
-    const rule = badRule(f.type, f.rule);
+    const rule = untouched(f) ? '' : badRule(f.type, f.rule);
     if (rule) return rule;
     const c = hasCond(f.type) && f.cond;
     if (c && c.mode === 'total' && !(Number(c.min) > 0)) return 'Điều kiện: chưa nhập tổng tiền hàng.';
@@ -108,7 +111,7 @@
     for (const k of ['rows', 'buy', 'give']) if (rule[k]) rule[k] = named(rule[k]);
     if (rule.groups) rule.groups.forEach((g) => { g.rows = named(g.rows); });
     const cond = hasCond(f.type) && f.cond && f.cond.mode !== 'none' ? Object.assign({}, f.cond, { rows: f.cond.mode === 'qty' ? named(f.cond.rows) : [] }) : null;
-    const out = { name: f.name, type: f.type, value: valueText(f), note: f.note, rule };
+    const out = untouched(f) ? { name: f.name, kind: f.kind, value: txt(f.value), note: f.note } : { name: f.name, type: f.type, value: valueText(f), note: f.note, rule };
     const extra = { who: txt(f.who), from: f.from, to: f.to, days: f.days && f.days.length && f.days.length < 7 ? f.days.slice().sort() : null,
       t1: hhmm(f.t1), t2: hhmm(f.t2), stores: f.stores, auto: f.auto, stopped: f.stopped, cond };
     for (const [k, v] of Object.entries(extra)) if (v) out[k] = v;
