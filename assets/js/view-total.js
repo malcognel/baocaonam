@@ -70,21 +70,6 @@
       /* --- bộ lọc --- */
       const periodSel = (val, onPick) => V.select(periods.slice().reverse().map((k) => [k, unit.label(k)]), val,
         (v) => { flt.preset = 'custom'; flt.year = 'all'; onPick(v); draw(); });
-      /* chọn nguồn: bấm một lần là xem riêng nguồn đó; null là vạch ngăn */
-      const PICKS = [{ name: 'Tất cả', keys: SOURCES.map((x) => x.k) }, null,
-        { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...CHAN.map((c) => ({ name: c.name, color: c.color, keys: [c.k] })), null,
-        { name: MOM.name, color: MOM.color, keys: [MOM.k] }];
-      const hasChan = () => CHAN.some((c) => flt.src.has(c.k));
-      const chips = PICKS.map((p) => {
-        if (!p) return h('span', { style: { width: '1px', alignSelf: 'stretch', background: 'var(--ink3)', opacity: '.35' } });
-        const on = p.keys.length === flt.src.size && p.keys.every((k) => flt.src.has(k));
-        return V.chip(p.name, { on, dot: p.color, onClick: () => {
-          flt.src = new Set(p.keys);
-          if (!hasChan()) flt.groups = null; // moments không có nhóm hàng SUNDAY
-          draw();
-        } });
-      });
-      const gbtn = V.groupBtn(S.M.groups, flt.groups, (s) => { flt.groups = s; draw(); });
       const dirty = flt.unit !== 'month' || flt.preset !== 'last' || flt.cmp !== 'prev' || flt.groups || flt.src.size !== SOURCES.length;
 
       root.append(V.filterCard(
@@ -94,8 +79,7 @@
           V.field('Từ ' + unit.low, periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
           V.field('Đến ' + unit.low, periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
           V.field('So với', V.select(V.CMP, flt.cmp, (v) => { flt.cmp = v; draw(); }))),
-        h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } },
-          V.lbl('Nguồn'), chips, hasChan() ? gbtn : null,
+        SD.total.sourceRow(S, flt, draw,
           dirty ? V.clearBtn(() => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); }) : null),
         V.filterSum(h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
 
