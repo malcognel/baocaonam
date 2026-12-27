@@ -17,7 +17,7 @@
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
 
 ## Trạng thái
-- Bản đang chạy: `20261227042157`, đã đẩy `main`. 219/219 test đạt.
+- Bản đang chạy: `20261227044235`, đã đẩy `main`. 224/224 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.
