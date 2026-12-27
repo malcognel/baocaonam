@@ -109,9 +109,12 @@
         const want = new Set(keys);
         SD.orders.listPopup({ title, may: S.perms.orders, rows: SD.daily.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => want.has(o.key)) });
       };
-      rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') })));
-      rootEl.append(h('div', { style: gap }, SD.orders.sales.programCard({ lines: counted, edits: store.edits, sales: SD.orders.sales.list(store.edits), open, csv: csv('chuong-trinh') })));
-      if (!list.length) { empty(); return; }
+      /* báo cáo kỳ sale và chương trình nằm cuối trang, không phụ thuộc ô Kỳ nên kỳ trống vẫn hiện */
+      const saleCards = () => {
+        rootEl.append(h('div', { style: gap }, SD.orders.sales.card({ lines: counted, edits: store.edits, last, open, csv: csv('ky-sale') })));
+        rootEl.append(h('div', { style: gap }, SD.orders.sales.programCard({ lines: counted, edits: store.edits, sales: SD.orders.sales.list(store.edits), open, csv: csv('chuong-trinh') })));
+      };
+      if (!list.length) { empty(); saleCards(); return; }
 
       /* biểu đồ */
       /* đủ mọi ngày từ đơn đầu đến đơn cuối trong kỳ, ngày không bán hiện số 0 */
@@ -133,6 +136,7 @@
         }))));
 
       rootEl.append(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
+      saleCards();
     };
 
     if (store) draw();

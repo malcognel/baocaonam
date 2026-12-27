@@ -17,21 +17,31 @@
     let page = st.page || 0;
     /* bảng báo cáo (không phải sheet): cuộn trong khung, quá 50 dòng mới sang trang */
     let pageSize = st.size || (opt.sheet ? opt.pageSize || 25 : Math.max(opt.pageSize || 0, 50));
-    const cols = opt.cols;
+    const quick = U.quickTable(opt, rows); // bảng báo cáo: thêm ô tìm và nút Lọc cột
+    const cols = quick ? quick.cols : opt.cols;
+    const find = opt.search || (quick && quick.search);
     const sel = opt.selected || null;
     const extra = (opt.expand ? 1 : 0) + (sel ? 1 : 0);
     const colF = (st.f = st.f || {});
     const hasFilter = cols.some((c) => c.filter);
+    const filterShown = () => hasFilter && (!quick || !!st.showF);
     const open = new Set();
     const wrap = h('div');
     const view = U.columns({ id: opt.id || [root.SD.state && root.SD.state.route, cols[0].k, cols[1] && cols[1].k, opt.csv].join('|'), cols, keep: opt.openKey,
       onChange: (hidden) => { if (hidden) delete colF[hidden]; page = 0; draw(); } }); // cột ẩn thì bỏ luôn ô lọc của nó
     const info = h('span', { class: 'mute' });
-    const search = opt.search
+    const search = find
       ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', value: st.text || '', style: { minWidth: '220px' }, oninput: (e) => { st.text = e.target.value; q = st.text.trim().toLowerCase(); page = 0; draw(true); } })
       : null;
     const colBtn = h('button', { class: 'btn', onclick: () => view.panel(colBtn) }, ico('sliders'), ' Cột');
-    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, colBtn, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
+    const filterBtn = quick ? h('button', { class: 'btn' + (st.showF ? ' pri' : ''), 'aria-pressed': String(!!st.showF), onclick: () => {
+      st.showF = !st.showF;
+      if (!st.showF) Object.keys(colF).forEach((k) => delete colF[k]); // ẩn ô lọc thì bỏ lọc, khỏi lọc ngầm
+      filterBtn.classList.toggle('pri', st.showF);
+      filterBtn.setAttribute('aria-pressed', String(st.showF));
+      page = 0; draw();
+    } }, ico('search'), ' Lọc cột') : null;
+    const tbar = h('div', { class: 'tb' }, search, h('span', { class: 'sp' }), info, opt.toolbar, filterBtn, colBtn, opt.csv ? h('button', { class: 'btn', onclick: exportCsv }, ico('down'), ' CSV') : null);
     const body = h('div');
     const pager = h('div', { class: 'pg' });
     wrap.append(...[opt.sheet ? null : tbar, body, pager].filter(Boolean));
@@ -41,11 +51,11 @@
     const moments = root.SD.state && /^(moments$|m-)/.test(root.SD.state.route);
     const tone = (c) => (c && c.num && /^(Doanh thu|Tổng thanh toán)/.test(c.label || '') ? (moments ? ' rev c-mo' : ' rev c-sd') : '');
     function match(r) {
-      return cols.every((c) => !c.filter || U.sheet.match(c.filter, val(c, r), colF[c.k]));
+      return cols.every((c) => !c.filter || U.sheet.match(c.filter, c.fval ? c.fval(r) : val(c, r), colF[c.k]));
     }
     function filtered() {
       let rs = hasFilter ? rows.filter(match) : rows;
-      if (q) rs = rs.filter((r) => String(opt.search(r)).toLowerCase().includes(q));
+      if (q && find) rs = rs.filter((r) => String(find(r)).toLowerCase().includes(q));
       if (sortK) {
         const c = cols.find((x) => x.k === sortK);
         if (c) {
@@ -94,7 +104,7 @@
           view.wire(th, c);
           return th;
         }));
-      return h('thead', null, top, hasFilter ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, list.map((c) => U.sheet.filterCell(c, colF, refilter))) : null);
+      return h('thead', null, top, filterShown() ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, list.map((c) => U.sheet.filterCell(c, colF, refilter))) : null);
     }
 
     function rowNodes(r) {
