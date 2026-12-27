@@ -1,0 +1,11 @@
+/* popup trên điện thoại: bảng trượt từ đáy, đầu cố định, chỉ phần thân cuộn (common/modal-sheet.js) */
+@media screen and (max-width:900px){
+  .mask{place-items:end stretch;overflow:hidden;padding:0}
+  .modal{display:flex;flex-direction:column;min-height:0;max-height:92vh;max-height:92dvh;border-radius:24px 24px 0 0;border-width:1px 0 0;animation:msheet .22s ease-out}
+  .modal .mh{flex:none;position:relative;padding:20px 14px 10px;touch-action:none}
+  .modal .mh::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line);box-shadow:0 0 0 1px var(--line)}
+  .modal .mh .x{width:44px;height:44px;flex:none}
+  .modal .mb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 22px}
+}
+@keyframes msheet{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.modal{animation:none}}

@@ -2,6 +2,11 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Đã làm (27/12, đợt 11: bảng so sánh và popup trên điện thoại)
+
+- Popup trên điện thoại thành bảng trượt từ đáy (`common/modal-sheet.js`): đầu cố định, vuốt xuống hoặc Back để đóng. Khối báo cáo trong popup thẻ số gập lại.
+- Bảng tách trong popup (`SD.drill.split`): mốc so đứng trước, cột đang xem đứng cuối, in đậm, có nền và mang % tăng giảm (ghi "theo ngày" khi tính bình quân ngày).
+
 ## Đã làm (27/12, đợt 10: popup chép báo cáo của trang, sửa mục tiêu năm)
 
 - Popup thẻ số ở bốn dashboard hiện lại biểu đồ và bảng của trang, lọc theo thẻ (mỗi trang một hàm `reports`). Thẻ 7 ngày, Ngày này, ngày cao/thấp nhất giữ popup cũ.
@@ -58,7 +63,7 @@
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
 
 ## Trạng thái
-- Bản đang chạy: `20261227063105`, đã đẩy `main`. 238/238 test đạt.
+- Bản đang chạy: `20261227063907`, đã đẩy `main`. 239/239 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.

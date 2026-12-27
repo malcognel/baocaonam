@@ -311,9 +311,6 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:15px}
   .tw{max-height:62vh}
   table.t th,table.t td{padding:8px 9px}
   input,select,textarea{font-size:16px}
-  .mask{padding:0}
-  .modal{border-radius:0;min-height:100vh;max-width:none}
-  .modal .mh{padding:12px 14px}.modal .mb{padding:12px 12px 22px}
   .pop{width:min(300px,92vw)}
   .content{padding-bottom:40px}
   .sfbar{padding:12px}

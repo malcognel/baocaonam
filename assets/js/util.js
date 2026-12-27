@@ -114,7 +114,8 @@
     setTimeout(() => t.remove(), ms || 3500);
   }
   function modal(title, bodyNode, opts) {
-    const close = () => { mask.remove(); document.removeEventListener('keydown', esc_); if (opts && opts.onClose) opts.onClose(); };
+    let off = null;
+    const close = () => { mask.remove(); document.removeEventListener('keydown', esc_); if (off) off(); off = null; if (opts && opts.onClose) opts.onClose(); };
     const ask = () => { if (!opts || !opts.guard || opts.guard()) close(); }; // guard: hỏi trước khi bỏ nội dung đang sửa
     const esc_ = (e) => e.key === 'Escape' && mask === [...document.querySelectorAll('.mask')].pop() && ask(); // chỉ popup trên cùng
     const mask = h('div', { class: 'mask', onmousedown: (e) => e.target === mask && ask() },
@@ -123,6 +124,7 @@
         h('div', { class: 'mb' }, bodyNode)));
     document.body.append(mask);
     document.addEventListener('keydown', esc_);
+    off = SD.modalSheet && SD.modalSheet(mask, ask); // điện thoại: bảng trượt, Back và vuốt để đóng
     return { close, el: mask };
   }
 

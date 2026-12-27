@@ -29,7 +29,8 @@
   function sources(ctx, k, f) {
     const { S, tot, prev } = ctx;
     const value = (row, key) => (row && row[key] ? row[key][f] : null);
-    const o = { fmt: U.vnd, label: 'Doanh thu', baseName: ctx.cmpName, hint: prev && (tot.partial || prev.partial || tot.n !== prev.n) ? '% tính theo bình quân/ngày vì hai kỳ không đủ ngày như nhau.' : '' };
+    const perDay = !!prev && (tot.partial || prev.partial || tot.n !== prev.n);
+    const o = { fmt: U.vnd, label: 'Doanh thu', baseName: ctx.cmpName, perDay, hint: perDay ? '% tính theo bình quân/ngày vì hai kỳ không đủ ngày như nhau.' : '' };
     if (k === 'mo') {
       const ids = M.momBranches(S.mom.days);
       const of = (id) => M.momSum(S.mom.days, Object.keys(S.mom.days).filter((d) => ctx.months.includes(d.slice(0, 7))), id)[f];

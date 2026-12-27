@@ -109,6 +109,8 @@ Chỗ còn riêng: ô tìm và ô số ở các trang báo cáo cũ vẫn dựng
 7. **Con số bấm được:** thẻ số có chi tiết thì truyền `V.kpi({ onClick })`; thẻ tự hiện dấu `›`. Số trong popup phải đúng bằng số trên thẻ.
 8. **Lớp nổi mới** mở được từ trong bảng lọc phải có `z-index` trên 65.
 9. **Trước khi báo xong:** xem ở 375, 768 và 1280 px, không tràn ngang, không lỗi console, máy tính không bị đổi ngoài ý muốn.
+10. **Popup là bảng trượt** (từ 900 px trở xuống): chỉ dùng `U.modal` (`common/modal-sheet.js`, `css/modal-sheet.css`): cao tối đa 92% màn hình, đầu cố định có ✕, chỉ thân cuộn, nút hành động ghim đáy (`.mfoot`), đóng được bằng ✕, nền tối, vuốt đầu bảng xuống và nút Back.
+11. **Popup dài thì gập:** khối báo cáo trong popup thẻ số chỉ hiện tiêu đề, bấm mới mở (`.card.fold`, `common/drill.js`).
 
 Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen Norman Group, Apple HIG (vùng chạm 44 pt), Material (chip). Các con số 15 mục và 1100 px là quyết định của dự án.
 
@@ -120,6 +122,7 @@ Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen N
 | `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert, onClick })` | `hero` thẻ màu; `onClick` thẻ bấm được (class `click`, dùng được bằng bàn phím) | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
 | `SD.drill.kpi` (`common/drill.js`, `css/drill.css`) | Thẻ số bấm xem chi tiết, dùng thay `V.kpi` trên dashboard | `SD.drill.kpi(o, () => ({ full, note, sections, actions }))`; mục dựng bằng `SD.drill.split / list / hours`; phép gộp ở `common/drill-model.js` (có test); nội dung từng dashboard ở `*/drill.js`, `*/drill-day.js` | popup theo đúng bộ lọc và mốc so sánh của trang | dùng class của `U.modal`, `U.sheet.table` | bốn dashboard, cả hai tab |
 | `reports(lay)` trong `build` của `SD.drill.kpi` | Popup chép lại biểu đồ và bảng của trang, lọc theo con số; khi có thì popup chỉ giữ bảng tách đầu tiên | Trang khai hàm dựng khối báo cáo một chỗ, gọi cho cả trang và popup (`SD.vc.page(hộp)`); bấm sang ngày khác thì `SD.drill.closeAll()`; `U.destroyCharts` giữ biểu đồ trong popup đang mở | Bốn dashboard, cả hai tab |
+| `SD.drill.split` | Bảng so sánh trong popup: tên, mốc so, rồi cột đang xem (đậm, có nền, kèm % tăng giảm và tỷ trọng) | `split(tiêu đề, rows, { name, label, fmt, baseName, perDay })`; lớp `.dsec.cmp` ở `drill.css` | Mọi popup thẻ số |
 
 ## Bảng và popup sửa
 

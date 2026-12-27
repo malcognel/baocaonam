@@ -64,7 +64,7 @@
   };
 
   addEventListener('pointerdown', () => { hadPop = !!document.querySelector('.dpick,.pop'); }, true);
-  addEventListener('popstate', () => { if (backing) backing--; else close(true); }); // mở lại ngay sau Xong thì không bị đóng theo
+  addEventListener('popstate', () => { if (backing) backing--; else if (!(history.state && history.state.fsheet)) close(true); }); // lùi từ popup mở trên bảng thì bảng vẫn mở
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector(ABOVE)) close(); }, true);
   phone.addEventListener('change', () => { if (!phone.matches) close(); });
 })();

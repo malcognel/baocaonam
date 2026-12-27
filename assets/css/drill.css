@@ -10,6 +10,17 @@
 .drill .dsec table.t td.wrap{min-width:0;overflow-wrap:anywhere}
 .drill .dsec td small{display:block;font-weight:400}
 .drill .dsec tr.click:focus-visible td{background:var(--brand-soft)}
+/* bảng có mốc so: cột đang xem (cuối) đậm và có nền, cột mốc mờ hơn */
+.drill .dsec.cmp table.t td:not(:first-child){color:var(--ink2)}
+.drill .dsec.cmp table.t td:last-child{color:var(--ink);font-weight:760;background:var(--brand-soft)}
+.drill .dsec.cmp table.t th:last-child{color:var(--ink);background:var(--brand-soft)}
+/* điện thoại: khối gập (lớp do common/drill.js gắn) */
+.drill .card.fold>.head{cursor:pointer;min-height:44px;align-items:center;flex-wrap:nowrap}
+.drill .card.fold>.head::after{content:'⌄';flex:none;font-size:20px;line-height:1;color:var(--ink3)}
+.drill .card.fold.open>.head::after{content:'⌃'}
+.drill .card.fold:not(.open)>:not(.head),.drill .card.fold:not(.open)>.head .hint,.drill .card.fold:not(.open)>.head>button{display:none}
+.drill .card.fold>.head h3{margin:0}
+.drill .drep .card.fold:not(.open){padding:6px 14px}
 /* báo cáo của trang chép vào popup */
 .drill .drep{margin-top:18px}
 @media(max-width:500px){.drill .dsec table.t th,.drill .dsec table.t td{padding:7px 6px;font-size:12.5px;white-space:normal}.drill .dsec table.t td.num{white-space:nowrap}.drill .drep .card{padding:12px}}

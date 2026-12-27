@@ -15,8 +15,21 @@
   const small = (...kids) => h('small', { class: 'mute' }, ...kids);
   const row = (r) => h('tr', r.open ? { class: 'click', tabindex: '0', onclick: r.open, onkeydown: (e) => { if (e.key === 'Enter') r.open(); } } : null,
     r.cells.map((c, i) => h('td', { class: i ? 'num' : 'wrap' }, c, !i && r.open ? ' ›' : null)));
-  const section = (s) => h('section', { class: 'dsec' }, h('h3', null, s.title), s.hint ? h('div', { class: 'mute dhint' }, s.hint) : null,
+  const section = (s) => h('section', { class: s.cmp ? 'dsec cmp' : 'dsec' }, h('h3', null, s.title), s.hint ? h('div', { class: 'mute dhint' }, s.hint) : null,
     s.rows.length ? U.sheet.table(s.head, s.rows.map(row)) : h('div', { class: 'mute' }, 'Không có số.'));
+
+  /* điện thoại: khối báo cáo gập lại còn tiêu đề, bấm mới mở, để popup không dài */
+  const fold = (box) => {
+    if (!matchMedia('(max-width:900px)').matches) return;
+    box.querySelectorAll('.card > .head').forEach((head) => {
+      const card = head.parentElement;
+      const flip = () => head.setAttribute('aria-expanded', card.classList.toggle('open'));
+      card.classList.add('fold');
+      Object.entries({ role: 'button', tabindex: '0', 'aria-expanded': 'false' }).forEach(([k, v]) => head.setAttribute(k, v));
+      head.addEventListener('click', (e) => { if (!e.target.closest('button, a, select, input')) flip(); });
+      head.addEventListener('keydown', (e) => { if (e.target === head && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(); } });
+    });
+  };
 
   /* o: title, value, unit, delta, cmpText, invert (lấy từ thẻ); full, note, sections, actions: [[nhãn, hàm]];
      reports(lay): vẽ lại các khối báo cáo của trang vào popup, lọc theo con số. Có reports thì chỉ giữ bảng tách đầu tiên, các bảng phụ đã có trong báo cáo */
@@ -31,7 +44,7 @@
       o.actions && o.actions.length ? h('div', { class: 'dact' }, o.actions.map(([label, fn]) => h('button', { type: 'button', class: 'btn pri', onclick: fn }, label))) : null,
       more);
     opened.push(U.modal(o.title, body, { width: more ? '1100px' : '760px' }));
-    if (more) o.reports(V.page(more));
+    if (more) { o.reports(V.page(more)); fold(more); }
   };
 
   /* thẻ số bấm được: build() trả phần còn lại của popup. Thẻ không có số thì không bấm được */
@@ -39,16 +52,20 @@
     onClick: () => NS.open(Object.assign({ title: o.title, value: o.value, unit: o.unit, delta: o.delta, cmpText: o.cmpText, invert: o.invert }, build())),
   }));
 
-  /* bảng tách: rows từ SD.drillModel.split, thêm open nếu bấm được. o: name, label, fmt, baseName, hint, sub(dòng) */
+  /* bảng tách: rows từ SD.drillModel.split, thêm open nếu bấm được. o: name, label, fmt, baseName, hint, sub(dòng), perDay (% tính theo bình quân/ngày).
+     Có mốc so thì mốc đứng trước, cột đang xem đứng cuối, in đậm và mang % tăng giảm */
   NS.split = (title, rows, o) => {
     const fmt = (v) => (v === null || v === undefined ? 'không có số' : o.fmt(v));
     const withBase = rows.some((r) => r.base !== null && r.base !== undefined);
+    const label = o.label || 'Doanh thu';
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const change = (r) => (r.chg === null ? small('–') : h('small', null, U.delta(r.chg, { invert: o.invert }), o.perDay ? ' theo ngày' : ''));
     return {
-      title, hint: o.hint,
-      head: [[o.name || 'Nguồn'], [o.label || 'Doanh thu', 1], ...(withBase ? [[o.baseName || 'Mốc so', 1]] : [])],
+      title, hint: o.hint, cmp: withBase,
+      head: [[o.name || 'Nguồn'], ...(withBase ? [[cap(o.baseName || 'Mốc so'), 1]] : []), [withBase ? label + ' đang xem' : label, 1]],
       rows: rows.map((r) => ({ open: r.open, cells: [r.name,
-        [fmt(r.v), r.share === null || r.share === undefined ? null : small(U.pct0(r.share)), o.sub ? small(o.sub(r)) : null],
-        ...(withBase ? [[fmt(r.base), r.chg === null ? small('–') : h('small', null, U.delta(r.chg, { invert: o.invert }))]] : [])] })),
+        ...(withBase ? [fmt(r.base)] : []),
+        [fmt(r.v), withBase ? change(r) : null, r.share === null || r.share === undefined ? null : small(U.pct0(r.share) + ' của tổng'), o.sub ? small(o.sub(r)) : null]] })),
     };
   };
 
