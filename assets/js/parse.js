@@ -341,6 +341,7 @@
     } else rows = sheetRows(XLSX, data, false);
     const head = rows.slice(0, 12).map((r) => norm(r[0])).join('|');
     if (isCsv || /^thang/.test(norm(rows[0] && rows[0][0]))) return parseSalesCsv(rows, fileName);
+    if (head.includes('theo hoa don va mat hang')) return (SD.parse.parseDetailSheet || require('./parse-detail.js'))(rows, fileName, opts);
     if (head.includes('nhap xuat ton')) return parseInventorySheet(rows, fileName, opts);
     if (head.includes('doanh thu theo mat hang')) return parseSalesSheet(rows, fileName, opts);
     // thử theo cột

@@ -1,0 +1,91 @@
+/* Số bán theo ngày của SUNDAY (không dùng DOM, có test). Nguồn: sales.months[tháng].days từ file chi tiết hóa đơn.
+   Dòng: [mã, SL, doanh thu, SL off, DT off, SL ký gửi, DT ký gửi, SL online, DT online]. cm: mặt nạ kênh, 7 = tất cả */
+(function (root) {
+  'use strict';
+  const SD = (root.SD = root.SD || {});
+
+  const DAY = 86400000;
+  const shift = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+  const localDate = (at) => {
+    const d = new Date(at);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  /* mọi ngày của các tháng có số theo ngày, ngày không bán để trống. partial: xuất file khi chưa hết ngày đó */
+  function list(sales) {
+    const out = [];
+    for (const m of Object.keys(sales.months).sort()) {
+      const mo = sales.months[m];
+      if (!mo.days) continue;
+      const last = [mo.cover.to, ...Object.keys(mo.days)].sort().pop();
+      const imported = mo.at ? localDate(mo.at) : '9999';
+      for (let d = m + '-01'; d <= last; d = shift(d, 1)) {
+        const e = mo.days[d];
+        out.push({ d, m, n: e ? e.n : [0, 0, 0], rows: e ? e.rows : [], partial: d >= imported });
+      }
+    }
+    return out;
+  }
+
+  const pick = (row, cm) => {
+    if (cm === 7) return [row[1], row[2]];
+    let q = 0, r = 0;
+    for (let i = 0; i < 3; i++) if (cm & (1 << i)) { q += row[3 + i * 2]; r += row[4 + i * 2]; }
+    return [q, r];
+  };
+
+  /* keep(mã): lọc theo nhóm hàng. Lọc nhóm thì không đếm được hóa đơn (file cộng hóa đơn theo ngày, không theo nhóm) */
+  function sum(day, cm, keep) {
+    const bySku = new Map();
+    let q = 0, r = 0;
+    for (const row of day.rows) {
+      if (keep && !keep(row[0])) continue;
+      const [rq, rr] = pick(row, cm);
+      if (!rq && !rr) continue;
+      q += rq;
+      r += rr;
+      bySku.set(row[0], { q: rq, r: rr });
+    }
+    const n = keep ? null : day.n.reduce((a, x, i) => a + (cm & (1 << i) ? x : 0), 0);
+    return { d: day.d, q, r, n, bySku };
+  }
+
+  /* trung bình của nhiều ngày; không có ngày nào thì null */
+  function mean(sums) {
+    if (!sums.length) return null;
+    const k = sums.length;
+    const bySku = new Map();
+    for (const s of sums) for (const [sku, v] of s.bySku) {
+      const t = bySku.get(sku) || { q: 0, r: 0 };
+      bySku.set(sku, { q: t.q + v.q / k, r: t.r + v.r / k });
+    }
+    const avg = (key) => sums.reduce((a, s) => a + s[key], 0) / k;
+    return { days: k, q: avg('q'), r: avg('r'), n: sums[0].n === null ? null : avg('n'), bySku };
+  }
+
+  const BASES = [['week', 'Cùng thứ tuần trước'], ['prev', 'Hôm trước'], ['avg7', 'TB 7 ngày trước']];
+  /* các ngày làm mốc so với ngày d; chỉ lấy ngày đã có số và đã hết ngày */
+  function baseDays(days, d, mode) {
+    const by = new Map(days.map((x) => [x.d, x]));
+    const offsets = mode === 'prev' ? [1] : mode === 'week' ? [7] : [1, 2, 3, 4, 5, 6, 7];
+    return offsets.map((n) => by.get(shift(d, -n))).filter((x) => x && !x.partial);
+  }
+
+  /* ngày mở sẵn: ngày gần nhất đã bán xong */
+  const latest = (days) => ([...days].reverse().find((x) => !x.partial && x.rows.length) || days[days.length - 1] || {}).d || null;
+
+  /* doanh thu trung bình theo thứ (0 = Chủ nhật), chỉ tính ngày đã hết */
+  function byWeekday(days, cm, keep) {
+    const acc = Array.from({ length: 7 }, () => ({ r: 0, days: 0 }));
+    for (const day of days) {
+      if (day.partial) continue;
+      const a = acc[new Date(day.d + 'T00:00:00Z').getUTCDay()];
+      a.r += sum(day, cm, keep).r;
+      a.days++;
+    }
+    return acc.map((a) => ({ avg: a.days ? a.r / a.days : 0, days: a.days }));
+  }
+
+  SD.dayModel = { BASES, list, sum, mean, baseDays, latest, byWeekday, shift };
+  if (typeof module !== 'undefined' && module.exports) module.exports = SD.dayModel;
+})(typeof window !== 'undefined' ? window : globalThis);

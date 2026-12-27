@@ -58,6 +58,8 @@
           text: `Doanh thu mới thấp hơn cũ ${fmtN(info.oldRev - info.newRev)} dù ngày dữ liệu không lùi. Kiểm tra lại bộ lọc cửa hàng khi xuất file.`,
         });
     }
+    if (old && old.days && !parsed.days)
+      issues.push({ level: 'warn', text: 'File này không có số theo ngày. Ghi vào sẽ mất số theo ngày đang có của tháng này.' });
     if (parsed.cover.from !== P().iso(+parsed.month.slice(0, 4), +parsed.month.slice(5), 1))
       issues.push({ level: 'warn', text: 'File không bắt đầu từ ngày 1 của tháng — số liệu tháng sẽ thiếu.' });
     for (const w of parsed.warnings || []) issues.push({ level: 'warn', text: w });
@@ -76,6 +78,7 @@
       src: parsed.fileName,
       at: now,
     };
+    if (parsed.days) sales.months[parsed.month].days = parsed.days;
     for (const [sku, p] of Object.entries(parsed.products)) sales.products[sku] = p;
     sales.updatedAt = now;
     sales.log = sales.log || [];

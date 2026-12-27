@@ -1,0 +1,91 @@
+/* Trang SUNDAY · Theo ngày: bán gì trong một ngày, so với ngày làm mốc, nhịp bán trong tháng.
+   Kênh và nhóm hàng theo thanh lọc chung của SUNDAY */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const { h } = SD.u;
+  const U = SD.u;
+  const C = SD.calc;
+  const V = SD.vc;
+  const DM = SD.dayModel;
+  const NS = (SD.sday = SD.sday || {});
+  const flt = { day: null, base: 'week' };
+
+  const gap = { marginTop: '14px' };
+
+  SD.views['s-days'] = (S) => {
+    const root = h('div');
+    const days = DM.list(S.sales);
+    const cm = S.flt.cm;
+    const groups = S.flt.groups;
+    const info = (sku) => S.sales.products[sku] || [sku, 'Nhóm khác'];
+    const keep = groups ? (sku) => groups.has(info(sku)[1]) : null;
+
+    const draw = () => {
+      U.destroyCharts();
+      root.replaceChildren();
+      const lay = V.page(root);
+      if (!days.length) {
+        lay.alert(V.banner('info', 'Chưa có số theo ngày. Vào ', h('a', { href: '#data' }, 'Dữ liệu & Import'), ' và nhập file "Chi tiết doanh thu theo hóa đơn và mặt hàng".'));
+        return;
+      }
+      if (!days.some((x) => x.d === flt.day)) flt.day = DM.latest(days);
+      const at = days.findIndex((x) => x.d === flt.day);
+      const day = days[at];
+      const go = (d) => { flt.day = d; draw(); };
+      const step = (n, label) => h('button', { class: 'btn', disabled: !days[at + n], onclick: () => go(days[at + n].d) }, label);
+      /* ô chọn ngày luôn hiện, không thu vào nút Bộ lọc: thanh lọc kênh phía trên đã có nút đó */
+      lay.filter(h('div', { class: 'card' },
+        V.chipRow('Ngày', step(-1, '‹ Trước'), V.dateInput(day.d, (v) => go(days.some((x) => x.d === v) ? v : day.d), { min: days[0].d, max: days[days.length - 1].d, 'aria-label': 'Ngày xem' }), step(1, 'Sau ›')),
+        V.chipRow('So với', DM.BASES.map(([k, label]) => V.chip(label, { on: flt.base === k, onClick: () => { flt.base = k; draw(); } })))));
+
+      const cur = DM.sum(day, cm, keep);
+      const baseList = DM.baseDays(days, day.d, flt.base);
+      const base = DM.mean(baseList.map((x) => DM.sum(x, cm, keep)));
+      const baseName = !base ? '' : flt.base === 'avg7' ? `TB ${base.days} ngày trước` : U.dateS(baseList[0].d);
+      const vs = (a, b) => (base ? { delta: C.pct(a, b), cmpText: 'vs ' + baseName } : { sub: 'chưa có số ngày làm mốc' });
+      if (day.partial) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa hết ngày: '), 'số lấy lúc xuất file, đừng so với ngày đã bán xong.'));
+
+      const perBill = cur.n ? cur.r / cur.n : 0;
+      lay.kpi(V.kpiGrid({},
+        V.kpi(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r))),
+        V.kpi(Object.assign({ title: 'Số lượng bán', value: U.int(cur.q), unit: 'cái' }, vs(cur.q, base && base.q))),
+        cur.n === null ? V.kpi({ title: 'Số hóa đơn', value: '–', sub: 'bỏ lọc nhóm hàng để xem' }) : V.kpi(Object.assign({ title: 'Số hóa đơn', value: U.int(cur.n) }, vs(cur.n, base && base.n))),
+        cur.n === null ? null : V.kpi(Object.assign({ title: 'Trung bình mỗi hóa đơn', value: U.short(perBill) }, vs(perBill, base && base.n ? base.r / base.n : 0)))));
+
+      const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
+      lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
+
+      const items = [...cur.bySku].map(([sku, v]) => {
+        const b = base && base.bySku.get(sku);
+        return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
+      });
+      const one = (n) => (Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+      lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), base ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
+        rows: items, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
+        search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
+        cols: [
+          { k: 'sku', label: 'Mã', get: (x) => x.sku },
+          { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
+          { k: 'group', label: 'Nhóm', get: (x) => x.group },
+          { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+          { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+          ...(base ? [{ k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one }, { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(Math.round(v)) }] : []),
+        ] }).el)));
+
+      const rows = days.filter((x) => x.m === day.m && (x.rows.length || x.d === day.d)).map((x) => Object.assign(DM.sum(x, cm, keep), { partial: x.partial }));
+      const byCh = [0, 1, 2].filter((i) => cm & (1 << i)).map((i) => ({ k: 'c' + i, label: V.CH_NAME[i], num: true, get: (x) => DM.sum(days.find((d) => d.d === x.d), 1 << i, keep).r, fmt: U.vnd }));
+      lay.table(h('div', { style: gap }, V.card('Từng ngày trong ' + U.monthVN(day.m), 'Bấm một dòng để xem ngày đó', U.dataTable({
+        rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: 'sunday-tung-ngay-' + day.m, onRow: (x) => { go(x.d); root.scrollIntoView(); },
+        cols: [
+          { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
+          ...(keep ? [] : [{ k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int }]),
+          { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+          { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+          ...(byCh.length > 1 ? byCh : []),
+        ] }).el)));
+    };
+    draw();
+    return root;
+  };
+})();

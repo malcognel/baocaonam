@@ -35,6 +35,12 @@
 - Trang Tổng quan chung › Mục tiêu (`#total-target`), thay thẻ mục tiêu ở Tổng quan chung: mục tiêu tháng và năm cho 3 cửa hàng SUNDAY và moments, đề xuất 2027 (chưa lưu, chờ người dùng bấm), báo cáo theo cửa hàng, nhật ký đặt và sửa (`log:` trong `targets.json`). Chưa thử ghi lên kho Drive thật; mục tiêu `sd` đặt trước đó không tự chia cho cửa hàng.
 - Bố cục trang gom vào `V.page` (`common/page-layout.js`), quy tắc và bản đồ trang trong `COMPONENTS.md`. Đã so cấu trúc trước và sau bằng dữ liệu giả trên máy, chưa xem với dữ liệu thật.
 
+## Đã làm (27/12, đợt 3, chưa đẩy)
+
+- Nhập được file "Chi tiết doanh thu theo hóa đơn và mặt hàng" (`parse-detail.js`); số tháng khớp cách cũ, lưu thêm số theo ngày, không lưu thông tin khách.
+- Trang mới SUNDAY · Theo ngày (`s-days`). Đã thử bằng file tháng 12 trên máy, chưa xem trên web thật.
+- Chưa biết mã cửa hàng ký gửi trong file này (tháng 12 chưa có dòng ký gửi): web đang đoán `KYGOI`, mã khác sẽ hiện cảnh báo khi nhập.
+
 ## Điểm tiếp nối (26/12)
 - Trang Đơn hàng còn đơn gắn kỳ sale ngoài ngày của kỳ: chủ dự án đã được báo, chưa sửa.
 - Chưa kiểm: trang Khuyến mãi bằng tài khoản sales và tài khoản chỉ xem, dán từ Excel thật.

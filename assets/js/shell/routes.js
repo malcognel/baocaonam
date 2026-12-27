@@ -37,6 +37,7 @@
     { id: 'm-movers', parent: 'moments', label: 'Biến động', title: 'moments · Biến động', ic: 'move', filters: false, sub: 'Món tăng, giảm, mới bán, ngừng bán' },
     { line: true },
     { id: 'overview', label: 'SUNDAY in HOI AN', ic: 'shopbag', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
+    { id: 's-days', parent: 'overview', label: 'Theo ngày', title: 'SUNDAY · Theo ngày', ic: 'bars', filters: 'noRange', sub: 'Bán gì trong ngày, ngày đông ngày vắng' },
     { id: 'trends', parent: 'overview', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'groups', parent: 'overview', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
     { id: 'products', parent: 'overview', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },

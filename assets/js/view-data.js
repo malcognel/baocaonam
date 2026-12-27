@@ -93,7 +93,7 @@
         ['Số lượng', i.isNew ? '—' : U.int(i.oldQty), U.int(i.newQty), i.isNew ? '' : delta(i.dQty, U.int)],
         ['Số dòng hàng', i.isNew ? '—' : U.int(i.oldRows), U.int(i.newRows), i.isNew ? '' : delta(i.newRows - i.oldRows, U.int)],
       ]),
-      h('div', { class: 'mute' }, `${U.int(i.newSkus)} mã hàng mới chưa từng xuất hiện` + (i.missingCount ? ` · ${U.int(i.missingCount)} dòng có trong bản cũ nhưng không còn trong file mới (${U.vnd(i.missingRev)} đ)` : '')),
+      h('div', { class: 'mute' }, `${U.int(i.newSkus)} mã hàng mới chưa từng xuất hiện` + (i.missingCount ? ` · ${U.int(i.missingCount)} dòng có trong bản cũ nhưng không còn trong file mới (${U.vnd(i.missingRev)} đ)` : '') + (p.days ? ` · có số theo ngày (${U.int(Object.keys(p.days).length)} ngày)` : '')),
       V.issues(i.issues));
   }
 
@@ -148,7 +148,7 @@
     const root = h('div');
     const draw = () => {
       root.replaceChildren();
-      if (empty) root.append(h('div', { class: 'banner info' }, 'Chưa có dữ liệu. Kéo các file "Doanh thu theo mặt hàng" và "Tổng hợp nhập xuất tồn kho" vào ô bên dưới để bắt đầu.'));
+      if (empty) root.append(h('div', { class: 'banner info' }, 'Chưa có dữ liệu. Kéo các file doanh thu (theo mặt hàng hoặc chi tiết hóa đơn) và "Tổng hợp nhập xuất tồn kho" vào ô bên dưới để bắt đầu.'));
       if (lastResult) root.append(V.doneBanner(lastResult));
       if (sessionStorage.getItem('justReset')) {
         root.append(V.undoBanner(['Đã xóa dữ liệu import trên máy này'], async () => {
@@ -163,7 +163,7 @@
       /* hướng dẫn nhanh */
       root.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
         V.stepsCard('Cập nhật hằng ngày — cách web xử lý', [
-          'Xuất file Doanh thu theo mặt hàng của tháng hiện tại, từ ngày 01 đến hôm qua (ví dụ 01/12 → 15/12).',
+          'Xuất file Chi tiết doanh thu theo hóa đơn và mặt hàng của tháng hiện tại, từ ngày 01 (có thêm số theo từng ngày). Sang tháng mới thì xuất Tháng trước một lần để chốt.',
           'Kéo file vào ô bên dưới. Web đọc tháng và ngày dữ liệu, rồi so với bản đang có (ví dụ 01/12 → 14/12).',
           'Bấm "Ghi vào hệ thống": web thay cả tháng đó bằng file mới (vì file luôn tính từ ngày 01 nên bản mới là bản đầy đủ nhất). Các tháng khác giữ nguyên.',
           'Tồn kho cũng vậy: mỗi file mới thay ảnh chụp tồn cũ, lịch sử tổng tồn được giữ để vẽ biểu đồ.',
@@ -175,7 +175,7 @@
         ])));
 
       /* dropzone */
-      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc',
+      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: Chi tiết doanh thu theo hóa đơn và mặt hàng, hoặc Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc',
         async (files) => { pending = pending.concat(await readFiles(files, S)); draw(); }));
 
       /* xem trước */

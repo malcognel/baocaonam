@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const P = require('../assets/js/parse.js');
+const parseDetail = require('../assets/js/parse-detail.js');
+const D = require('../assets/js/data.js');
+const M = require('../assets/js/sunday/day-model.js');
+
+const HEAD = ['Ngày', 'Giờ', 'Số HĐ', 'Mã SKU', 'Tên hàng hóa', 'Nhóm hàng hóa', 'Đơn vị tính', 'Số lượng', 'Doanh thu', 'Khách hàng', 'Số điện thoại', 'Mã cửa hàng'];
+const line = (day, inv, sku, q, rev, store) => [day, day, inv, sku, sku && 'Món ' + sku, 'Nhóm A', 'Cái', q, rev, 'Khách Thử', '0900000000', store];
+const sheet = (...lines) => [['CHI TIẾT DOANH THU THEO HÓA ĐƠN VÀ MẶT HÀNG'], ['Từ ngày: 01/12/2026 Đến ngày: 31/12/2026'], HEAD, ...lines,
+  [null, null, null, null, null, null, null, 6, lines.reduce((a, r) => a + r[8], 0), null, null, null]];
+const rows = sheet(
+  line('01/12/2026', 'H1', 'AA-1', 2, 200, '184TP'), line('01/12/2026', 'H1', 'BB-1', 1, 50, '184TP'), line('01/12/2026', 'H2', 'AA-1', 1, 100, 'online'),
+  line('08/12/2026', 'H3', 'AA-1', 1, 100, 'KYGOI'), line('09/12/2026', 'H4', '', 1, 30, 'LA'));
+
+test('file chi tiết: cộng theo mã, theo kênh, theo ngày và đếm hóa đơn', () => {
+  const p = parseDetail(rows, 'x.xlsx', {});
+  assert.equal(p.kind, 'sales');
+  assert.equal(p.month, '2026-12');
+  assert.deepEqual(p.totals, { q: 6, r: 480 });
+  assert.deepEqual(p.rows.find((r) => r[0] === 'AA-1'), ['AA-1', 4, 400, 2, 200, 1, 100, 1, 100]);
+  assert.deepEqual(p.days['2026-12-01'].n, [1, 0, 1]);
+  assert.equal(p.rows.find((r) => r[0].startsWith('FEE:'))[2], 30);
+  assert.deepEqual(p.warnings, ['Mã cửa hàng lạ "LA" (1 dòng): chưa tính vào kênh nào, vẫn nằm trong Tổng.']);
+  assert.equal(p.cover.to, '2026-12-09');
+});
+
+test('file chi tiết không lấy tên và số điện thoại của khách', () => {
+  assert.doesNotMatch(JSON.stringify(parseDetail(rows, 'x.xlsx', {})), /Khách Thử|0900000000/);
+});
+
+test('hôm nay chưa hết ngày: số tháng tính đến hôm qua, số hôm nay vẫn giữ', () => {
+  const p = parseDetail(rows, 'x.xlsx', { today: '2026-12-09' });
+  assert.equal(p.cover.to, '2026-12-08');
+  assert.ok(p.days['2026-12-09']);
+});
+
+test('nhận ra file chi tiết qua tiêu đề', () => {
+  const XLSX = { read: () => ({ SheetNames: ['a'], Sheets: { a: rows } }), utils: { sheet_to_json: (s) => s } };
+  assert.ok(P.detectAndParse(XLSX, Buffer.alloc(0), 'x.xlsx', {}).days);
+});
+
+test('ghi file chi tiết giữ số theo ngày; file không có ngày thì cảnh báo trước khi ghi', () => {
+  const sales = D.emptySales();
+  const p = parseDetail(rows, 'x.xlsx', {});
+  D.applySales(sales, p, '2026-12-10T03:00:00Z');
+  assert.ok(sales.months['2026-12'].days['2026-12-01']);
+  const plain = Object.assign({}, p, { days: undefined });
+  assert.ok(D.previewSales(sales, plain).issues.some((i) => /số theo ngày/.test(i.text)));
+});
+
+test('theo ngày: đủ mọi ngày, lọc kênh và nhóm, mốc so sánh', () => {
+  const sales = D.emptySales();
+  D.applySales(sales, parseDetail(rows, 'x.xlsx', {}), '2026-12-09T05:00:00Z');
+  const days = M.list(sales);
+  assert.equal(days.length, 9);
+  assert.equal(days[1].rows.length, 0);
+  assert.equal(days[8].partial, true);
+  assert.equal(M.latest(days), '2026-12-08');
+  const first = M.sum(days[0], 7);
+  assert.deepEqual([first.r, first.q, first.n], [350, 4, 2]);
+  assert.equal(M.sum(days[0], 4).r, 100);
+  assert.equal(M.sum(days[0], 7, (sku) => sku === 'BB-1').n, null);
+  assert.deepEqual(M.baseDays(days, '2026-12-08', 'week').map((x) => x.d), ['2026-12-01']);
+  assert.equal(M.baseDays(days, '2026-12-08', 'avg7').length, 7);
+  assert.equal(M.mean(M.baseDays(days, '2026-12-08', 'avg7').map((x) => M.sum(x, 7))).r, 50);
+  assert.equal(M.mean([]), null);
+});

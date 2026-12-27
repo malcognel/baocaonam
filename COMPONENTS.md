@@ -29,6 +29,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 | moments Xu hướng (`m-trends`) | B | `view-moments-more.js` | |
 | moments Nhóm hàng, Mã hàng, Biến động (`m-groups`, `m-items`, `m-movers`) | A | `view-moments-more.js` | |
 | SUNDAY tổng quan (`overview`) | A | `view-overview.js` | |
+| SUNDAY Theo ngày (`s-days`) | A | `sunday/day-page.js` | ô chọn ngày và mốc so sánh luôn hiện (thanh lọc kênh chung đã có nút Bộ lọc); hình ở `sunday/day-visual.js` |
 | SUNDAY Xu hướng (`trends`) | B | `view-trends.js` | |
 | Nhóm hàng, Mã cha & mã hàng, Kênh bán, Biến động (`groups`, `products`, `channels`, `movers`) | A | `view-catalog.js`, `view-trends.js` | |
 | Báo cáo tồn kho (`stockrep`) | A | `view-stockrep.js` | |
@@ -41,6 +42,12 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 | Marketing (`d-marketing`) | A | `marketing/page.js` | "Việc hôm nay" nằm ở chỗ cảnh báo; chế độ Theo ngày giữ thứ tự của `marketing/day.js` |
 | Nhập đơn hàng, Dữ liệu & Import (`d-import`, `data`) | D | `view-daily-import.js`, `view-data.js` | chưa dùng `V.page` |
 | Tài khoản (`accounts`) | E | `accounts/page.js` | chưa dùng `V.page` |
+
+## Số bán theo ngày của SUNDAY
+
+- `parse-detail.js`: đọc file "Chi tiết doanh thu theo hóa đơn và mặt hàng", trả số tháng như file theo mặt hàng và thêm `days`. Không lấy tên, số điện thoại, ghi chú của khách.
+- `sales.months[tháng].days['YYYY-MM-DD'] = { n: [hóa đơn off, ký gửi, online], rows }`, `rows` cùng dạng dòng tháng.
+- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `latest`, `byWeekday`. Trang khác cần số theo ngày thì gọi ở đây.
 
 ## Bộ lọc và chip
 
