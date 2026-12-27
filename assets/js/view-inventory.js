@@ -125,6 +125,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
     const draw = () => {
       const y = window.scrollY;
       root.replaceChildren();
+      const lay = V.page(root);
       const R = S.getR(fCh);
       const K = R.kpi;
       const qSet = SD.search.codes(S, fq);
@@ -137,7 +138,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
       const selF = (label, get, set, opts) => V.field(label, V.select(opts, get(), (v) => { set(v); draw(); }));
       let qTimer = null;
       const hadQ = document.activeElement && document.activeElement.id === 'inv-q';
-      root.append(V.filterCard(
+      lay.filter(V.filterCard(
         V.fields(
           V.field('Tìm kiếm (từ khóa chung)',
             h('input', { class: 'inp', id: 'inv-q', type: 'search', placeholder: 'Từ khóa: áo thun, mã, nhóm…', value: fq, oninput: (e) => { const was = !!fq; fq = e.target.value.trim(); if (fq && !was) fGroup = 'all'; if (!fq && was) fGroup = 'top'; clearTimeout(qTimer); qTimer = setTimeout(draw, 300); } }), { cls: 'sfq' }),
@@ -150,14 +151,14 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           h('span', null, h('b', null, U.int(need.length)), fq ? ' mã cha khớp "' + fq + '" (tìm trong cả mã đủ hàng và tồn dư)' : ' mã cha cần nhập' + (isFilt() ? ' sau khi lọc' : '')),
           fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, U.ico('chart'), ' Xem chung ' + U.int(need.length) + ' mã') : null,
           fCh !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán chỉ tính từ kênh ${V.CH_NAME[Math.log2(fCh)]}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.CH_NAME[Math.log2(fCh)]} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, xem thêm chip kênh "Tất cả".`) : null)));
-      root.append(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
+      lay.alert(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
         `Tốc độ bán lấy từ ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}, doanh thu đến ${U.dateVN(M.asOfSales)}). `,
         `Hàng về mất ${st.leadDays} ngày: mã nào còn bán được dưới ${st.leadDays} ngày là sẽ hết trước khi kịp về (nhập gấp), dưới ${st.leadDays + st.coverDays} ngày là sắp cần nhập.`));
 
       if (hadQ) requestAnimationFrame(() => { const el = document.getElementById('inv-q'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } } });
 
       /* 2. tổng quan một dòng */
-      root.append(h('div', { class: 'card sumcard' },
+      lay.kpi(h('div', { class: 'card sumcard' },
         h('div', { class: 'big' }, h('b', null, U.int(need.length)), fq ? ' mã cha khớp từ khóa' : ' mã cha cần nhập', h('span', { class: 'sub' }, ` · ${U.int(agg.sug)} cái · ≈ ${U.short(agg.val)} (giá vốn)`)),
         h('div', { class: 'pills' },
           [['out', 'hết hàng / hết phần lớn'], ['crit', 'nhập gấp'], ['warn', 'sắp cần nhập'], ['part', 'thiếu vài màu/size']].map(([s, l]) => h('span', { class: 'tg ' + C.STATUS[s].cls }, `${U.int(agg[s] || 0)} ${l}`)),
@@ -229,12 +230,12 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           h('div', { class: 'prow ph' }, h('div', { class: 'pn' }, 'Mã cha · lý do'), h('div', { class: 'pst' }, 'Tình trạng'), h('div', { class: 'cc' }, 'Mức thiếu'), h('div', { class: 'psl', title: 'Số lượng bán: tháng mới nhất / 3 / 6 tháng gần nhất' }, h('b', null, V.m1()), h('b', null, '3T'), h('b', null, '6T'), h('i', { class: 'tr' })), h('div', { class: 'pneed' }, 'Nên nhập')),
           rowsP.length ? rowsP.map((p) => productRow(S, p, fGroup === 'all')) : h('div', { class: 'empty' }, 'Không có mã nào ở mức này.'))
           : h('div', { class: 'empty' }, 'Không có mã cha nào cần nhập theo cài đặt hiện tại.'));
-      root.append(h('div', { class: 'mdl' }, left, right));
+      lay.table(h('div', { class: 'mdl' }, left, right));
 
       /* tham số */
       const fields = [['leadDays', 'Thời gian chờ hàng về (ngày)'], ['coverDays', 'Muốn đủ bán thêm (ngày)'], ['velMonths', 'Tính tốc độ bán trên (tháng)'], ['minSold', 'Mã cha bán tối thiểu (cái)'], ['minSoldKid', 'Biến thể bán tối thiểu (cái)'], ['overDays', 'Coi là tồn dư khi > (ngày)']];
       const inputs = {};
-      root.append(h('details', { class: 'card', style: { marginTop: '16px' } }, h('summary', null, 'Tham số cảnh báo (bấm để chỉnh)'),
+      lay.note(h('details', { class: 'card', style: { marginTop: '16px' } }, h('summary', null, 'Tham số cảnh báo (bấm để chỉnh)'),
         h('div', { class: 'params', style: { marginTop: '12px' } }, fields.map(([k, l]) => h('label', null, l, inputs[k] = h('input', { class: 'inp', type: 'number', min: 0, value: st[k] })))),
         h('div', { style: { marginTop: '12px', display: 'flex', gap: '8px' } },
           h('button', { class: 'btn pri', onclick: () => {
@@ -251,7 +252,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
       R.list.forEach((p) => { byG[p.group || '(không nhóm)'] = (byG[p.group || '(không nhóm)'] || 0) + p.value; });
       const gTop = Object.entries(byG).sort((a, b) => b[1] - a[1]).slice(0, 12);
       const hist = S.inv.history || [];
-      root.append(h('div', { class: 'grid g3', style: { margin: '16px 0 14px' } },
+      lay.chart(h('div', { class: 'grid g3', style: { margin: '16px 0 14px' } },
         V.card('Tình trạng mã cha', 'Số mã cha theo mức cảnh báo', U.chart({ type: 'doughnut', data: { labels: ST_ORDER.map((s) => C.STATUS[s].label), datasets: [{ data: ST_ORDER.map((s) => K.byStatus[s] || 0), backgroundColor: ST_ORDER.map((s) => ST_COL[s]) }] }, options: { plugins: { legend: { position: 'right' } } } }, 'sm')),
         V.card('Giá trị tồn theo nhóm hàng', 'Giá vốn, top 12', U.chart({ type: 'bar', data: { labels: gTop.map((x) => x[0]), datasets: [{ data: gTop.map((x) => x[1]), backgroundColor: '#3fc1c9', borderRadius: 4 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + U.vnd(c.parsed.x) + ' đ' } } }, scales: { x: { ticks: { callback: U.shortAxis } } } } }, 'sm')),
         V.card('Diễn biến tồn kho', hist.length > 1 ? 'Giá trị tồn theo từng lần cập nhật' : 'Mỗi lần import tồn kho mới sẽ thêm một điểm vào biểu đồ', hist.length > 1
@@ -260,7 +261,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
 
       /* hàng tồn dư / không bán */
       const dead = R.list.filter((p) => (p.status === 'over' || p.status === 'slow') && (isAllG || (p.group || '(không nhóm)') === fGroup));
-      root.append(h('details', { class: 'card', style: { marginBottom: '14px' } },
+      lay.table(h('details', { class: 'card', style: { marginBottom: '14px' } },
         h('summary', null, `Tồn dư và không bán (${U.int(dead.length)} mã cha${isAllG ? '' : ' trong nhóm ' + fGroup})`),
         h('div', { class: 'hint', style: { margin: '8px 0 10px' } }, 'Hàng nằm kho nhiều so với tốc độ bán, hoặc có tồn mà không bán trong cửa sổ tính. Không nên nhập thêm.'),
         U.dataTable({
@@ -286,7 +287,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
           h('td', { class: 'num' }, k.v ? U.dec1(k.v * 7) : '–'), h('td', { class: 'num' }, coverTxt(k.v > 0 ? k.cover : null)),
           h('td', { class: 'num' }, k.stockoutDate ? U.dateVN(k.stockoutDate) : ''), h('td', { class: 'num' }, stTag(k.status)), h('td', { class: 'num' }, k.need ? h('b', null, U.int(k.need)) : '')))),
         (() => { const sm = (f) => p.kids.reduce((a, k) => a + f(k), 0); return h('tfoot', null, h('tr', null, h('td', null, 'Tổng cộng'), h('td', null), h('td', { class: 'num stk' }, U.int(sm((k) => k.stock))), h('td', { class: 'num' }, U.int(sm((k) => k.s[0]))), h('td', { class: 'num' }, U.int(sm((k) => k.s[1]))), h('td', { class: 'num' }, U.int(sm((k) => k.s[2]))), h('td', { class: 'num' }, U.int(sm((k) => k.sold))), h('td', { class: 'num' }, U.dec1(sm((k) => k.v) * 7)), h('td'), h('td'), h('td'), h('td', { class: 'num' }, U.int(sm((k) => k.need))))); })()));
-      root.append(h('details', { class: 'card', style: { marginBottom: '14px' } },
+      lay.table(h('details', { class: 'card', style: { marginBottom: '14px' } },
         h('summary', null, `Bảng đầy đủ tất cả mã cha (${U.int(rows.length)} mã) — dạng bảng Excel`),
         h('div', { style: { marginTop: '10px' } }, U.dataTable({
           rows, sort: { k: 'urg', dir: 'desc' }, pageSize: 25, csv: 'bang-ton-kho-' + K.asOf,
@@ -312,7 +313,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
         }).el)));
 
       if (R.missingList.length) {
-        root.append(h('details', { class: 'card' }, h('summary', null, `Có bán nhưng không có trong báo cáo tồn (${U.int(R.missingList.length)} mã cha)`),
+        lay.table(h('details', { class: 'card' }, h('summary', null, `Có bán nhưng không có trong báo cáo tồn (${U.int(R.missingList.length)} mã cha)`),
           h('div', { class: 'hint', style: { margin: '8px 0 10px' } }, `Có doanh thu ${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)} nhưng không xuất hiện trong file tồn: có thể là hàng may theo đơn, dịch vụ, hoặc mã đã xóa khỏi kho. Không tính cảnh báo cho các mã này.`),
           U.dataTable({
             rows: R.missingList, sort: { k: 'rev', dir: 'desc' }, pageSize: 10, csv: 'ban-khong-co-ton',
