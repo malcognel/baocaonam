@@ -31,7 +31,7 @@
         return { name: V.CH_NAME[CH.indexOf(k)], v: bill ? DM.sum(day.sd, bit, keep).n : cur.ch[k], base: bill ? mean(raw.map((x) => DM.sum(x.sd, bit, keep).n)) : mean(base.map((x) => x.ch[k])) };
       });
       if (kind === 'all' && got.has('mo') && cur.mo !== null) chans.push({ name: 'moments', v: cur.mo, base: mean(base.map((x) => x.ch.mo)), open: () => NS.openDay(ctx, 'mo', 'moments') });
-      sections.push(split(kind === 'all' ? 'Theo nguồn' : 'Theo kênh', bill ? cur.sdN : kind === 'sd' ? cur.sd : cur.v, chans, { name: kind === 'all' ? 'Nguồn' : 'Kênh' }));
+      sections.push(split(kind === 'all' ? 'Theo nguồn' : 'Theo kênh', bill ? cur.sdN : kind === 'sd' ? cur.sd : cur.v, V.rank(chans, (c) => c.v), { name: kind === 'all' ? 'Nguồn' : 'Kênh' }));
     }
 
     const sdIn = chain !== 'mo' && day.sd && cur.sd !== null;

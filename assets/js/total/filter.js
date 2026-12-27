@@ -8,17 +8,17 @@
   const { CHAN, MOM, SOURCES } = SD.total;
 
   /* bấm một lần là xem riêng nguồn đó; null là vạch ngăn */
-  const PICKS = [{ name: 'Tất cả', keys: SOURCES.map((x) => x.k) }, null,
-    { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...CHAN.map((c) => ({ name: c.name, color: c.color, keys: [c.k] })), null,
+  const picks = () => [{ name: 'Tất cả', keys: SOURCES.map((x) => x.k) }, null,
+    { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...SD.total.ranked().map((c) => ({ name: c.name, color: c.color, keys: [c.k] })), null,
     { name: MOM.name, color: MOM.color, keys: [MOM.k] }];
 
   const hasChan = (f) => CHAN.some((c) => f.src.has(c.k));
 
   /* tên nguồn đang chọn, để ghi chú dưới bộ lọc */
-  const sourceName = (f) => (PICKS.find((p) => p && p.keys.length === f.src.size && p.keys.every((k) => f.src.has(k))) || {}).name || '';
+  const sourceName = (f) => (picks().find((p) => p && p.keys.length === f.src.size && p.keys.every((k) => f.src.has(k))) || {}).name || '';
 
   function sourceRow(S, f, redraw, extra) {
-    const chips = PICKS.map((p) => {
+    const chips = picks().map((p) => {
       if (!p) return h('span', { style: { width: '1px', alignSelf: 'stretch', background: 'var(--ink3)', opacity: '.35' } });
       const on = p.keys.length === f.src.size && p.keys.every((k) => f.src.has(k));
       return V.chip(p.name, { on, dot: p.color, onClick: () => {

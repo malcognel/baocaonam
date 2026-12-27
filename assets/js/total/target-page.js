@@ -5,8 +5,8 @@
   'use strict';
   const SD = window.SD;
   const TG = SD.target;
-  const SRC = ['onl', 'off', 'kg', 'mo']; // 3 cửa hàng SUNDAY và moments
-  const PICK = { all: SRC, sd: ['onl', 'off', 'kg'], off: ['off'], kg: ['kg'], onl: ['onl'], mo: ['mo'] };
+  const SRC = ['off', 'kg', 'onl', 'mo']; // 3 cửa hàng SUNDAY và moments
+  const PICK = { all: SRC, sd: ['off', 'kg', 'onl'], off: ['off'], kg: ['kg'], onl: ['onl'], mo: ['mo'] };
   const flt = { year: null, src: 'all', level: 'mid' };
   let pulledAt = 0;
 
@@ -70,22 +70,30 @@
     }
 
     const edit = (m) => TG.form({
-      S, src: PICK[flt.src][0], sources: SRC, month: m, months: [m], saved: (x) => goals.items()[x], canEdit,
+      S, src: order().find((k) => PICK[flt.src].includes(k)), sources: order(), month: m, months: [m], saved: (x) => goals.items()[x], canEdit,
       onSave: (changes) => goals.save(changes, 'Đã lưu mục tiêu doanh thu', draw),
     });
 
     /* các năm có doanh thu, thêm năm sau để đặt trước */
     const years = () => { const first = Number((S.M.months[0] || today).slice(0, 4)) + 1; return Array.from({ length: year0 + 2 - first }, (_, i) => first + i); };
 
+    /* cửa hàng xếp theo doanh thu 12 tháng gần nhất tính đến năm đang xem, moments đứng sau */
+    const order = () => [...SD.total.ranked().map((c) => c.k), 'mo'];
+    const rankYear = () => SD.vc.setChOrder((i) => {
+      const s = TG.series(S, SD.parse.CHANNELS[i].id);
+      return Object.keys(s).filter((m) => m <= flt.year + '-12').sort().slice(-12).reduce((a, m) => a + s[m], 0);
+    });
+
     function draw() {
       U.destroyCharts();
       if (!root.isConnected && root.childNodes.length) return;
-      const have = SRC.filter((k) => Object.keys(TG.series(S, k)).length);
+      rankYear();
+      const have = order().filter((k) => Object.keys(TG.series(S, k)).length);
       const picked = have.filter((k) => PICK[flt.src].includes(k));
       const chip = (field, v, label) => V.chip(label, { on: flt[field] === v, onClick: () => { flt[field] = v; draw(); } });
       const filters = V.filterCard(
         V.chipRow('Năm', years().map((y) => chip('year', y, String(y)))),
-        V.chipRow('Nguồn', [chip('src', 'all', 'Tất cả'), chip('src', 'sd', 'SUNDAY (3 cửa hàng)'), ...SRC.map((k) => chip('src', k, TG.SOURCES[k].name))]),
+        V.chipRow('Nguồn', [chip('src', 'all', 'Tất cả'), chip('src', 'sd', 'SUNDAY (3 cửa hàng)'), ...order().map((k) => chip('src', k, TG.SOURCES[k].name))]),
         V.chipRow('Mức đề xuất', [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']].map(([k, n]) => chip('level', k, n))));
       const loading = failed ? V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Số bên dưới chỉ có SUNDAY.')
         : S.mom ? '' : V.banner('info', 'Đang tải dữ liệu moments… Số bên dưới tạm thời chỉ có SUNDAY.');

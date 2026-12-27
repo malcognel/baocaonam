@@ -45,7 +45,7 @@
     const whole = key === 'online' ? T.ch[1] + T.ch[3] + T.ch[5] : m.get(T);
     const Tc = same ? C.totals(Sm, f) : T;
     const total = key === 'online' ? Tc.ch[1] + Tc.ch[3] + Tc.ch[5] : m.get(Tc);
-    const sections = [D.split('Theo kênh', M.split(total, parts, { additive: !m.ratio && (f.cm === 7 || key === 'online') }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: same ? same.baseLabel : ctx.cmpName, curName: same ? same.label : '', hint: same ? same.note : '' })];
+    const sections = [D.split('Theo kênh', M.split(total, V.rank(parts, (p) => p.v), { additive: !m.ratio && (f.cm === 7 || key === 'online') }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: same ? same.baseLabel : ctx.cmpName, curName: same ? same.label : '', hint: same ? same.note : '' })];
 
     const months = C.monthsBetween(f.from, f.to).filter((x) => Mo.info[x]);
     const all = SD.dayModel.list(S.sales).filter((x) => x.m >= f.from && x.m <= f.to && x.rows.length);
@@ -94,7 +94,7 @@
     const get = (s) => (!s ? null : key === 'bill' ? (s.n ? s.r / s.n : null) : s[key]);
     const fmt = key === 'r' || key === 'bill' ? U.vnd : U.int;
     const label = { r: 'Doanh thu', q: 'Số lượng', n: 'Hóa đơn', bill: 'TB/hóa đơn' }[key];
-    const parts = channels(cm).map((c) => ({ name: c.name, v: get(DM.sum(day, c.bit, keep)), base: get(DM.mean(baseList.map((x) => DM.sum(x, c.bit, keep)))) }));
+    const parts = V.rank(channels(cm).map((c) => ({ name: c.name, v: get(DM.sum(day, c.bit, keep)), base: get(DM.mean(baseList.map((x) => DM.sum(x, c.bit, keep)))) })), (p) => p.v);
     const cur = DM.sum(day, cm, keep);
     return {
       full: fmt(get(cur)) + (key === 'r' || key === 'bill' ? ' đ' : ''),

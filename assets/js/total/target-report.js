@@ -6,7 +6,7 @@
   const U = SD.u;
   const { h } = U;
   const TG = SD.target;
-  const CHANNELS = ['onl', 'off', 'kg'];
+  const CHANNELS = ['off', 'kg', 'onl'];
   const CLS = { ok: 'ok', near: 'near', bad: 'over' };
 
   const money = (v) => (v === null || v === undefined || v === 0 ? '–' : U.vnd(v));

@@ -23,12 +23,12 @@ test('popup nền đặc, chữ phụ đủ tương phản (sáng và tối, t�
   }));
 });
 
-test('cửa hàng SUNDAY luôn xếp Online, Offline, Ký gửi', () => {
-  const read = (f) => fs.readFileSync(path.join(root, 'js', f), 'utf8');
-  assert.match(read('parse.js'), /ORDER = \[2, 0, 1\]/);
-  const chan = read('total/model.js').match(/const CHAN = \[([\s\S]*?)\];/)[1];
-  assert.deepEqual([...chan.matchAll(/k: '(\w+)'/g)].map((m) => m[1]), ['onl', 'off', 'kg']);
-  ['total/target-page.js', 'total/target-report.js'].forEach((f) => assert.match(read(f), /'onl', 'off', 'kg'/, f));
+test('cửa hàng SUNDAY xếp theo doanh thu giảm dần, bằng nhau giữ thứ tự gốc', () => {
+  const src = fs.readFileSync(path.join(root, 'js', 'views-common.js'), 'utf8');
+  const rank = new Function('return ' + src.match(/V\.rank = (\(list, value\) => .*);/)[1])();
+  assert.deepEqual(rank([2, 0, 1], (i) => [500, 0, 900][i]), [2, 0, 1]);
+  assert.deepEqual(rank([2, 0, 1], (i) => [900, 0, 500][i]), [0, 2, 1]);
+  assert.deepEqual(rank([2, 0, 1], () => 0), [2, 0, 1]);
 });
 
 test('popup trên điện thoại là bảng trượt: cao có hạn, đầu cố định, thân cuộn', () => {

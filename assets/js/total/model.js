@@ -111,5 +111,13 @@
     };
   }
 
-  SD.total = { CHAN, MOM, OTH, SOURCES, KEYS, add, monthRow, sumRows, daily, change, compare };
+  /* cửa hàng theo thứ tự doanh thu hiện tại; moments đứng sau vì không thuộc SUNDAY */
+  const ranked = () => SD.vc.CH_ORDER.map((i) => CHAN.find((c) => c.k === SD.parse.CHANNELS[i].id));
+  const sources = () => [...ranked(), MOM];
+  function rankStores(S, months, groups) {
+    const t = sumRows(months.map((m) => monthRow(S, m, { src: new Set(CHAN.map((c) => c.k)), groups })));
+    SD.vc.setChOrder((i) => (t[SD.parse.CHANNELS[i].id] || { x: 0 }).x);
+  }
+
+  SD.total = { CHAN, MOM, OTH, SOURCES, KEYS, add, monthRow, sumRows, daily, change, compare, ranked, sources, rankStores };
 })();

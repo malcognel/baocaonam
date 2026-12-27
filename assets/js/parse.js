@@ -13,7 +13,7 @@
     { id: 'onl', key: 'ONLINE', name: 'Online', short: 'Online' },
   ];
 
-  /* Thứ tự hiện ở mọi danh sách: Online, Offline, Ký gửi cuối. Chỉ để hiện: chỉ số cột trong dữ liệu vẫn theo CHANNELS */
+  /* Danh sách cửa hàng xếp theo doanh thu giảm dần (V.setChOrder); bằng nhau thì theo thứ tự này. Chỉ số cột dữ liệu vẫn theo CHANNELS */
   const ORDER = [2, 0, 1];
 
   const pad = (n) => String(n).padStart(2, '0');

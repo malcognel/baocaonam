@@ -17,7 +17,7 @@
   const gap = { marginTop: '14px' };
   const today = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const mean = (list, k) => { const v = list.map((x) => x[k]).filter((x) => x !== null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
-  const join = (src) => SD.total.SOURCES.filter((c) => src.has(c.k)).map((c) => c.name).join(', ');
+  const join = (src) => SD.total.sources().filter((c) => src.has(c.k)).map((c) => c.name).join(', ');
 
   NS.today = today;
   NS.open = (d) => SD.state.showTab('total', 'day', d);
@@ -39,6 +39,7 @@
       const shown = picked ? S.dayPick.total : S_.current(days, today(), (x) => T.have(x, src).size);
       const day = days.find((x) => x.d === shown);
       const go = (d) => { S.dayPick.total = d; draw(); };
+      V.setChOrder((i) => (day.sd ? SD.dayModel.sum(day.sd, 1 << i, keep).r : 0)); // theo doanh thu ngày đang xem
       lay.filter(V.dayCard({ dates: days.map((x) => x.d), day: day.d, onDay: go, base: flt.base, onBase: (k) => { flt.base = k; draw(); } },
         SD.total.sourceRow(S, flt, draw)));
       lay.alert(V.staleDay(day.d, today(), picked));

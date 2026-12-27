@@ -34,6 +34,7 @@
       const shown = picked ? S.dayPick.overview : SD.dayStats.current(days, today, (x) => x.rows.length);
       const day = days.find((x) => x.d === shown);
       const go = (d) => { S.dayPick.overview = d; draw(); };
+      V.setChOrder((i) => DM.sum(day, 1 << i, keep).r); // theo doanh thu ngày đang xem
       /* tab này không dùng thanh lọc chung: kênh và nhóm nằm cùng thẻ với ngày */
       const clear = () => { S.flt.cm = 7; S.flt.groups = null; S.render(); };
       lay.filter(V.dayCard({ dates: days.map((x) => x.d), day: day.d, onDay: go, base: flt.base, onBase: (k) => { flt.base = k; draw(); } },

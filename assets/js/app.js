@@ -80,11 +80,19 @@
 
   function toggleTheme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); }
 
+  /* cửa hàng SUNDAY xếp theo doanh thu của kỳ đang lọc; trang có kỳ riêng (tổng quan, theo ngày, mục tiêu) tự xếp lại */
+  function rankStores() {
+    if (!S.M || !S.M.months.length) return;
+    const t = C.totals(S.M, Object.assign(S.cur(), { cm: 7 }));
+    SD.vc.setChOrder((i) => t.ch[i * 2 + 1]);
+  }
+
   function render() {
     U.destroyCharts();
     const root = $('#app');
     let route = ROUTES.find((r) => r.id === S.route) || ROUTES[0];
     if (!SD.perms.canSee(S.perms, route.id)) { S.route = SD.perms.home(S.perms); route = ROUTES.find((r) => r.id === S.route); }
+    rankStores();
     /* cần đăng nhập: chưa có mã mà cũng không có dữ liệu, hoặc mã hết hiệu lực */
     const locked = !!S.gateMsg || (!hasData() && !S.settings.cloudKey);
     if (locked || (S.perms.data && !hasData())) {

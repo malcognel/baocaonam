@@ -14,6 +14,10 @@
   V.CH_COL = CH_COL;
   V.CH_NAME = CH_NAME;
   V.CH_ORDER = SD.parse.ORDER; // lặp kênh để hiện thì lặp theo mảng này
+  /** xếp giảm dần theo value(phần tử); bằng nhau giữ thứ tự cũ */
+  V.rank = (list, value) => [...list].sort((a, b) => (value(b) || 0) - (value(a) || 0));
+  /** revenue(i): doanh thu của kênh CHANNELS[i] trong kỳ đang xem */
+  V.setChOrder = (revenue) => { V.CH_ORDER = V.rank(SD.parse.ORDER, revenue); };
 
   V.card = (title, hint, body, extra) =>
     h('div', { class: 'card' }, (title || extra) ? h('div', { class: 'head' }, h('div', null, title ? h('h3', null, title) : null, hint ? h('div', { class: 'hint' }, hint) : null), h('span', { class: 'sp' }), extra) : null, body);
@@ -90,10 +94,9 @@
   /** hàng chip dưới lưới ô lọc (kênh, nguồn, nút nhóm, nút bỏ lọc) */
   V.chipRow = (label, ...kids) => h('div', { class: 'sfrow' }, label ? V.lbl(label) : null, ...kids);
 
-  /* kênh bán SUNDAY: một thứ tự, một tên, một màu cho mọi trang. cm là mặt nạ bit, 7 = tất cả */
-  V.CH_PICKS = [[7, 'Tất cả'], ...V.CH_ORDER.map((i) => [1 << i, CH_NAME[i]])];
+  /* kênh bán SUNDAY: thứ tự theo doanh thu, một tên, một màu cho mọi trang. cm là mặt nạ bit, 7 = tất cả */
   /** chọn kênh bằng chip. o: count(cm) hiện số mã; extra: nút đặt cuối hàng */
-  V.channelRow = (current, onPick, o = {}) => V.chipRow('Kênh', V.CH_PICKS.map(([cm, name]) =>
+  V.channelRow = (current, onPick, o = {}) => V.chipRow('Kênh', [[7, 'Tất cả'], ...V.CH_ORDER.map((i) => [1 << i, CH_NAME[i]])].map(([cm, name]) =>
     V.chip(o.count ? [name, h('span', { class: 'cnt' }, U.int(o.count(cm)))] : name, { on: current === cm, dot: cm === 7 ? null : CH_COL[Math.log2(cm)], onClick: () => onPick(cm) })), ...(o.extra || []));
 
   /** nút chọn nhiều nhóm; chọn hết hoặc bỏ hết thì trả null (= tất cả) */
@@ -218,6 +221,7 @@
     const fp = { from: M.firstMonth, to: M.lastMonth, cm: f.cm, parent: code };
     const ser = C.series(M, { cm: f.cm, parent: code });
     const per = C.totals(M, Object.assign({}, f, { groups: null, parent: code }));
+    const own = V.rank(V.CH_ORDER, (i) => per.ch[i * 2 + 1]);
     const cf = S.cmpFlt();
     const cmpT = cf ? C.totals(M, Object.assign({}, cf, { groups: null, parent: code })) : null;
     const sk = C.groupBy(M, Object.assign({}, f, { groups: null, parent: code }), (F) => F.sku);
@@ -256,7 +260,7 @@
         }, 'sm')),
         V.card('Cơ cấu kênh bán', 'Theo kỳ đang lọc', U.chart({
           type: 'doughnut',
-          data: { labels: V.CH_ORDER.map((i) => CH_NAME[i]), datasets: [{ data: V.CH_ORDER.map((i) => per.ch[i * 2 + 1]), backgroundColor: V.CH_ORDER.map((i) => CH_COL[i]) }] },
+          data: { labels: own.map((i) => CH_NAME[i]), datasets: [{ data: own.map((i) => per.ch[i * 2 + 1]), backgroundColor: own.map((i) => CH_COL[i]) }] },
           options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ` } } } },
         }, 'sm'))),
       h('div', { style: { marginTop: '14px' } }, V.card('Các biến thể (mã hàng)', 'Doanh thu và tồn của từng mã hàng thuộc mã cha này', SD.u.dataTable({

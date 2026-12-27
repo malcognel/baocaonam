@@ -61,6 +61,7 @@
       const shift = flt.cmp === 'prev' ? -selKeys.length * unit.len : flt.cmp === 'yoy' ? -12 : 0;
       const cmpKeys = shift ? selKeys.map((k) => unit.key(C.addMonths(unit.start(k), shift))) : [];
       const sel = selKeys.flatMap(monthsOf);
+      SD.total.rankStores(S, sel, flt.groups); // tính trên mọi cửa hàng để bấm lọc không làm chip nhảy chỗ
       const tot = sumRows(sel.map((m) => monthRow(S, m)));
       const prev = shift ? sumRows(cmpKeys.flatMap(monthsOf).map((m) => monthRow(S, m))) : null;
       const perDay = tot.partial || (prev ? prev.partial || tot.n !== prev.n : false);
@@ -133,7 +134,7 @@
           return r;
         });
         const cols = [{ k: 'all', name: 'Tổng', strong: true },
-          ...CHAN.filter((c) => flt.src.has(c.k)),
+          ...SD.total.ranked().filter((c) => flt.src.has(c.k)),
           ...(all.some((r) => r.oth) ? [OTH] : []),
           ...(CHAN.some((c) => flt.src.has(c.k)) ? [{ k: 'sd', name: 'SUNDAY', strong: true }] : []),
           ...(flt.src.has('mo') && !flt.groups ? [MOM] : [])];

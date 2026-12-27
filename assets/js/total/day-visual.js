@@ -18,7 +18,7 @@
   NS.recent = (o) => {
     const by = new Map(o.all.map((x) => [x.d, x]));
     const dates = back(o.day, 30);
-    const bars = (o.stack || SOURCES.filter((c) => o.src.has(c.k))).filter(Boolean).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (d === o.day ? '' : '80')), stack: 's', order: 2 }));
+    const bars = (o.stack || SD.total.sources().filter((c) => o.src.has(c.k))).filter(Boolean).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (d === o.day ? '' : '80')), stack: 's', order: 2 }));
     const line = { type: 'line', label: 'Trung bình 7 ngày', data: S.rolling(o.series, dates, 7), borderColor: '#e2b007', backgroundColor: '#e2b007', pointRadius: 0, tension: 0.3, stack: 'avg', order: 1 };
     return V.card('30 ngày đến ngày đang xem', 'Cột đậm là ngày đang xem, đường vàng là trung bình 7 ngày. Bấm cột để chuyển ngày', U.chart({
       type: 'bar',

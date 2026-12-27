@@ -47,7 +47,7 @@
     const late = (key) => (cmp && cmp.same && key === 'kg' && !value(base, key) && value(prev, key) ? `Cả kỳ trước ${U.short(value(prev, key))}, chốt cuối tháng` : '');
     const parts = keys.map((key) => ({ name: NAMES[key], v: value(cur, key), base: value(base, key), chg: cmp ? SD.total.change(cur, base, key, f) : null,
       ly: ly ? value(ly.base, key) : null, lyChg: lyChg(key), note: late(key), open: key === 'oth' ? null : () => NS.open(ctx, key, f) }));
-    return D.split('Theo nguồn', M.split(value(cur, k), parts), o);
+    return D.split('Theo nguồn', M.split(value(cur, k), V.rank(parts, (p) => p.v)), o);
   }
 
   NS.period = (ctx, k, f) => {
