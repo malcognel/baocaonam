@@ -3,7 +3,7 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Trạng thái
-- Bản đang chạy: `20261227031649`, đã đẩy `main`. 201/201 test đạt.
+- Bản đang chạy: `20261227041110`, đã đẩy `main`. 213/213 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.
@@ -28,7 +28,7 @@
 - Trang Xu hướng & mùa vụ chung lọc theo nguồn, cửa hàng, nhóm hàng.
 - Bảng báo cáo từ 8 dòng có ô tìm và nút "Lọc cột"; báo cáo kỳ sale và chương trình nằm cuối trang Doanh số Online.
 
-## Đã làm (27/12, chưa đẩy)
+## Đã làm (27/12, đợt 2)
 - Khuyến mãi theo logic MISA eShop: 5 hình thức chương trình, tab Thẻ voucher (chỉ khai báo, thống kê).
 - Mọi ngày hiển thị kèm "Hôm qua, Hôm nay, Ngày mai" hoặc thứ.
 - Ảnh quảng cáo bài đăng sẵn (`MarketingAds.gs`): lấy `full_picture` của bài. Chờ: deploy Apps Script và thêm quyền `pages_read_engagement` cho `META_TOKEN`; chưa thử với token thật.
