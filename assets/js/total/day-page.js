@@ -39,9 +39,8 @@
       const shown = picked ? S.dayPick.total : S_.current(days, today(), (x) => T.have(x, src).size);
       const day = days.find((x) => x.d === shown);
       const go = (d) => { S.dayPick.total = d; draw(); };
-      /* ngày luôn hiện; mốc và nguồn thu vào nút Bộ lọc trên điện thoại như trang Tổng quan chung */
-      lay.filter(h('div', { class: 'card' }, V.dayNav({ dates: days.map((x) => x.d), day: day.d, onDay: go })),
-        h('div', { style: gap }, V.filterCard(V.baseRow(flt.base, (k) => { flt.base = k; draw(); }), SD.total.sourceRow(S, flt, draw))));
+      lay.filter(V.dayCard({ dates: days.map((x) => x.d), day: day.d, onDay: go, base: flt.base, onBase: (k) => { flt.base = k; draw(); } },
+        SD.total.sourceRow(S, flt, draw)));
       lay.alert(V.staleDay(day.d, today(), picked));
       const got = T.have(day, src);
       const missing = new Set([...src].filter((k) => !got.has(k)));

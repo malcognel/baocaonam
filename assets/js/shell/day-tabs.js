@@ -12,8 +12,8 @@
       if (day) top.querySelector('.sub').textContent = route.daySub;
       return {
         view: SD.views[day ? route.dayView : route.id],
-        /* tab Theo ngày chọn ngày riêng nên thanh lọc SUNDAY bỏ ô Kỳ */
-        bar: day && route.filters === true ? Object.assign({}, route, { filters: 'noRange' }) : route,
+        /* tab Theo ngày tự dựng thẻ điều khiển (V.dayCard) nên không vẽ thanh lọc chung */
+        bar: day ? Object.assign({}, route, { filters: false }) : route,
         tabs: mode ? SD.vc.viewTabs(mode, (k) => S.showTab(route.id, k)) : null,
       };
     },

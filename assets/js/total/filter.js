@@ -27,8 +27,8 @@
         redraw();
       } });
     });
-    return h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' } },
-      V.lbl('Nguồn'), chips, hasChan(f) ? V.groupBtn(S.M.groups, f.groups, (s) => { f.groups = s; redraw(); }) : null, extra || null);
+    return V.chipRow('Nguồn', chips,
+       hasChan(f) ? V.groupBtn(S.M.groups, f.groups, (s) => { f.groups = s; redraw(); }) : null, extra || null);
   }
 
   Object.assign(SD.total, { sourceRow, sourceName, hasChan });

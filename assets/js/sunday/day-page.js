@@ -34,10 +34,12 @@
       const shown = picked ? S.dayPick.overview : SD.dayStats.current(days, today, (x) => x.rows.length);
       const day = days.find((x) => x.d === shown);
       const go = (d) => { S.dayPick.overview = d; draw(); };
-      /* ô chọn ngày luôn hiện, không thu vào nút Bộ lọc: thanh lọc kênh phía trên đã có nút đó */
-      lay.filter(h('div', { class: 'card' },
-        V.dayNav({ dates: days.map((x) => x.d), day: day.d, onDay: go }),
-        V.baseRow(flt.base, (k) => { flt.base = k; draw(); })));
+      /* tab này không dùng thanh lọc chung: kênh và nhóm nằm cùng thẻ với ngày */
+      const clear = () => { S.flt.cm = 7; S.flt.groups = null; S.render(); };
+      lay.filter(V.dayCard({ dates: days.map((x) => x.d), day: day.d, onDay: go, base: flt.base, onBase: (k) => { flt.base = k; draw(); } },
+        V.channelRow(cm, (v) => { S.flt.cm = v; S.render(); }, { extra: [
+          V.groupBtn(S.M.groups, groups, (s) => { S.flt.groups = s; S.render(); }),
+          groups || cm !== 7 ? V.clearBtn(clear) : null] })));
 
       const cur = DM.sum(day, cm, keep);
       const baseList = DM.baseDays(days, day.d, flt.base);

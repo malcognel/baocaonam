@@ -28,20 +28,16 @@
       if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
       const today = NS.today();
       const days = SD.onlineDay.build(all.filter((l) => flt.ch === 'all' || l.ch === flt.ch).filter(D.STATUS[flt.st][1]), today);
-      const filters = (dateRow) => {
-        if (dateRow) lay.filter(dateRow);
-        lay.filter(h('div', { style: gap }, V.filterCard(
-          V.baseRow(base_, (k) => { base_ = k; draw(); }),
-          V.chipRow('Kênh', ['all', ...channels].map((c) => V.chip(c === 'all' ? 'Tất cả' : c, { on: flt.ch === c, dot: c === 'all' ? null : D.color(c), onClick: () => { flt.ch = c; draw(); } }))),
-          V.fields(V.field('Trạng thái', V.select(Object.entries(D.STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))))));
-      };
+      const filters = (pick) => lay.filter(V.dayCard(Object.assign({ base: base_, onBase: (k) => { base_ = k; draw(); } }, pick),
+        V.chipRow('Kênh', ...['all', ...channels].map((c) => V.chip(c === 'all' ? 'Tất cả' : c, { on: flt.ch === c, dot: c === 'all' ? null : D.color(c), onClick: () => { flt.ch = c; draw(); } })),
+          h('span', { class: 'sfpair' }, V.lbl('Trạng thái'), V.select(Object.entries(D.STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); })))));
       if (!days.length) { filters(); lay.alert(V.banner('info', 'Không có đơn nào với kênh và trạng thái đang chọn.')); return; }
 
       const picked = days.some((x) => x.d === S.dayPick.daily);
       const shown = picked ? S.dayPick.daily : S_.current(days, today, (x) => x.n);
       const day = days.find((x) => x.d === shown);
       const go = (d) => { S.dayPick.daily = d; draw(); };
-      filters(h('div', { class: 'card' }, V.dayNav({ dates: days.map((x) => x.d), day: day.d, onDay: go })));
+      filters({ dates: days.map((x) => x.d), day: day.d, onDay: go });
       lay.alert(V.staleDay(day.d, today, picked));
       if (day.partial) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa hết ngày: '), 'đừng so với ngày đã bán xong.'));
 

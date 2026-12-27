@@ -202,8 +202,7 @@
       const picked = !!j.days[S.dayPick.moments];
       selD = picked ? S.dayPick.moments : SD.dayStats.current(dayKeys.map((d) => ({ d })), localToday(), (x) => dayOf(j.days[x.d]).n > 0);
 
-      if (mode === 'day') lay.filter(h('div', { class: 'card' }, V.dayNav({ dates: dayKeys, day: selD, onDay: (d) => { pick(d); draw(); } })));
-      lay.filter(V.filterCard(
+      const tools = [
         V.fields(
           mode === 'month' ? V.field('Tháng', V.select(months.slice().reverse().map((m) => [m, U.monthVN(m)]), selM, (v) => { selM = v; draw(); })) : null,
           h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, U.ico('refresh'), ' Tải lại'),
@@ -220,7 +219,8 @@
             }
             draw();
           } }, U.ico('refresh'), ' Cập nhật ngay')),
-        V.filterSum(h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + U.dtVN(j.updatedAt) + '.' : '')))));
+        V.filterSum(h('span', { class: 'mute' }, 'Nguồn CukCuk (moments). Doanh thu chính là số gồm VAT (khớp CukCuk); kèm số chưa VAT = tiền hàng trừ giảm giá.' + (j.updatedAt ? ' Cập nhật ' + U.dtVN(j.updatedAt) + '.' : '')))];
+      lay.filter(mode === 'day' ? V.dayCard({ dates: dayKeys, day: selD, onDay: (d) => { pick(d); draw(); } }, ...tools) : V.filterCard(...tools));
 
       if (mode === 'day') { drawDay(j, dayKeys); return; }
       drawMonth(j, months);

@@ -28,7 +28,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 | moments (`moments`) | A | `view-moments.js` | có tab Theo ngày; phần dùng chung ở `moments/day-extras.js` |
 | moments Xu hướng (`m-trends`) | B | `view-moments-more.js` | |
 | moments Nhóm hàng, Mã hàng, Biến động (`m-groups`, `m-items`, `m-movers`) | A | `view-moments-more.js` | |
-| SUNDAY tổng quan (`overview`) | A | `view-overview.js` | có tab Theo ngày (tab này ẩn ô Kỳ của thanh lọc) |
+| SUNDAY tổng quan (`overview`) | A | `view-overview.js` | có tab Theo ngày (tab này không vẽ thanh lọc chung, kênh và nhóm nằm trong thẻ ngày) |
 | SUNDAY Xu hướng (`trends`) | B | `view-trends.js` | |
 | Nhóm hàng, Mã cha & mã hàng, Kênh bán, Biến động (`groups`, `products`, `channels`, `movers`) | A | `view-catalog.js`, `view-trends.js` | |
 | Báo cáo tồn kho (`stockrep`) | A | `view-stockrep.js` | |
@@ -55,7 +55,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 - Đổi tab: `S.showTab(id, 'period' | 'day', ngày?)`. Link cũ `#total-days`, `#s-days` vẫn mở được.
 - Tab Theo ngày mở ở **hôm nay** (`SD.dayStats.current`); hôm nay chưa có số thì ngày gần nhất có số, kèm cảnh báo `V.staleDay`. Ngày người dùng chọn nằm ở `S.dayPick[id]`, đổi trang hay đổi tab thì về hôm nay. Ngày chưa hết thì không tính phần trăm tăng giảm.
-- `common/day-controls.js`: `V.viewTabs(mode, onPick)` (class `.viewtabs`), `V.dayNav({ dates, day, onDay })` hàng ‹ ngày ›, `V.baseRow(mốc, onPick)` hàng So với, `V.staleDay(day, today, picked)`.
+- `common/day-controls.js`: `V.viewTabs(mode, onPick)` (class `.viewtabs`), `V.dayCard({ dates, day, onDay, base, onBase }, ...hàng lọc)` thẻ điều khiển duy nhất của tab (class `.daybar`: ngày và mốc cùng hàng; điện thoại chỉ còn ngày và nút bộ lọc), bên trong dùng `V.dayNav` (‹ ngày ›) và `V.baseRow` (So với), `V.staleDay(day, today, picked)`.
 - `total/day-visual.js` (`SD.tday`), dùng chung bốn tab: `recent` (có `stack` khi nguồn không phải cửa hàng), `season`, `week`, `movers`, `baseName`, `weekKpis`, `levelKpi`, `hourGrid`. `total/day-tables.js`: `itemTable(day, rows, baseName, { hide, csv })`, `dayTable(month, rows, src, onDay, { cols, hint, csv })`, `merge`.
 
 ## Số bán theo ngày của SUNDAY
