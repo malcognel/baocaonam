@@ -27,20 +27,27 @@
   };
 
   function sources(ctx, k, f) {
-    const { S, tot, prev } = ctx;
+    const { S, tot, prev, cmp } = ctx;
     const value = (row, key) => (row && row[key] ? row[key][f] : null);
-    const perDay = !!prev && (tot.partial || prev.partial || tot.n !== prev.n);
-    const o = { fmt: U.vnd, label: 'Doanh thu', baseName: ctx.cmpName, perDay, hint: perDay ? '% tính theo bình quân/ngày vì hai kỳ không đủ ngày như nhau.' : '' };
+    const perDay = !!cmp && !cmp.same && (tot.partial || prev.partial || tot.n !== prev.n);
+    const cur = cmp && cmp.same ? cmp.cur : tot, base = cmp ? cmp.base : null, ly = cmp && cmp.ly;
+    const lyChg = (key) => (ly ? SD.total.change(ly.cur, ly.base, key, f) : null);
+    const lyTotal = ly && value(ly.base, k);
+    const hint = [cmp && cmp.same ? cmp.note : perDay ? '% tính theo bình quân/ngày vì hai kỳ không đủ ngày như nhau.' : '',
+      lyTotal ? `${cmp.lyName}: ${U.short(lyTotal)} (${U.pctF(lyChg(k))}).` : ''].filter(Boolean).join(' ');
+    const o = { fmt: U.vnd, label: 'Doanh thu', baseName: cmp ? cmp.baseLabel : '', curName: cmp ? cmp.label : '', lyName: cmp ? cmp.lyName : '', perDay, hint };
     if (k === 'mo') {
       const ids = M.momBranches(S.mom.days);
       const of = (id) => M.momSum(S.mom.days, Object.keys(S.mom.days).filter((d) => ctx.months.includes(d.slice(0, 7))), id)[f];
-      return D.split('Theo chi nhánh', M.split(value(tot, k), ids.map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: of(id) }))), o);
+      return D.split('Theo chi nhánh', M.split(value(tot, k), ids.map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: of(id) }))), Object.assign({}, o, { hint: '' }));
     }
     if (k !== 'all' && k !== 'sd') return null;
     const keys = [...CH, 'oth', ...(k === 'all' ? ['mo'] : [])].filter((key) => value(tot, key) !== null);
-    const parts = keys.map((key) => ({ name: NAMES[key], v: value(tot, key), base: value(prev, key), chg: SD.total.change(tot, prev, key, f),
-      open: key === 'oth' ? null : () => NS.open(ctx, key, f) }));
-    return D.split('Theo nguồn', M.split(value(tot, k), parts), o);
+    /* ký gửi chốt cuối tháng: cắt cùng số ngày thì kỳ đối chiếu còn 0, ghi số cả tháng để khỏi hiểu lầm */
+    const late = (key) => (cmp && cmp.same && key === 'kg' && !value(base, key) && value(prev, key) ? `Cả kỳ trước ${U.short(value(prev, key))}, chốt cuối tháng` : '');
+    const parts = keys.map((key) => ({ name: NAMES[key], v: value(cur, key), base: value(base, key), chg: cmp ? SD.total.change(cur, base, key, f) : null,
+      ly: ly ? value(ly.base, key) : null, lyChg: lyChg(key), note: late(key), open: key === 'oth' ? null : () => NS.open(ctx, key, f) }));
+    return D.split('Theo nguồn', M.split(value(cur, k), parts), o);
   }
 
   NS.period = (ctx, k, f) => {
@@ -100,20 +107,22 @@
 
   /* mở popup của một nguồn từ bảng "Theo nguồn" */
   NS.open = (ctx, k, f) => {
-    const d = SD.total.change(ctx.tot, ctx.prev, k, f);
-    D.open(Object.assign({ title: `${NAMES[k]} ${vatName(f)}`, value: U.short(ctx.tot[k][f]), delta: d === null ? undefined : d, cmpText: 'vs ' + ctx.cmpName }, NS.period(ctx, k, f)));
+    const c = ctx.cmp, d = c ? SD.total.change(c.cur, c.base, k, f) : null;
+    D.open(Object.assign({ title: `${NAMES[k]} ${vatName(f)}`, value: U.short(ctx.tot[k][f]), delta: d === null ? undefined : d, cmpText: c && c.same ? `${c.label} so ${c.baseLabel}` : 'vs ' + ctx.cmpName }, NS.period(ctx, k, f)));
   };
 
   /* thẻ Bình quân/ngày: mỗi chuỗi chia cho số ngày có số của chính nó */
   NS.perDay = (ctx, f) => {
-    const { tot, prev } = ctx;
+    const { tot, cmp } = ctx;
+    const cur = cmp && cmp.same ? cmp.cur : tot, prev = cmp ? cmp.base : null;
     const of = (t, k) => (t && t[k] ? SD.total.daily(t, k, f) : null);
-    const parts = ['sd', 'mo'].filter((k) => tot[k]).map((k) => ({ name: NAMES[k], v: of(tot, k), base: of(prev, k), days: k === 'sd' ? tot.sdDays : tot.moDays }));
+    const parts = ['sd', 'mo'].filter((k) => tot[k]).map((k) => ({ name: NAMES[k], v: of(cur, k), base: of(prev, k), days: k === 'sd' ? cur.sdDays : cur.moDays }));
     const total = SD.total.daily(tot, 'all', f);
     return {
       full: U.vnd(total) + ' đ',
       note: 'Doanh thu mỗi chuỗi chia số ngày có số của chuỗi đó, rồi cộng hai chuỗi. ' + NS.note('all', f),
-      sections: [D.split('Theo chuỗi', M.split(total, parts, { additive: true }), { name: 'Chuỗi', label: 'BQ/ngày', fmt: U.vnd, baseName: ctx.cmpName, sub: (r) => (r.days ? r.days + ' ngày' : '') })],
+      sections: [D.split('Theo chuỗi', M.split(SD.total.daily(cur, 'all', f), parts, { additive: true }), { name: 'Chuỗi', label: 'BQ/ngày', fmt: U.vnd,
+        baseName: cmp ? cmp.baseLabel : '', curName: cmp ? cmp.label : '', hint: cmp && cmp.same ? cmp.note : '', sub: (r) => (r.days ? r.days + ' ngày' : '') })],
     };
   };
 })();

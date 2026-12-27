@@ -80,9 +80,36 @@
     if (!prev || !cur[k] || !prev[k]) return null;
     const need = k === 'all' ? ['sdMonths', 'moMonths'] : k === 'mo' ? ['moMonths'] : ['sdMonths'];
     if (need.some((f) => !!cur[f] !== !!prev[f] || (cur[f] && (cur[f] !== cur.n || prev[f] !== prev.n)))) return null;
-    const perDay = cur.partial || prev.partial || cur.n !== prev.n;
+    /* cur.same: hai bên đã cắt cùng số ngày (SD.total.compare) thì so thẳng tổng */
+    const perDay = !cur.same && (cur.partial || prev.partial || cur.n !== prev.n);
     return C.pct(perDay ? daily(cur, k, f) : cur[k][f], perDay ? daily(prev, k, f) : prev[k][f]);
   }
 
-  SD.total = { CHAN, MOM, OTH, SOURCES, KEYS, add, monthRow, sumRows, daily, change };
+  /* Hai kỳ để so: sel (đang xem) và base (đối chiếu), tháng xếp theo cặp. Tháng cuối chưa hết thì cả hai cắt cùng số ngày.
+     ly: thêm cùng kỳ năm trước cho popup, null nếu không so được cho công bằng */
+  function compare(S, flt, sel, base) {
+    const need = { sd: CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => S.M.info[m]), mo: !!S.mom && flt.src.has('mo') && !flt.groups };
+    const sum = (data, months) => sumRows(months.map((m) => monthRow(data, m, flt)));
+    const side = (months) => {
+      const cut = SD.sameDays.of(S, sel, months, need);
+      const cur = sum(cut || S, sel);
+      if (cut) cur.same = true;
+      return { cur, base: sum(cut || S, months), cut };
+    };
+    const names = (ms) => (ms.length === 1 ? U.monthVN(ms[0]) : U.monthS(ms[0]) + '–' + U.monthS(ms[ms.length - 1]));
+    const main = side(base);
+    const year = sel.map((m) => C.addMonths(m, -12));
+    let ly = null;
+    if (base.join() !== year.join()) {
+      const y = side(year);
+      if (y.cut || !y.cur.partial) ly = y;
+    }
+    return {
+      cur: main.cur, base: main.base, same: !!main.cut, note: main.cut ? main.cut.note : '',
+      label: main.cut ? main.cut.label : names(sel), baseLabel: main.cut ? main.cut.baseLabel : names(base),
+      ly, lyName: 'Cùng kỳ ' + year[year.length - 1].slice(0, 4),
+    };
+  }
+
+  SD.total = { CHAN, MOM, OTH, SOURCES, KEYS, add, monthRow, sumRows, daily, change, compare };
 })();

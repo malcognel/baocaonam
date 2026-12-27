@@ -99,7 +99,7 @@
         measured ? { delta: K.change(cur, base), cmpText: vs } : {},
         pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
-      const picks = { lines: list, base: prev, baseName: 'Kỳ trước', open: (title, keys) => open(title, keys),
+      const picks = { lines: list, base: prev, baseName: prev ? SD.sameDays.span(range.from, range.to) : '', curName: prev ? SD.sameDays.span(flt.from, end) : '', open: (title, keys) => open(title, keys),
         note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch === 'all' ? 'mọi kênh' : 'kênh ' + ch}, trạng thái: ${STATUS[flt.st][0]}.` };
       const card = (o, key, more) => SD.drill.kpi(o, () => Object.assign(SD.dailyDrill.build(Object.assign({}, picks, more), key), { reports: more ? null : reports }));
       lay.kpi(V.kpiGrid(gap,

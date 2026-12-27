@@ -23,29 +23,34 @@
     const line = (get) => U.spark(per.map(get));
     const share = (t) => (t.r ? t.ch[5] / (t.ch[1] + t.ch[3] + t.ch[5]) : 0);
     const online0 = base && base.r ? base.ch[5] / (base.ch[1] + base.ch[3] + base.ch[5]) : null;
-    const cmpText = base ? 'vs ' + S.cmpLabel() : '';
+    /* tháng chưa hết: % và bảng so chỉ lấy cùng số ngày ở cả hai kỳ (A đang xem, B đối chiếu) */
+    const same = base ? SD.sameDays.of(S, C.monthsBetween(f.from, f.to), C.monthsBetween(cf.from, cf.to), { sd: true }) : null;
+    const cm = same ? same.M : M;
+    const A = same ? C.totals(cm, f) : T, B = same ? C.totals(cm, cf) : base;
+    const cmpText = !base ? '' : same ? `${same.label} so ${same.baseLabel}` : 'vs ' + S.cmpLabel();
+    const cmpWord = same ? same.baseLabel : S.cmpLabel();
 
     const root = h('div');
     const lay = V.page(root);
     V.periodNotes(S).forEach((n) => lay.alert(n));
 
-    const ctx = { S, f, cf: base ? cf : null, cmpName: base ? S.cmpLabel() : '' };
+    const ctx = { S, f, cf: base ? cf : null, cmpName: base ? S.cmpLabel() : '', same };
     const card = (o, key) => SD.drill.kpi(o, () => Object.assign(SD.sundayDrill.period(ctx, key), { reports }));
     lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-      card({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, base.r) : undefined, cmpText }, 'r'),
-      card({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(perDay, perDay0) : undefined, cmpText }, 'perDay'),
-      card({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, base.q) : undefined, cmpText, spark: line((t) => t.q) }, 'q'),
-      card({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: base && base.q ? C.pct(T.r / T.q, base.r / base.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }, 'price'),
-      card({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: base ? C.pct(T.nParent, base.nParent) : undefined, cmpText }, 'parents'),
-      card({ title: 'Tỷ trọng Online', value: U.pct0(online), delta: online0 !== null ? C.pct(online, online0) : undefined, cmpText, spark: line(share) }, 'online')));
+      card({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: B ? C.pct(A.r, B.r) : undefined, cmpText }, 'r'),
+      card({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(A.r / A.days, B.r / B.days) : undefined, cmpText }, 'perDay'),
+      card({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: B ? C.pct(A.q, B.q) : undefined, cmpText, spark: line((t) => t.q) }, 'q'),
+      card({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: B && B.q && A.q ? C.pct(A.r / A.q, B.r / B.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }, 'price'),
+      card({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: B ? C.pct(A.nParent, B.nParent) : undefined, cmpText }, 'parents'),
+      card({ title: 'Tỷ trọng Online', value: U.pct0(online), delta: online0 !== null ? C.pct(share(A), share(B)) : undefined, cmpText, spark: line(share) }, 'online')));
 
     /* --- insight --- */
     const ins = [];
     const add = (kind, ic, ...t) => ins.push(h('div', { class: 'it ' + kind }, h('div', { class: 'ic' }, ic), h('div', null, ...t)));
     if (base) {
-      const d = C.pct(T.r, base.r);
-      if (d !== null) add(d >= 0 ? 'good' : 'bad', d >= 0 ? '▲' : '▼', 'Doanh thu kỳ ', h('b', null, U.short(T.r)), ` — ${d >= 0 ? 'tăng' : 'giảm'} `, h('b', null, U.pct0(Math.abs(d))), ` so với ${S.cmpLabel()} (${U.short(base.r)}).`);
-      if (perDay0 && T.partial) {
+      const d = C.pct(A.r, B.r);
+      if (d !== null) add(d >= 0 ? 'good' : 'bad', d >= 0 ? '▲' : '▼', same ? `Doanh thu ${same.label} ` : 'Doanh thu kỳ ', h('b', null, U.short(A.r)), ` — ${d >= 0 ? 'tăng' : 'giảm'} `, h('b', null, U.pct0(Math.abs(d))), ` so với ${cmpWord} (${U.short(B.r)}).`);
+      if (perDay0 && T.partial && !same) {
         const dd = C.pct(perDay, perDay0);
         add(dd >= 0 ? 'good' : 'warn', '≈', 'Tính theo ngày (công bằng khi kỳ chưa đủ tháng): ', h('b', null, U.short(perDay) + '/ngày'), ` so với ${U.short(perDay0)}/ngày (${U.pctF(dd)}).`);
       }
@@ -64,8 +69,9 @@
       const share = grp[0].r / T.r;
       add('info', U.ico('star'), 'Nhóm lớn nhất: ', h('b', null, grp[0].key), ` (${U.pct0(share)} doanh thu). Top 3 nhóm chiếm ${U.pct0(grp.slice(0, 3).reduce((a, g) => a + g.r, 0) / T.r)}.`);
       if (cf && cmpHasData) {
-        const g0 = new Map(C.groupBy(M, cf, (F) => F.group).map((x) => [x.key, x.r]));
-        const mv = grp.map((g) => ({ k: g.key, d: g.r - (g0.get(g.key) || 0) })).sort((a, b) => b.d - a.d);
+        const g0 = new Map(C.groupBy(cm, cf, (F) => F.group).map((x) => [x.key, x.r]));
+        const g1 = same ? C.groupBy(cm, f, (F) => F.group).filter((g) => g.key !== C.OTHER_GROUP) : grp;
+        const mv = g1.map((g) => ({ k: g.key, d: g.r - (g0.get(g.key) || 0) })).sort((a, b) => b.d - a.d);
         if (mv[0] && mv[0].d > 0) add('good', '▲', 'Nhóm đóng góp tăng nhiều nhất: ', h('b', null, mv[0].k), ` (${U.short(mv[0].d)}).`);
         const w = mv[mv.length - 1];
         if (w && w.d < 0) add('bad', '▼', 'Nhóm giảm nhiều nhất: ', h('b', null, w.k), ` (${U.short(w.d)}).`);

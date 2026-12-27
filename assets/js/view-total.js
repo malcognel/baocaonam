@@ -65,7 +65,10 @@
       const prev = shift ? sumRows(cmpKeys.flatMap(monthsOf).map((m) => monthRow(S, m))) : null;
       const perDay = tot.partial || (prev ? prev.partial || tot.n !== prev.n : false);
       const cmpName = flt.cmp === 'yoy' ? 'cùng kỳ năm trước' : 'kỳ trước';
-      const cmpText = (perDay ? 'BQ/ngày vs ' : 'vs ') + cmpName;
+      const cmp = shift ? SD.total.compare(S, flt, sel, cmpKeys.flatMap(monthsOf)) : null;
+      const vs = cmp && cmp.same ? `${cmp.label} so ${cmp.baseLabel}` : 'vs ' + cmpName;
+      const cmpText = cmp && cmp.same ? vs : (perDay ? 'BQ/ngày ' : '') + vs;
+      const moved = (k, f) => (cmp ? change(cmp.cur, cmp.base, k, f) : null);
       const span = (a, b) => (a === b ? unit.label(a) : unit.label(a) + ' → ' + unit.label(b));
 
       /* --- bộ lọc --- */
@@ -92,18 +95,18 @@
 
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
-      const ctx = { S, flt, months: sel, tot, prev, cmpName };
+      const ctx = { S, flt, months: sel, tot, prev, cmpName, cmp };
       const kpiRow = (f, vat) => {
         const kpi = (title, k, hero) => {
-          const v = tot[k], d = change(tot, prev, k, f);
+          const v = tot[k], d = moved(k, f);
           const only = k === 'all' ? null : k === 'sd' ? CHAN.map((c) => c.k) : [MOM.k];
           return SD.drill.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' }, () => Object.assign(SD.totalDrill.period(ctx, k, f), { reports: (l) => reports(l, only) }));
         };
         const dayNow = daily(tot, 'all', f);
-        const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
+        const dayCmp = moved('all', f) !== null ? C.pct(daily(cmp.cur, 'all', f), daily(cmp.base, 'all', f)) : null;
         return V.kpiGrid({ marginTop: '14px' },
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
-          SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }, () => Object.assign(SD.totalDrill.perDay(ctx, f), { reports: (l) => reports(l, null) })));
+          SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: vs }, () => Object.assign(SD.totalDrill.perDay(ctx, f), { reports: (l) => reports(l, null) })));
       };
       lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
@@ -123,8 +126,9 @@
           const r = periodRow(k);
           if (step) {
             const p = periodRow(unit.key(C.addMonths(unit.start(k), step)));
-            r.chg = change(r, p, 'all');
-            r.chgDaily = r.partial || p.partial || r.n !== p.n;
+            const c = r.partial ? SD.total.compare(S, flt, monthsOf(k), monthsOf(p.key)) : null;
+            r.chg = c && c.same ? change(c.cur, c.base, 'all') : change(r, p, 'all');
+            r.chgNote = c && c.same ? 'cùng số ngày' : r.partial || p.partial || r.n !== p.n ? 'BQ/ngày' : '';
           }
           return r;
         });
@@ -147,7 +151,7 @@
           ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => tint(c.k, cell(r[c.k], c.strong)) })),
         ];
         if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
-          fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgDaily ? small('BQ/ngày') : null]) });
+          fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgNote ? small(r.chgNote) : null]) });
 
         const parts = cols.filter((c) => !c.strong);
         const mixOf = (get) => parts.map((c) => ({ name: c.name, value: (get(c.k) || { x: 0 }).x, color: c.color }));

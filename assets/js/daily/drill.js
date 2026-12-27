@@ -35,7 +35,7 @@
       const r = now.get(ch), b = before.get(ch);
       return { name: ch || 'Không rõ kênh', v: r ? r[key] : 0, base: ctx.base ? (b ? (daily ? daily.get(ch) : b[key] / div) : 0) : null, open: r ? opener(ch, r.ls) : null };
     }).sort((a, b) => (b.v || 0) - (a.v || 0));
-    const sections = [D.split('Theo kênh', M.split(cur[key], parts, { partial: ctx.partial, additive: !m.ratio }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: ctx.baseName, invert: m.invert })];
+    const sections = [D.split('Theo kênh', M.split(cur[key], parts, { partial: ctx.partial, additive: !m.ratio }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: ctx.baseName, curName: ctx.curName, invert: m.invert })];
 
     const dates = [...new Set(lines.map((l) => l.d))];
     if (dates.length > 62) {

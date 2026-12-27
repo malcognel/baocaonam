@@ -33,15 +33,19 @@
   NS.period = (ctx, key) => {
     const { S, f, cf } = ctx, m = METRIC[key], Mo = S.M;
     const T = C.totals(Mo, f), T0 = cf ? C.totals(Mo, cf) : null;
+    /* tháng chưa hết thì bảng so lấy số đã cắt cùng số ngày, các mục khác vẫn là cả kỳ */
+    const same = ctx.same, Sm = same ? same.M : Mo;
     const chans = channels(key === 'online' ? 7 : f.cm);
-    const at = (flt, bit) => C.totals(Mo, Object.assign({}, flt, { cm: bit }));
+    const at = (flt, bit, model = Mo) => C.totals(model, Object.assign({}, flt, { cm: bit }));
     const parts = chans.map((c) => {
-      const t = at(f, c.bit), t0 = cf ? at(cf, c.bit) : null;
+      const t = at(f, c.bit, Sm), t0 = cf ? at(cf, c.bit, Sm) : null;
       return { name: c.name, v: m.get(t), base: t0 ? m.get(t0) : null,
         open: key !== 'online' && f.cm !== c.bit ? () => NS.openPeriod(Object.assign({}, ctx, { f: Object.assign({}, f, { cm: c.bit }), cf: cf && Object.assign({}, cf, { cm: c.bit }) }), key, c.name) : null };
     });
-    const total = key === 'online' ? T.ch[1] + T.ch[3] + T.ch[5] : m.get(T);
-    const sections = [D.split('Theo kênh', M.split(total, parts, { additive: !m.ratio && (f.cm === 7 || key === 'online') }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: ctx.cmpName })];
+    const whole = key === 'online' ? T.ch[1] + T.ch[3] + T.ch[5] : m.get(T);
+    const Tc = same ? C.totals(Sm, f) : T;
+    const total = key === 'online' ? Tc.ch[1] + Tc.ch[3] + Tc.ch[5] : m.get(Tc);
+    const sections = [D.split('Theo kênh', M.split(total, parts, { additive: !m.ratio && (f.cm === 7 || key === 'online') }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: same ? same.baseLabel : ctx.cmpName, curName: same ? same.label : '', hint: same ? same.note : '' })];
 
     const months = C.monthsBetween(f.from, f.to).filter((x) => Mo.info[x]);
     const all = SD.dayModel.list(S.sales).filter((x) => x.m >= f.from && x.m <= f.to && x.rows.length);
@@ -51,7 +55,7 @@
       sections.push(D.list('Theo tháng', months.slice().reverse().map((x) => {
         const month = Object.assign({}, f, { from: x, to: x });
         const onl = at(month, 4).r, sum = at(month, 7).r;
-        return { name: U.monthVN(x), value: U.vnd(onl), sub: sum ? U.pctF((onl / sum) * 100) + ' của tổng' : '' };
+        return { name: U.monthVN(x), value: U.vnd(onl), sub: sum ? U.pct0(onl / sum) + ' của tổng' : '' };
       }), { name: 'Tháng', label: 'Doanh thu Online' }));
     } else if (months.length > 1) {
       sections.push(D.list('Theo tháng', months.slice().reverse().map((x) => {
@@ -77,7 +81,7 @@
     sections.push(D.list('Theo nhóm hàng', M.top(groups, rank, 8).map((x) => line(x, x.key)), { name: 'Nhóm' }));
     const par = C.groupBy(Mo, f, (F) => F.parent).filter((p) => !Mo.parents[p.key].isOther);
     sections.push(D.list('Mã cha bán nhiều nhất', M.top(par, rank).map((x) => line(x, x.key + ' · ' + Mo.parents[x.key].name, () => V.openProduct(S, x.key))), { name: 'Mã cha' }));
-    return { full: key === 'online' ? U.vnd(at(f, 4).r) + ' đ trên ' + U.vnd(total) + ' đ' : m.fmt(total), note: m.how + '. ' + SRC + 'Kỳ ' + U.monthVN(f.from) + (f.to !== f.from ? ' → ' + U.monthVN(f.to) : '') + '; trước 01/2026 số file chia 1,08.', sections };
+    return { full: key === 'online' ? U.vnd(at(f, 4).r) + ' đ trên ' + U.vnd(whole) + ' đ' : m.fmt(whole), note: m.how + '. ' + SRC + 'Kỳ ' + U.monthVN(f.from) + (f.to !== f.from ? ' → ' + U.monthVN(f.to) : '') + '; trước 01/2026 số file chia 1,08.', sections };
   };
   NS.openPeriod = (ctx, key, name) => {
     const m = METRIC[key], t = C.totals(ctx.S.M, ctx.f);

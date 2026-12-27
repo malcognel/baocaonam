@@ -122,7 +122,9 @@ Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen N
 | `V.kpi` | Một thẻ số | `V.kpi({ title, value, unit, sub, delta, cmpText, hero, spark, invert, onClick })` | `hero` thẻ màu; `onClick` thẻ bấm được (class `click`, dùng được bằng bàn phím) | `.card.kpi` | trong `V.kpiGrid` và các hàng ba thẻ |
 | `SD.drill.kpi` (`common/drill.js`, `css/drill.css`) | Thẻ số bấm xem chi tiết, dùng thay `V.kpi` trên dashboard | `SD.drill.kpi(o, () => ({ full, note, sections, actions }))`; mục dựng bằng `SD.drill.split / list / hours`; phép gộp ở `common/drill-model.js` (có test); nội dung từng dashboard ở `*/drill.js`, `*/drill-day.js` | popup theo đúng bộ lọc và mốc so sánh của trang | dùng class của `U.modal`, `U.sheet.table` | bốn dashboard, cả hai tab |
 | `reports(lay)` trong `build` của `SD.drill.kpi` | Popup chép lại biểu đồ và bảng của trang, lọc theo con số; khi có thì popup chỉ giữ bảng tách đầu tiên | Trang khai hàm dựng khối báo cáo một chỗ, gọi cho cả trang và popup (`SD.vc.page(hộp)`); bấm sang ngày khác thì `SD.drill.closeAll()`; `U.destroyCharts` giữ biểu đồ trong popup đang mở | Bốn dashboard, cả hai tab |
-| `SD.drill.split` | Bảng so sánh trong popup: tên, mốc so, rồi cột đang xem (đậm, có nền, kèm % tăng giảm và tỷ trọng) | `split(tiêu đề, rows, { name, label, fmt, baseName, perDay })`; lớp `.dsec.cmp` ở `drill.css` | Mọi popup thẻ số |
+| `SD.drill.split` | Bảng tách trong popup theo nguồn/kênh; có mốc so thì hiện thành khối so sánh | `split(tiêu đề, rows, { name, label, fmt, baseName, curName, perDay, lyName })` | Mọi popup thẻ số |
+| `SD.drillCompare` (`common/drill-compare.js`, `css/drill.css`) | Mỗi nguồn một khối: % và số chênh, hai thanh ghi rõ ngày, cùng kỳ năm trước | Không gọi trực tiếp, `split` tự dùng | Mọi popup thẻ số |
+| `SD.sameDays` (`common/same-days.js`) | Tháng đang xem chưa hết thì so cùng số ngày, bỏ ngày chưa hết; số trên thẻ vẫn là cả tháng | `of(S, thángXem, thángSo, { sd, mo })` trả dữ liệu đã cắt và nhãn; `null` thì so như cũ | Tổng quan chung, SUNDAY, moments |
 
 ## Bảng và popup sửa
 

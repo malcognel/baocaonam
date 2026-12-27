@@ -25,10 +25,13 @@
     const of = (list, id) => M.momValue(M.momSum(j.days, list, id), key);
     const cur = M.momSum(j.days, dates);
     const total = M.momValue(cur, key);
+    /* bảng so chỉ lấy các ngày đã cắt cùng số ngày (ctx.cmpDates), các mục khác vẫn là cả kỳ */
+    const at = ctx.cmpDates || dates, atDays = M.momSum(j.days, at).days;
     /* DT/ngày của chi nhánh chia chung số ngày để cộng lại đúng tổng */
     const branch = (list, id, days) => (key === 'perDay' ? (days ? M.momSum(j.days, list, id).r / days : 0) : of(list, id));
-    const parts = M.momBranches(j.days).map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: branch(dates, id, cur.days), base: base ? branch(base, id, base.length) : null }));
-    const sections = [D.split('Theo chi nhánh', M.split(total, parts, { partial: ctx.partial, additive: !m.ratio }), { name: 'Chi nhánh', label: m.label, fmt: m.fmt, baseName: ctx.baseName, invert: m.invert })];
+    const parts = M.momBranches(j.days).map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: branch(at, id, atDays), base: base ? branch(base, id, base.length) : null }));
+    const sections = [D.split('Theo chi nhánh', M.split(ctx.cmpDates ? of(at) : total, parts, { partial: ctx.partial, additive: !m.ratio }),
+      { name: 'Chi nhánh', label: m.label, fmt: m.fmt, baseName: ctx.baseName, curName: ctx.curName, hint: ctx.note, invert: m.invert })];
 
     if (dates.length > 1) {
       const dayKey = key === 'perDay' ? 'r' : key;

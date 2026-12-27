@@ -15,8 +15,8 @@
   const small = (...kids) => h('small', { class: 'mute' }, ...kids);
   const row = (r) => h('tr', r.open ? { class: 'click', tabindex: '0', onclick: r.open, onkeydown: (e) => { if (e.key === 'Enter') r.open(); } } : null,
     r.cells.map((c, i) => h('td', { class: i ? 'num' : 'wrap' }, c, !i && r.open ? ' ›' : null)));
-  const section = (s) => h('section', { class: s.cmp ? 'dsec cmp' : 'dsec' }, h('h3', null, s.title), s.hint ? h('div', { class: 'mute dhint' }, s.hint) : null,
-    s.rows.length ? U.sheet.table(s.head, s.rows.map(row)) : h('div', { class: 'mute' }, 'Không có số.'));
+  const section = (s) => h('section', { class: 'dsec' }, h('h3', null, s.title), s.hint ? h('div', { class: 'mute dhint' }, s.hint) : null,
+    !s.rows.length ? h('div', { class: 'mute' }, 'Không có số.') : s.compare ? SD.drillCompare(s.rows, s.compare) : U.sheet.table(s.head, s.rows.map(row)));
 
   /* điện thoại: khối báo cáo gập lại còn tiêu đề, bấm mới mở, để popup không dài */
   const fold = (box) => {
@@ -52,20 +52,17 @@
     onClick: () => NS.open(Object.assign({ title: o.title, value: o.value, unit: o.unit, delta: o.delta, cmpText: o.cmpText, invert: o.invert }, build())),
   }));
 
-  /* bảng tách: rows từ SD.drillModel.split, thêm open nếu bấm được. o: name, label, fmt, baseName, hint, sub(dòng), perDay (% tính theo bình quân/ngày).
-     Có mốc so thì mốc đứng trước, cột đang xem đứng cuối, in đậm và mang % tăng giảm */
+  /* bảng tách: rows từ SD.drillModel.split, thêm open nếu bấm được. o: name, label, fmt, baseName, curName, hint, sub(dòng),
+     perDay (% tính theo bình quân/ngày), invert, lyName. Có mốc so thì hiện thành khối so sánh (common/drill-compare.js) */
   NS.split = (title, rows, o) => {
     const fmt = (v) => (v === null || v === undefined ? 'không có số' : o.fmt(v));
-    const withBase = rows.some((r) => r.base !== null && r.base !== undefined);
-    const label = o.label || 'Doanh thu';
-    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-    const change = (r) => (r.chg === null ? small('–') : h('small', null, U.delta(r.chg, { invert: o.invert }), o.perDay ? ' theo ngày' : ''));
+    if (rows.some((r) => r.base !== null && r.base !== undefined)) {
+      return { title, hint: o.hint, compare: o, rows: rows.map((r) => Object.assign({}, r, { sub: o.sub ? o.sub(r) : r.note })) };
+    }
     return {
-      title, hint: o.hint, cmp: withBase,
-      head: [[o.name || 'Nguồn'], ...(withBase ? [[cap(o.baseName || 'Mốc so'), 1]] : []), [withBase ? label + ' đang xem' : label, 1]],
+      title, hint: o.hint, head: [[o.name || 'Nguồn'], [o.label || 'Doanh thu', 1]],
       rows: rows.map((r) => ({ open: r.open, cells: [r.name,
-        ...(withBase ? [fmt(r.base)] : []),
-        [fmt(r.v), withBase ? change(r) : null, r.share === null || r.share === undefined ? null : small(U.pct0(r.share) + ' của tổng'), o.sub ? small(o.sub(r)) : null]] })),
+        [fmt(r.v), r.share === null || r.share === undefined ? null : small(U.pct0(r.share) + ' của tổng'), o.sub ? small(o.sub(r)) : null]] })),
     };
   };
 
@@ -84,11 +81,11 @@
   /* thẻ "7 ngày qua". o: note (nguồn số), onDay(ngày) */
   NS.week = (series, day, partial, back, o) => {
     const w = M.weekRows(series, day, partial, back);
-    const rows = w.rows.map((x) => ({ name: U.dateS(x.d), v: x.v, base: x.bv, bd: x.bd, open: o.onDay && x.v !== null ? () => { NS.closeAll(); o.onDay(x.d); } : null }));
+    const rows = w.rows.map((x) => ({ name: U.dateS(x.d), v: x.v, base: x.bv, baseName: x.bd ? U.dateS(x.bd) : '', open: o.onDay && x.v !== null ? () => { NS.closeAll(); o.onDay(x.d); } : null }));
     return {
       full: U.vnd(w.total) + ' đ · mốc ' + U.vnd(w.other) + ' đ',
       note: `Cộng 7 ngày đến ${U.dateVN(w.end)}, so 7 ngày cách đó ${back} ngày. ${o.note || ''}`,
-      sections: [NS.split('Từng ngày', M.split(w.total, rows, { additive: false }), { name: 'Ngày', fmt: U.vnd, baseName: 'Ngày mốc' })],
+      sections: [NS.split('Từng ngày', M.split(w.total, rows, { additive: false }), { name: 'Ngày', fmt: U.vnd, baseName: 'Ngày mốc', curName: 'Ngày này' })],
     };
   };
 

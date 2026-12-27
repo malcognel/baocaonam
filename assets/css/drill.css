@@ -10,10 +10,19 @@
 .drill .dsec table.t td.wrap{min-width:0;overflow-wrap:anywhere}
 .drill .dsec td small{display:block;font-weight:400}
 .drill .dsec tr.click:focus-visible td{background:var(--brand-soft)}
-/* bảng có mốc so: cột đang xem (cuối) đậm và có nền, cột mốc mờ hơn */
-.drill .dsec.cmp table.t td:not(:first-child){color:var(--ink2)}
-.drill .dsec.cmp table.t td:last-child{color:var(--ink);font-weight:760;background:var(--brand-soft)}
-.drill .dsec.cmp table.t th:last-child{color:var(--ink);background:var(--brand-soft)}
+/* khối so sánh (common/drill-compare.js): thanh đậm = đang xem, thanh xám = đối chiếu */
+.drill .cmplist{display:grid;gap:10px}
+.drill .cmprow{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.drill .cmprow.click{cursor:pointer}
+.drill .cmprow.click:hover{border-color:var(--brand)}
+.drill .cmphead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.drill .cmpbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:13px;color:var(--ink2)}
+.drill .cmpbar b{font-weight:400}
+.drill .cmpbar.cur{color:var(--ink)}
+.drill .cmpbar.cur b{font-weight:760;font-size:15px}
+.drill .cmpbar i{grid-column:1/-1;height:6px;border-radius:4px;background:var(--ink3);opacity:.55}
+.drill .cmpbar.cur i{height:10px;background:var(--brand);opacity:1}
+.drill .cmpfoot{font-size:12px;color:var(--ink3)}
 /* điện thoại: khối gập (lớp do common/drill.js gắn) */
 .drill .card.fold>.head{cursor:pointer;min-height:44px;align-items:center;flex-wrap:nowrap}
 .drill .card.fold>.head::after{content:'⌄';flex:none;font-size:20px;line-height:1;color:var(--ink3)}

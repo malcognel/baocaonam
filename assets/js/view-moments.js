@@ -271,25 +271,23 @@
       if (partial) lay.alert(V.banner('warn', h('b', null, `${U.monthVN(selM)} chưa đủ tháng: `), `có ${A.days}/${A.dim} ngày, mới đến ${last ? U.dateVN(last) : '–'}. Ô doanh thu so với cùng kỳ tháng trước (cùng số ngày); các chỉ số bình quân so cả tháng trước.`));
       if (A.cov < A.days) lay.alert(V.banner('info', h('b', null, 'Chi tiết món: '), `chỉ có ${A.cov}/${A.days} ngày của tháng này (ngày còn lại mới kéo tổng doanh thu). Top mặt hàng và bảng món chỉ tính trên các ngày có chi tiết.`));
 
-      /* cùng kỳ tháng trước: chỉ các ngày ≤ ngày cuối có dữ liệu của tháng này */
-      const lastDom = last ? dom(last) : 0;
-      const Ps = P ? P.rows.filter((x) => dom(x.d) <= lastDom) : [];
-      const PsR = Ps.reduce((a, x) => a + x.r, 0), PsX = Ps.reduce((a, x) => a + x.x, 0), PsN = Ps.reduce((a, x) => a + x.n, 0);
+      /* tháng chưa đủ: hai tháng cắt cùng số ngày, bỏ ngày chưa hết (common/same-days.js). Số trên thẻ vẫn là cả tháng, chỉ % và bảng so dùng phần đã cắt */
       const full = !partial;
-      const dR = P ? C.pct(A.r, full ? P.r : PsR) : undefined;
-      const dX = P ? C.pct(A.x, full ? P.x : PsX) : undefined;
-      const dN = P ? C.pct(A.n, full ? P.n : PsN) : undefined;
-      const cmpR = P ? (full ? cmp : `cùng kỳ ${U.monthVN(pm)}`) : '';
+      const cut = P && partial ? SD.sameDays.build({ sales: S.sales, mom: j, today: SD.tday.today() }, [selM], [pm], { mo: true }) : null;
+      const stop = cut ? dom(cut.to) : last ? dom(last) : 0;
+      const Ac = cut ? agg(j, A.rows.filter((x) => dom(x.d) <= stop).map((x) => x.d)) : A;
+      const Pc = !P ? null : full ? P : agg(j, P.rows.filter((x) => dom(x.d) <= stop).map((x) => x.d));
+      const vs = (now, old) => (Pc ? C.pct(now, old) : undefined);
+      const dR = vs(Ac.r, Pc && Pc.r), dX = vs(Ac.x, Pc && Pc.x), dN = vs(Ac.n, Pc && Pc.n);
+      const cmpR = !P ? '' : full ? cmp : cut ? `${cut.label} so ${cut.baseLabel}` : `cùng kỳ ${U.monthVN(pm)}`;
       const forecast = partial && A.days ? A.perDay * A.dim : null;
       const T = SD.momentsTrend(j, dayOf);
       const own = A.rows.map((x) => x.d);
       const sp = (f, color) => T.spark(own, f, color);
-      /* kỳ để so cho số lượng, giảm giá, mặt hàng: cả tháng trước nếu tháng đủ, không thì đúng những ngày đó */
-      const same = P && (full ? P : agg(j, Ps.map((x) => x.d)));
-      const cover = same && A.cov === A.days && same.cov === same.days;
+      const cover = Pc && Ac.cov === Ac.days && Pc.cov === Pc.days;
 
-      const seen = { j, dates: own, base: P ? (full ? P.rows : Ps).map((x) => x.d) : null, baseName: P ? (full ? U.monthVN(pm) : 'Cùng kỳ') : '', onDay: (d) => openDay(j, d) };
-      const whole = Object.assign({}, seen, { base: P ? P.rows.map((x) => x.d) : null, baseName: P ? U.monthVN(pm) : '' }); // ô bình quân so cả tháng trước
+      const seen = { j, dates: own, cmpDates: cut ? Ac.rows.map((x) => x.d) : null, base: Pc ? Pc.rows.map((x) => x.d) : null,
+        baseName: !P ? '' : cut ? cut.baseLabel : U.monthVN(pm), curName: cut ? cut.label : U.monthVN(selM), note: cut ? cut.note : '', onDay: (d) => openDay(j, d) };
       const extreme = (title, x) => V.kpi({ title, value: x ? U.short(x.r) : '–', sub: x ? U.dateVN(x.d) : '', onClick: x ? () => openDay(j, x.d) : undefined });
 
       lay.kpi(V.kpiGrid({ marginBottom: '14px' },
@@ -298,14 +296,14 @@
         forecast !== null
           ? SD.drill.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp }, () => Object.assign(SD.momDrill.forecast(A.perDay, A.days, A.dim), { reports }))
           : null,
-        card(whole, { title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }, 'perDay', reports),
+        card(seen, { title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: vs(Ac.perDay, Pc && Pc.perDay), cmpText: cmpR }, 'perDay', reports),
         card(seen, { title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }, 'n', reports),
-        card(whole, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp, spark: sp(T.bill) }, 'bill', reports),
-        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(A.q, same.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }, 'q', reports),
-        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true }, 'disc', reports),
+        card(seen, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: vs(Ac.bill, Pc && Pc.bill), cmpText: cmpR, spark: sp(T.bill) }, 'bill', reports),
+        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(Ac.q, Pc.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }, 'q', reports),
+        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: vs(Ac.disc, Pc && Pc.disc), cmpText: cmpR, invert: true }, 'disc', reports),
         extreme('Ngày cao nhất', A.hi),
         extreme('Ngày thấp nhất', A.lo),
-        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR }, 'items', reports)));
+        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(Ac.items.length, Pc.items.length) : undefined, cmpText: cmpR }, 'items', reports)));
       if (selM === SD.target.latest(S, 'mo')) lay.kpi(SD.target.card(S, ['mo'])); // mục tiêu chỉ hiện ở tháng mới nhất
 
       reports(lay);
@@ -362,18 +360,20 @@
         let movers = null;
         if (P) {
           if (okCmp) {
-            const pm2 = {}; P.items.forEach((o) => { pm2[o.code] = o; });
-            const all = A.items.map((o) => ({ code: o.code, name: o.name, r: o.r, p: pm2[o.code] ? pm2[o.code].r : 0 }));
-            P.items.forEach((o) => { if (!A.items.some((x) => x.code === o.code)) all.push({ code: o.code, name: o.name, r: 0, p: o.r }); });
+            /* tháng chưa đủ: món cũng so cùng số ngày */
+            const now = cut ? Ac : A, old = cut ? Pc : P;
+            const pm2 = {}; old.items.forEach((o) => { pm2[o.code] = o; });
+            const all = now.items.map((o) => ({ code: o.code, name: o.name, r: o.r, p: pm2[o.code] ? pm2[o.code].r : 0 }));
+            old.items.forEach((o) => { if (!now.items.some((x) => x.code === o.code)) all.push({ code: o.code, name: o.name, r: 0, p: o.r }); });
             all.forEach((o) => { o.dv = o.r - o.p; });
             const sorted = all.slice().sort((a, b) => b.dv - a.dv);
             const rows = sorted.slice(0, 6).filter((o) => o.dv > 0).concat(sorted.slice(-6).reverse().filter((o) => o.dv < 0));
-            movers = V.card('Món tăng / giảm mạnh nhất', `${U.monthVN(selM)} so với ${U.monthVN(pm)}, theo doanh thu món (chưa VAT)${partial ? '. Tháng này chưa đủ nên món giảm có thể chỉ do chưa hết tháng' : ''}`, U.dataTable({
+            movers = V.card('Món tăng / giảm mạnh nhất', `${cut ? cut.label + ' so với ' + cut.baseLabel : U.monthVN(selM) + ' so với ' + U.monthVN(pm)}, theo doanh thu món (chưa VAT)${partial && !cut ? '. Tháng này chưa đủ nên món giảm có thể chỉ do chưa hết tháng' : ''}`, U.dataTable({
               rows, pageSize: 12,
               cols: [
                 { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
-                { k: 'p', label: U.monthVN(pm), num: true, get: (o) => o.p, fmt: (v) => U.vnd(v) },
-                { k: 'r', label: U.monthVN(selM), num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
+                { k: 'p', label: cut ? cut.baseLabel : U.monthVN(pm), num: true, get: (o) => o.p, fmt: (v) => U.vnd(v) },
+                { k: 'r', label: cut ? cut.label : U.monthVN(selM), num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
                 { k: 'dv', label: 'Chênh lệch', num: true, get: (o) => o.dv, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(v) },
               ],
             }).el);
@@ -383,7 +383,7 @@
 
         /* hàng 5: bảng */
         lay.table(grid2(
-          itemTable(A.items, 'moments-mat-hang-' + selM, 15, 'Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.' + (cover ? ' Δ so ' + cmpR.replace('vs ', '') + '.' : ''), T.itemCols(last, cover ? same.items : null)),
+          itemTable(A.items, 'moments-mat-hang-' + selM, 15, 'Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.' + (cover ? ' Δ so ' + cmpR.replace('vs ', '') + '.' : ''), T.itemCols(last, cover ? Pc.items : null)),
           V.card('Doanh thu từng ngày', 'Mới nhất trên cùng. Bấm vào dòng để xem ngày đó bán thế nào', U.dataTable({
             rows: A.rows, sort: { k: 'd', dir: 'desc' }, pageSize: 15, csv: 'moments-theo-ngay-' + selM, onRow: (x) => openDay(j, x.d),
             cols: [
