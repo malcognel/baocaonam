@@ -1,7 +1,7 @@
 /**
  * Marketing: kéo số quảng cáo từ Meta Marketing API về tệp marketing.json trên Drive.
  * Script Properties (tự đặt, không đưa lên repo):
- *   META_TOKEN        token của system user, chỉ cấp quyền ads_read
+ *   META_TOKEN        token của system user: quyền ads_read, thêm pages_read_engagement để lấy ảnh bài đăng sẵn
  *   META_AD_ACCOUNT   ID tài khoản quảng cáo (chỉ phần số)
  *   META_SINCE        (tùy chọn) ngày bắt đầu lấy (đổi sớm hơn thì lượt sau kéo bù), mặc định 2026-08-01
  *   META_API_VERSION  (tùy chọn) mặc định v27.0

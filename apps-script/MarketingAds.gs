@@ -44,6 +44,41 @@ function metaViews_(ids) {
   return out;
 }
 
+/* bài đăng sẵn được đẩy quảng cáo: Meta trả ảnh đại diện của trang (đường dẫn loại t39.30808-1) thay cho ảnh bài */
+var META_AVATAR = /\/t39\.30808-1\//;
+
+function metaOne_(url, token) {
+  var res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + (token || prop_('META_TOKEN')) }, muteHttpExceptions: true });
+  var j = JSON.parse(res.getContentText());
+  if (j.error) throw new Error('Meta: ' + j.error.message);
+  return j;
+}
+
+/** lấy ảnh thật từ bài đăng. Token cần quyền pages_read_engagement trên trang; thiếu thì trả câu lỗi của Meta */
+function metaPostPictures_(info) {
+  var root = metaBase_().replace(/\/act_[^/]*$/, '');
+  var tokens = {};
+  var error = '';
+  Object.keys(info).forEach(function (id) {
+    var v = info[id].view;
+    if (!v || !v.post || !META_AVATAR.test(v.img || v.thumb || '')) return;
+    var page = v.post.split('_')[0];
+    try {
+      if (!(page in tokens)) {
+        try { tokens[page] = metaOne_(root + '/' + page + '?fields=access_token').access_token || ''; } catch (e) { tokens[page] = ''; }
+      }
+      var post = metaOne_(root + '/' + v.post + '?fields=' + encodeURIComponent('full_picture,attachments{subattachments{media}}'), tokens[page]);
+      if (!post.full_picture) return;
+      v.img = v.thumb = post.full_picture;
+      var first = post.attachments && post.attachments.data && post.attachments.data[0];
+      var cards = ((first && first.subattachments && first.subattachments.data) || [])
+        .map(function (x) { return (x.media && x.media.image && x.media.image.src) || ''; }).filter(Boolean).slice(0, 10);
+      if (cards.length) v.cards = cards;
+    } catch (e) { error = String(e && e.message || e); }
+  });
+  return error;
+}
+
 /** lượt này không lấy được ảnh của bài nào thì giữ bản của lượt trước */
 function metaKeepViews_(ads, old) {
   if (!ads || !old || ads === old) return;
@@ -89,10 +124,12 @@ function metaAdsFetch_(today) {
   try { // lỗi phần ảnh không chặn số của bài
     var views = metaViews_(Object.keys(out.info));
     Object.keys(views).forEach(function (id) { if (out.info[id]) out.info[id].view = views[id]; });
+    var missing = metaPostPictures_(out.info);
+    if (missing) out.pictureError = missing;
   } catch (e) { out.viewError = String(e && e.message || e); }
   return out;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ads: metaAds_, fetch: metaAdsFetch_, view: metaView_, keep: metaKeepViews_ };
+  module.exports = { ads: metaAds_, fetch: metaAdsFetch_, view: metaView_, keep: metaKeepViews_, pictures: metaPostPictures_ };
 }

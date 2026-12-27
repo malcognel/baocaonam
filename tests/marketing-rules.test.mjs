@@ -116,3 +116,23 @@ test('Apps Script: hỏi ảnh bài qua danh sách bài có lọc id, không dù
   assert.match(decodeURIComponent(urls[3]), /"field":"ad.id","operator":"IN","value":\["7"\]/);
   assert.deepEqual([out.info['7'].view.thumb, out.viewError], ['https://t', undefined]);
 });
+
+test('Apps Script: bài chỉ có ảnh đại diện trang thì lấy ảnh của bài đăng; thiếu quyền thì giữ nguyên và báo lỗi', () => {
+  const { pictures } = require('../apps-script/MarketingAds.gs');
+  const logo = 'https://cdn/v/t39.30808-1/logo.jpg';
+  const info = () => ({ a: { view: { thumb: logo, img: logo, post: '1_2' } }, b: { view: { thumb: 'https://t', img: 'https://t', post: '1_3' } } });
+  const urls = [];
+  let reply = (url) => (/fields=access_token/.test(url) ? { access_token: 'p' }
+    : { full_picture: 'https://anh', attachments: { data: [{ subattachments: { data: [{ media: { image: { src: 'https://1' } } }] } }] } });
+  Object.assign(globalThis, { metaBase_: () => 'https://graph.facebook.com/v/act_9', prop_: () => 's',
+    UrlFetchApp: { fetch: (url) => (urls.push(url), { getContentText: () => JSON.stringify(reply(url)) }) } });
+  const ok = info();
+  assert.equal(pictures(ok), '');
+  assert.deepEqual(ok.a.view, { thumb: 'https://anh', img: 'https://anh', post: '1_2', cards: ['https://1'] });
+  assert.equal(urls.length, 2);
+  assert.doesNotMatch(urls[1], /act_|[{} ]/);
+  reply = () => ({ error: { message: 'thiếu quyền' } });
+  const bad = info();
+  assert.equal(pictures(bad), 'Meta: thiếu quyền');
+  assert.equal(bad.a.view.img, logo);
+});
