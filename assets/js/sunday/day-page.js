@@ -42,7 +42,7 @@
       const cur = DM.sum(day, cm, keep);
       const baseList = DM.baseDays(days, day.d, flt.base);
       const base = DM.mean(baseList.map((x) => DM.sum(x, cm, keep)));
-      const baseName = !base ? '' : flt.base === 'avg7' ? `TB ${base.days} ngày trước` : U.dateS(baseList[0].d);
+      const baseName = !base ? '' : flt.base === 'avg7' ? `TB ${base.days} ngày trước` : flt.base === 'year' ? U.dateVN(baseList[0].d) : U.dateS(baseList[0].d);
       const vs = (a, b) => (base ? { delta: C.pct(a, b), cmpText: 'vs ' + baseName } : { sub: 'chưa có số ngày làm mốc' });
       if (day.partial) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa hết ngày: '), 'số lấy lúc xuất file, đừng so với ngày đã bán xong.'));
 
@@ -58,6 +58,12 @@
 
       const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
       lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
+
+      if (!keep) {
+        const from = SD.dayStats.shift(day.d, -28);
+        const before = days.filter((x) => x.d >= from && x.d < day.d && !x.partial).map((x) => DM.hours(x, cm));
+        lay.chart(h('div', { style: gap }, V.hourChart({ title: 'Bán theo giờ', color: '#6f7cff', cur: DM.hours(day, cm), base: SD.dayStats.meanHours(before) })));
+      }
 
       /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
       const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);

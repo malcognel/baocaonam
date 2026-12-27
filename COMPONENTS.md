@@ -23,6 +23,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 | Trang (route) | Kiểu | File chính | Ghi chú |
 |---|---|---|---|
 | Tổng quan chung (`total`) | A | `view-total.js` | hai hàng KPI (chưa VAT, gồm VAT) |
+| Tổng quan chung Theo ngày (`total-days`) | A | `total/day-page.js` | ô ngày luôn hiện; mốc và nguồn thu vào nút Bộ lọc trên điện thoại; hình ở `total/day-visual.js`, bảng ở `total/day-tables.js` |
 | Mục tiêu (`total-target`) | A | `total/target-page.js` | |
 | Xu hướng chung (`total-trends`) | B | `total/trends.js` | |
 | moments (`moments`) | A | `view-moments.js` | xem theo tháng hoặc theo ngày |
@@ -47,7 +48,13 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 - `parse-detail.js`: đọc file "Chi tiết doanh thu theo hóa đơn và mặt hàng", trả số tháng như file theo mặt hàng và thêm `days`. Không lấy tên, số điện thoại, ghi chú của khách.
 - `sales.months[tháng].days['YYYY-MM-DD'] = { n: [hóa đơn off, ký gửi, online], rows }`, `rows` cùng dạng dòng tháng.
-- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `latest`, `byWeekday`. Trang khác cần số theo ngày thì gọi ở đây.
+- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `latest`, `byWeekday`, `hours`. Trang khác cần số theo ngày thì gọi ở đây.
+- Giờ bán: `days[ngày].h = { 'HH': [hóa đơn off, DT off, hóa đơn ký gửi, DT ký gửi, hóa đơn online, DT online] }`. Tháng nhập trước khi có giờ thì không có `h`; nhập lại file chi tiết để thêm.
+- `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have`, `latest` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
+- `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.
+- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (`s-days`, `total-days`).
+- `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (`s-days`, `total-days`), `SD.vc.hourHeat` thứ × giờ (`total-days`).
+- `total/day-strip.js`: `SD.total.dayStrip(S)` thẻ ngày gần nhất đầu trang `total`.
 
 ## Bộ lọc và chip
 

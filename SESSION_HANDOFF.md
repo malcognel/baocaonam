@@ -2,6 +2,13 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Đã làm (27/12, đợt 5: theo ngày của Tổng quan chung)
+
+- Trang mới `#total-days`: đánh giá ngày đông vắng, so với mốc, 30 ngày, thời vụ 28 ngày hai năm, theo thứ, theo giờ, bản đồ nhiệt, món tăng giảm, bảng bán gì, bảng từng ngày.
+- Thẻ ngày gần nhất ở đầu Tổng quan chung.
+- File chi tiết đọc thêm cột Giờ; SUNDAY · Theo ngày có thêm biểu đồ bán theo giờ. Muốn có số SUNDAY theo ngày và giờ thì nhập file chi tiết trên máy tính rồi Ghi vào hệ thống.
+- 227/227 test đạt. Đã thử trên máy với dữ liệu thật ở khổ máy tính và điện thoại; chưa thử trên web thật.
+
 ## Đã làm (27/12, đợt 4: audit toàn bộ)
 - Doanh thu SUNDAY trước 01/2026 quy về chưa VAT (chia 1,08) ngay ở mô hình (`calc.js`, `day-model.js`), mọi trang so được giữa các năm.
 - File chi tiết nhiều tháng: tháng đã đủ chỉ thêm số theo ngày, giữ số và mã hàng đang có (file chi tiết dùng mã lúc bán). Tên hàng lấy bản mới nhất. Dòng tổng 0 nhưng từng kênh khác 0 được giữ.
@@ -17,7 +24,7 @@
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
 
 ## Trạng thái
-- Bản đang chạy: `20261227044235`, đã đẩy `main`. 224/224 test đạt.
+- Bản đang chạy: `20261227045912`, đã đẩy `main`. 227/227 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.

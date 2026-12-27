@@ -1,0 +1,61 @@
+/* Bảng của trang Tổng quan chung · Theo ngày: bán gì trong ngày (hai chuỗi) và từng ngày trong tháng */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const U = SD.u;
+  const V = SD.vc;
+  const DM = SD.dayModel;
+  const { SOURCES } = SD.total;
+  const NS = (SD.tday = SD.tday || {});
+
+  /* gộp món của ngày đang xem với trung bình các ngày mốc. Món bán ở ngày mốc mà hôm đó không bán vẫn có dòng */
+  function merge(chain, cur, baseSums, info) {
+    if (!cur) return [];
+    const base = DM.mean(baseSums);
+    const codes = new Set([...cur.keys(), ...(base ? base.bySku.keys() : [])]);
+    return [...codes].map((code) => {
+      const v = cur.get(code) || { q: 0, r: 0 };
+      const b = base && base.bySku.get(code);
+      return Object.assign({ chain, code, q: v.q, r: v.r, bq: base ? (b ? b.q : 0) : null, dr: base ? v.r - (b ? b.r : 0) : null }, info(code, v, b));
+    });
+  }
+
+  NS.items = (S, cur, base) => {
+    const sku = (code) => S.sales.products[code] || [code, 'Nhóm khác'];
+    const sd = merge('SUNDAY', cur.sdSum && cur.sdSum.bySku, base.map((x) => x.sdSum).filter(Boolean), (code) => ({ name: sku(code)[0], group: sku(code)[1] }));
+    /* moments có ngày chỉ lấy được tổng hóa đơn: ngày không có món thì không đem so món */
+    const withItems = base.filter((x) => x.moItems && x.moItems.size);
+    const names = new Map();
+    for (const x of [cur, ...withItems]) if (x.moItems) for (const [code, o] of x.moItems) names.set(code, o.name);
+    const mo = cur.moItems && cur.moItems.size ? merge('moments', cur.moItems, withItems.map((x) => ({ q: 0, r: 0, n: 0, bySku: x.moItems })), (code) => Object.assign({ name: names.get(code) || code, group: '' }, code === 'undefined' ? { code: '–' } : null)) : [];
+    return [...sd, ...mo];
+  };
+
+  NS.itemTable = (day, rows, baseName) => {
+    const one = (n) => (n === null ? '–' : Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+    return V.card('Bán gì ' + U.dateVN(day), baseName ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
+      rows, sort: { k: 'r', dir: 'desc' }, pageSize: 30, csv: 'ban-ngay-' + day, search: (x) => x.code + ' ' + x.name + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
+      cols: [
+        { k: 'chain', label: 'Chuỗi', get: (x) => x.chain },
+        { k: 'code', label: 'Mã', get: (x) => x.code },
+        { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
+        { k: 'group', label: 'Nhóm', get: (x) => x.group },
+        { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+        { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+        { k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one },
+        { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v === null ? '–' : (v > 0 ? '+' : '') + U.vnd(Math.round(v))) },
+      ] }).el);
+  };
+
+  /* rows: các ngày của tháng đang xem, đã cộng theo nguồn chọn, kèm lv (mức đông vắng) */
+  NS.dayTable = (month, rows, src, onDay) => V.card('Từng ngày trong ' + U.monthVN(month), 'Số chưa VAT. Bấm một dòng để xem ngày đó', U.dataTable({
+    rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: 'tung-ngay-' + month, onRow: (x) => onDay(x.d),
+    cols: [
+      { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
+      { k: 'lv', label: 'Mức', get: (x) => x.lv },
+      { k: 'v', label: 'Tổng', num: true, get: (x) => x.v, fmt: U.vnd },
+      ...SOURCES.filter((c) => src.has(c.k)).map((c) => ({ k: c.k, label: c.name, num: true, get: (x) => x.ch[c.k], fmt: (v) => (v === null ? '–' : U.vnd(v)) })),
+      { k: 'sdN', label: 'HĐ SUNDAY', num: true, get: (x) => x.sdN, fmt: (v) => (v === null ? '–' : U.int(v)) },
+      { k: 'moN', label: 'HĐ moments', num: true, get: (x) => x.moN, fmt: (v) => (v === null ? '–' : U.int(v)) },
+    ] }).el);
+})();

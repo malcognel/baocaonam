@@ -2,7 +2,6 @@
 (function () {
   'use strict';
   const SD = window.SD;
-  const { h } = SD.u;
   const U = SD.u;
   const V = SD.vc;
   const DM = SD.dayModel;
@@ -33,21 +32,8 @@
     }));
   };
 
-  /* mỗi hàng một tháng, mỗi ô một ngày; số trong ô tính bằng triệu đồng */
   NS.heat = (o) => {
-    const months = [...new Set(o.days.map((x) => x.m))].reverse();
-    const by = new Map(o.days.map((x) => [x.d, { x, r: DM.sum(x, o.cm, o.keep).r }]));
-    const paint = V.heatBg(Math.max(1, ...[...by.values()].map((v) => v.r)));
-    const cell = (m, day) => {
-      const d = m + '-' + String(day).padStart(2, '0');
-      const v = by.get(d);
-      if (!v) return h('td', { class: 'num' });
-      return h('td', { class: 'num', style: { background: paint(v.r), cursor: 'pointer', fontWeight: d === o.day ? '800' : '' }, title: `${U.dateVN(d)}: ${U.vnd(v.r)} đ${v.x.partial ? ' (chưa hết ngày)' : ''}`, onclick: () => o.onDay(d) }, Math.round(v.r / 1e6) + (v.x.partial ? '*' : ''));
-    };
-    const nums = Array.from({ length: 31 }, (_, i) => i + 1);
-    const vat = months.some((m) => m < '2026') ? '. Chưa VAT (trước 2026 = số trong file chia 1,08)' : '';
-    return V.card('Bản đồ nhiệt theo ngày', 'Triệu đồng. Màu đậm là ngày bán nhiều. * là ngày chưa hết. Bấm ô để xem ngày đó' + vat, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' },
-      h('thead', null, h('tr', null, h('th', null, 'Tháng'), nums.map((n) => h('th', { class: 'num' }, n)))),
-      h('tbody', null, months.map((m) => h('tr', null, h('td', null, U.monthVN(m)), nums.map((n) => cell(m, n))))))));
+    const vat = o.days.some((x) => x.m < '2026') ? '. Chưa VAT (trước 2026 = số trong file chia 1,08)' : '';
+    return V.dayHeat({ rows: o.days.map((x) => ({ d: x.d, r: DM.sum(x, o.cm, o.keep).r, partial: x.partial })), day: o.day, onDay: o.onDay, hint: vat });
   };
 })();

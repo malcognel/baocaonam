@@ -6,7 +6,7 @@
   const SD = (root.SD = root.SD || {});
   const P = SD.parse || require('./parse.js');
 
-  const COLS = { day: 'ngay', inv: 'so hd', sku: 'ma sku', name: 'ten hang hoa', group: 'nhom hang hoa', unit: 'don vi tinh', q: 'so luong', rev: 'doanh thu', store: 'ma cua hang' };
+  const COLS = { day: 'ngay', inv: 'so hd', sku: 'ma sku', name: 'ten hang hoa', group: 'nhom hang hoa', unit: 'don vi tinh', hour: 'gio', q: 'so luong', rev: 'doanh thu', store: 'ma cua hang' };
   const txt = (v) => (v === null || v === undefined ? '' : String(v).trim());
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : Number(txt(v).replace(/[\s,]/g, '')) || 0);
 
@@ -52,6 +52,13 @@
   /* bán ở kênh này, trả ở kênh kia thì tổng bằng 0 nhưng từng kênh khác 0: vẫn giữ dòng */
   const sold = (r) => r.slice(1).some((v) => v !== 0);
 
+  /* giờ bán: ô số sê-ri của Excel (phần lẻ là giờ) hoặc chuỗi "hh:mm"; không đọc được thì null */
+  function hourOf(v) {
+    if (typeof v === 'number') return v % 1 ? Math.floor((v % 1) * 24 + 1e-6) : null;
+    const m = /(\d{1,2}):\d{2}/.exec(txt(v));
+    return m && +m[1] < 24 ? +m[1] : null;
+  }
+
   /* số của một tháng: cộng từng ngày trước, làm tròn, rồi cộng tháng, để tổng tháng đúng bằng tổng các ngày */
   function oneMonth(month, dayLines, { col, period, products, fileName, today, last }) {
     const [y, m] = month.split('-').map(Number);
@@ -65,6 +72,7 @@
     for (const d of list) {
       const bySku = new Map();
       const bills = P.CHANNELS.map(() => new Set());
+      const hours = {}; // giờ -> doanh thu và số hóa đơn từng kênh
       for (const r of dayLines[d]) {
         const name = txt(r[col.name]);
         const sku = txt(r[col.sku]) || 'FEE:' + name;
@@ -79,11 +87,19 @@
           row[3 + ch * 2] += q;
           row[4 + ch * 2] += rev;
           bills[ch].add(txt(r[col.inv]));
+          const hh = col.hour >= 0 ? hourOf(r[col.hour]) : null;
+          if (hh !== null) {
+            const t = (hours[String(hh).padStart(2, '0')] = hours[String(hh).padStart(2, '0')] || P.CHANNELS.map(() => ({ bills: new Set(), r: 0 })));
+            t[ch].bills.add(txt(r[col.inv]));
+            t[ch].r += rev;
+          }
         } else unknown.set(store, (unknown.get(store) || 0) + 1);
         products[sku] = [name, txt(r[col.group]) || 'Nhóm khác', txt(r[col.unit]), P.parentOf(sku)];
       }
       const dayRows = [...bySku.values()].map((r) => r.map((v, i) => (i === 2 || (i > 2 && i % 2 === 0) ? Math.round(v) : v)));
       outDays[d] = { n: bills.map((s) => s.size), rows: dayRows.filter(sold) };
+      /* h: { 'giờ': [hóa đơn off, DT off, hóa đơn ký gửi, DT ký gửi, hóa đơn online, DT online] } */
+      if (Object.keys(hours).length) outDays[d].h = Object.fromEntries(Object.entries(hours).map(([hh, t]) => [hh, t.flatMap((x) => [x.bills.size, Math.round(x.r)])]));
       for (const r of dayRows) {
         const t = total.get(r[0]);
         if (!t) total.set(r[0], [...r]);

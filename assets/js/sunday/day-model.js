@@ -14,6 +14,20 @@
   /* trước 01/2026 số trong file đã gồm VAT 8%: quy về chưa VAT như calc.js */
   const net = (m, rows) => (m < '2026-01' ? rows.map((r) => r.map((v, i) => (i && i % 2 === 0 ? v / 1.08 : v))) : rows);
 
+  const netHours = (m, h) => (h && m < '2026-01' ? Object.fromEntries(Object.entries(h).map(([k, a]) => [k, a.map((v, i) => (i % 2 ? v / 1.08 : v))])) : h || null);
+
+  /* giờ bán của một ngày theo kênh: { giờ: [hóa đơn, doanh thu] }, file cũ không có giờ thì null */
+  function hours(day, cm) {
+    if (!day.h) return null;
+    const out = {};
+    for (const [hh, a] of Object.entries(day.h)) {
+      const t = [0, 0];
+      for (let i = 0; i < 3; i++) if (cm & (1 << i)) { t[0] += a[i * 2]; t[1] += a[i * 2 + 1]; }
+      if (t[0] || t[1]) out[hh] = t;
+    }
+    return out;
+  }
+
   /* mọi ngày của các tháng có số theo ngày, ngày không bán để trống. partial: xuất file khi chưa hết ngày đó */
   function list(sales) {
     const out = [];
@@ -24,7 +38,7 @@
       const imported = mo.at ? localDate(mo.at) : '9999';
       for (let d = m + '-01'; d <= last; d = shift(d, 1)) {
         const e = mo.days[d];
-        out.push({ d, m, n: e ? e.n : [0, 0, 0], rows: e ? net(m, e.rows) : [], partial: d >= imported });
+        out.push({ d, m, n: e ? e.n : [0, 0, 0], rows: e ? net(m, e.rows) : [], h: e ? netHours(m, e.h) : null, partial: d >= imported });
       }
     }
     return out;
@@ -66,11 +80,11 @@
     return { days: k, q: avg('q'), r: avg('r'), n: sums[0].n === null ? null : avg('n'), bySku };
   }
 
-  const BASES = [['week', 'Cùng thứ tuần trước'], ['prev', 'Hôm trước'], ['avg7', 'TB 7 ngày trước']];
+  const BASES = [['week', 'Cùng thứ tuần trước'], ['prev', 'Hôm trước'], ['avg7', 'TB 7 ngày trước'], ['year', 'Cùng thứ năm trước']];
   /* các ngày làm mốc so với ngày d; chỉ lấy ngày đã có số và đã hết ngày */
   function baseDays(days, d, mode) {
     const by = new Map(days.map((x) => [x.d, x]));
-    const offsets = mode === 'prev' ? [1] : mode === 'week' ? [7] : [1, 2, 3, 4, 5, 6, 7];
+    const offsets = mode === 'prev' ? [1] : mode === 'week' ? [7] : mode === 'year' ? [364] : [1, 2, 3, 4, 5, 6, 7];
     return offsets.map((n) => by.get(shift(d, -n))).filter((x) => x && !x.partial);
   }
 
@@ -89,6 +103,6 @@
     return acc.map((a) => ({ avg: a.days ? a.r / a.days : 0, days: a.days }));
   }
 
-  SD.dayModel = { BASES, list, sum, mean, baseDays, latest, byWeekday, shift };
+  SD.dayModel = { BASES, hours, list, sum, mean, baseDays, latest, byWeekday, shift };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.dayModel;
 })(typeof window !== 'undefined' ? window : globalThis);

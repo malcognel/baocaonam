@@ -1,0 +1,68 @@
+/* Hình của trang Tổng quan chung · Theo ngày: 30 ngày chồng nguồn, trung bình 28 ngày hai năm, theo thứ, món tăng giảm */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const U = SD.u;
+  const V = SD.vc;
+  const S = SD.dayStats;
+  const { SOURCES } = SD.total;
+  const NS = (SD.tday = SD.tday || {});
+
+  const WEEK = [1, 2, 3, 4, 5, 6, 0];
+  const NAME = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const money = { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y)} đ` } };
+  const back = (day, n) => Array.from({ length: n }, (_, i) => S.shift(day, i - n + 1));
+
+  /* o: all (mọi ngày đã cộng theo nguồn chọn), series (ngày đủ nguồn), day, src, onDay */
+  NS.recent = (o) => {
+    const by = new Map(o.all.map((x) => [x.d, x]));
+    const dates = back(o.day, 30);
+    const bars = SOURCES.filter((c) => o.src.has(c.k)).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (d === o.day ? '' : '80')), stack: 's', order: 2 }));
+    const line = { type: 'line', label: 'Trung bình 7 ngày', data: S.rolling(o.series, dates, 7), borderColor: '#e2b007', backgroundColor: '#e2b007', pointRadius: 0, tension: 0.3, stack: 'avg', order: 1 };
+    return V.card('30 ngày đến ngày đang xem', 'Cột đậm là ngày đang xem, đường vàng là trung bình 7 ngày. Bấm cột để chuyển ngày', U.chart({
+      type: 'bar',
+      data: { labels: dates.map((d) => U.dateS(d)), datasets: [...bars, line] },
+      options: { interaction: { mode: 'index', intersect: false }, onClick: (_, els) => { if (els.length && by.has(dates[els[0].index])) o.onDay(dates[els[0].index]); }, plugins: { legend: { position: 'bottom' }, tooltip: money }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
+    }));
+  };
+
+  /* thời vụ: trung bình 28 ngày, năm đang xem và năm trước đặt chồng theo ngày dương lịch */
+  NS.season = (o) => {
+    const year = Number(o.day.slice(0, 4));
+    const dates = Array.from({ length: 366 }, (_, i) => S.shift(year + '-01-01', i)).filter((d) => d.startsWith(String(year)));
+    const prev = dates.map((d) => (year - 1) + d.slice(4));
+    const set = (label, list, color, limit) => ({ label, data: S.rolling(o.series, list, 28).map((v, i) => (limit && list[i] > limit ? null : v)), borderColor: color, backgroundColor: color, pointRadius: 0, borderWidth: 2, tension: 0.3 });
+    return V.card('Thời vụ: trung bình 28 ngày', `Năm ${year} so với ${year - 1}. Đường cao hơn là giai đoạn bán mạnh hơn`, U.chart({
+      type: 'line',
+      data: { labels: dates.map((d) => d.slice(8) + '/' + d.slice(5, 7)), datasets: [set('Năm ' + year, dates, '#6f7cff', o.day), set('Năm ' + (year - 1), prev, '#a3a8c7')] },
+      options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: money }, scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { ticks: { callback: U.shortAxis } } } },
+    }));
+  };
+
+  NS.week = (o) => {
+    const from = S.shift(o.day, -55);
+    const list = o.series.filter((x) => !x.partial && x.d >= from && x.d <= o.day);
+    const wd = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+    const rows = WEEK.map((k) => { const same = list.filter((x) => wd(x.d) === k); return { k, days: same.length, avg: same.length ? same.reduce((a, x) => a + x.v, 0) / same.length : 0 }; });
+    return V.card('Thứ nào đông', 'Trung bình 8 tuần đến ngày đang xem, cột đậm là thứ của ngày đó', U.chart({
+      type: 'bar',
+      data: { labels: rows.map((r) => NAME[r.k]), datasets: [{ label: 'Trung bình', data: rows.map((r) => Math.round(r.avg)), backgroundColor: rows.map((r) => (r.k === wd(o.day) ? '#6f7cff' : '#6f7cff80')), borderRadius: 4 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` TB ${U.vnd(c.parsed.y)} đ (${rows[c.dataIndex].days} ngày)` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+    }));
+  };
+
+  /* items: [{ name, dr }]: 6 món tăng nhiều nhất và 6 món giảm nhiều nhất so với mốc */
+  NS.movers = (items, baseName) => {
+    const sorted = items.filter((x) => x.dr).sort((a, b) => b.dr - a.dr);
+    const list = [...sorted.filter((x) => x.dr > 0).slice(0, 6), ...sorted.filter((x) => x.dr < 0).slice(-6)];
+    if (!list.length) return null;
+    /* cắt giữa: tên cùng một dòng hàng chỉ khác nhau ở màu và cỡ cuối tên */
+    const max = window.innerWidth < 700 ? 22 : 46;
+    const short = (t) => (t.length > max ? t.slice(0, Math.floor(max * 0.35)) + '…' + t.slice(-Math.ceil(max * 0.65)) : t);
+    return V.card('Món làm ngày này khác đi', 'Chênh doanh thu so với ' + baseName + ': xanh là bán hơn, đỏ là bán kém', U.chart({
+      type: 'bar',
+      data: { labels: list.map((x) => short(x.name)), datasets: [{ data: list.map((x) => Math.round(x.dr)), backgroundColor: list.map((x) => (x.dr > 0 ? '#22c55e' : '#f0527a')), borderRadius: 4 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => list[c[0].dataIndex].name, label: (c) => ` ${U.vnd(c.parsed.x)} đ` } } }, scales: { x: { ticks: { callback: U.shortAxis } } } },
+    }));
+  };
+})();
