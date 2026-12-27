@@ -28,6 +28,11 @@
 - Trang Xu hướng & mùa vụ chung lọc theo nguồn, cửa hàng, nhóm hàng.
 - Bảng báo cáo từ 8 dòng có ô tìm và nút "Lọc cột"; báo cáo kỳ sale và chương trình nằm cuối trang Doanh số Online.
 
+## Đã làm (27/12, chưa đẩy)
+- Khuyến mãi theo logic MISA eShop: 5 hình thức chương trình, tab Thẻ voucher (chỉ khai báo, thống kê).
+- Mọi ngày hiển thị kèm "Hôm qua, Hôm nay, Ngày mai" hoặc thứ.
+- Ảnh quảng cáo bài đăng sẵn (`MarketingAds.gs`): lấy `full_picture` của bài. Chờ: deploy Apps Script và thêm quyền `pages_read_engagement` cho `META_TOKEN`; chưa thử với token thật.
+
 ## Điểm tiếp nối (26/12)
 - Trang Đơn hàng còn đơn gắn kỳ sale ngoài ngày của kỳ: chủ dự án đã được báo, chưa sửa.
 - Chưa kiểm: trang Khuyến mãi bằng tài khoản sales và tài khoản chỉ xem, dán từ Excel thật.
