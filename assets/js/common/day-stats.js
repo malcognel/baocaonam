@@ -56,6 +56,12 @@
     return { days: list.length, hours: out };
   }
 
-  SD.dayStats = { shift, rolling, level, total, meanHours, LEVEL: { high: 'Đông', mid: 'Bình thường', low: 'Vắng' } };
+  /* ngày mở sẵn của tab Theo ngày: hôm nay; hôm nay chưa có số thì ngày gần nhất có số. has(x): ngày có số */
+  function current(days, today, has) {
+    const list = days.filter((x) => x.d <= today && has(x));
+    return (list[list.length - 1] || days[days.length - 1] || {}).d || null;
+  }
+
+  SD.dayStats = { current, shift, rolling, level, total, meanHours, LEVEL: { high: 'Đông', mid: 'Bình thường', low: 'Vắng' } };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.dayStats;
 })(typeof window !== 'undefined' ? window : globalThis);

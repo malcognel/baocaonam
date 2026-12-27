@@ -69,13 +69,6 @@
     return days.filter((x) => [...need].every((k) => (k === 'mo' ? x.mo : x.sd))).map((x) => pick(x, need, keep));
   }
 
-  const latest = (days, src) => {
-    const done = [...days].reverse().filter((x) => !x.partial);
-    /* ưu tiên ngày mọi nguồn đang chọn đều có số */
-    const full = done.find((x) => have(x, src).size === src.size) || done.find((x) => have(x, src).size);
-    return (full || days[days.length - 1] || {}).d || null;
-  };
-
-  SD.totalDay = { build, have, pick, series, latest, momDay, maskOf };
+  SD.totalDay = { build, have, pick, series, momDay, maskOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.totalDay;
 })(typeof window !== 'undefined' ? window : globalThis);

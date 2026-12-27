@@ -14,6 +14,7 @@
   const gap = { marginTop: '14px' };
   const flt = { preset: 'last', from: null, to: null, ch: 'all', st: 'live' };
   const STATUS = { live: ['Trừ đơn hủy', (l) => !dropped(l)], sure: ['Trừ đơn hủy và đơn tạm', (l) => !dropped(l) && !isDraft(l.st)], done: ['Chỉ đơn hoàn thành', (l) => !dropped(l) && (/hoàn thành/i.test(l.st) || isReturn(l.st))], draft: ['Chỉ đơn tạm', (l) => isDraft(l.st)], all: ['Tất cả', () => true] };
+  Object.assign(SD.daily, { flt, STATUS, color }); // tab Theo ngày (daily/day-page.js) dùng chung
   let store = null;
   /* đơn đã nhập: một bản trong bộ nhớ, dùng chung cho trang báo cáo và trang nhập */
   SD.daily.cached = () => store;

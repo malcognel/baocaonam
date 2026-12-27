@@ -59,7 +59,6 @@ test('theo ngày: đủ mọi ngày, lọc kênh và nhóm, mốc so sánh', () 
   assert.equal(days.length, 9);
   assert.equal(days[1].rows.length, 0);
   assert.equal(days[8].partial, true);
-  assert.equal(M.latest(days), '2026-12-08');
   const first = M.sum(days[0], 7);
   assert.deepEqual([first.r, first.q, first.n], [350, 4, 2]);
   assert.equal(M.sum(days[0], 4).r, 100);

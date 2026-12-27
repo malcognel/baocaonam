@@ -13,17 +13,51 @@
   const money = { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y)} đ` } };
   const back = (day, n) => Array.from({ length: n }, (_, i) => S.shift(day, i - n + 1));
 
-  /* o: all (mọi ngày đã cộng theo nguồn chọn), series (ngày đủ nguồn), day, src, onDay */
+  /* o: all (mọi ngày đã cộng theo nguồn chọn), series (ngày đủ nguồn), day, src, onDay.
+     stack: [{ k, name, color }] khi nguồn không phải cửa hàng (vd. kênh của Doanh số Online), khóa khớp all[].ch */
   NS.recent = (o) => {
     const by = new Map(o.all.map((x) => [x.d, x]));
     const dates = back(o.day, 30);
-    const bars = SOURCES.filter((c) => o.src.has(c.k)).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (d === o.day ? '' : '80')), stack: 's', order: 2 }));
+    const bars = (o.stack || SOURCES.filter((c) => o.src.has(c.k))).filter(Boolean).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (d === o.day ? '' : '80')), stack: 's', order: 2 }));
     const line = { type: 'line', label: 'Trung bình 7 ngày', data: S.rolling(o.series, dates, 7), borderColor: '#e2b007', backgroundColor: '#e2b007', pointRadius: 0, tension: 0.3, stack: 'avg', order: 1 };
     return V.card('30 ngày đến ngày đang xem', 'Cột đậm là ngày đang xem, đường vàng là trung bình 7 ngày. Bấm cột để chuyển ngày', U.chart({
       type: 'bar',
       data: { labels: dates.map((d) => U.dateS(d)), datasets: [...bars, line] },
       options: { interaction: { mode: 'index', intersect: false }, onClick: (_, els) => { if (els.length && by.has(dates[els[0].index])) o.onDay(dates[els[0].index]); }, plugins: { legend: { position: 'bottom' }, tooltip: money }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
     }));
+  };
+
+  NS.baseName = (list, mode) => (!list.length ? '' : mode === 'avg7' ? `TB ${list.length} ngày trước` : mode === 'year' ? U.dateVN(list[0].d) : U.dateS(list[0].d));
+
+  /* hai thẻ: 7 ngày đến ngày đang xem (ngày chưa hết thì đến hôm trước) so 7 ngày trước và so năm trước */
+  NS.weekKpis = (series, day, partial) => {
+    const end = partial ? S.shift(day, -1) : day;
+    const last = S.total(series, end, 7);
+    const card = (title, back) => {
+      const other = S.total(series, S.shift(end, -back), 7);
+      return last === null || other === null ? V.kpi({ title, value: '–', sub: 'thiếu ngày để so' }) : V.kpi({ title, value: U.short(last), delta: SD.calc.pct(last, other), cmpText: 'vs ' + U.short(other) });
+    };
+    return [card('7 ngày qua so 7 ngày trước', 7), card('7 ngày qua so năm trước', 364)];
+  };
+
+  /* ngày đông, bình thường hay vắng so với 28 ngày trước đó */
+  NS.levelKpi = (series, day, partial) => {
+    const lv = S.level(series, day);
+    return V.kpi({ title: 'Ngày này', value: lv ? S.LEVEL[lv] : '–', sub: lv ? 'so với 28 ngày trước: Đông là 25% cao nhất, Vắng là 25% thấp nhất' : partial ? 'ngày chưa hết' : 'chưa đủ 14 ngày để xếp' });
+  };
+
+  /* thứ × giờ của 8 tuần đến ngày đang xem, cộng các chuỗi đang chọn (days: SD.totalDay.build) */
+  NS.hourGrid = (days, day, src) => {
+    const cm = SD.totalDay.maskOf(src);
+    const from = S.shift(day, -55);
+    const hoursOf = (x) => {
+      const out = {};
+      for (const m of [cm && x.sd ? SD.dayModel.hours(x.sd, cm) : null, src.has('mo') && x.mo ? x.mo.hours : null]) {
+        for (const [hh, [n, r]] of Object.entries(m || {})) { const t = out[hh] || (out[hh] = [0, 0]); t[0] += n; t[1] += r; }
+      }
+      return out;
+    };
+    return V.hourHeat(days.filter((x) => x.d >= from && x.d <= day && !x.partial).map((x) => ({ d: x.d, hours: hoursOf(x) })));
   };
 
   /* thời vụ: trung bình 28 ngày, năm đang xem và năm trước đặt chồng theo ngày dương lịch */

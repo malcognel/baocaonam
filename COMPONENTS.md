@@ -22,20 +22,18 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 | Trang (route) | Kiểu | File chính | Ghi chú |
 |---|---|---|---|
-| Tổng quan chung (`total`) | A | `view-total.js` | hai hàng KPI (chưa VAT, gồm VAT) |
-| Tổng quan chung Theo ngày (`total-days`) | A | `total/day-page.js` | ô ngày luôn hiện; mốc và nguồn thu vào nút Bộ lọc trên điện thoại; hình ở `total/day-visual.js`, bảng ở `total/day-tables.js` |
+| Tổng quan chung (`total`) | A | `view-total.js` | có tab Theo ngày; hai hàng KPI (chưa VAT, gồm VAT) |
 | Mục tiêu (`total-target`) | A | `total/target-page.js` | |
 | Xu hướng chung (`total-trends`) | B | `total/trends.js` | |
-| moments (`moments`) | A | `view-moments.js` | xem theo tháng hoặc theo ngày |
+| moments (`moments`) | A | `view-moments.js` | có tab Theo ngày; phần dùng chung ở `moments/day-extras.js` |
 | moments Xu hướng (`m-trends`) | B | `view-moments-more.js` | |
 | moments Nhóm hàng, Mã hàng, Biến động (`m-groups`, `m-items`, `m-movers`) | A | `view-moments-more.js` | |
-| SUNDAY tổng quan (`overview`) | A | `view-overview.js` | |
-| SUNDAY Theo ngày (`s-days`) | A | `sunday/day-page.js` | ô chọn ngày và mốc so sánh luôn hiện (thanh lọc kênh chung đã có nút Bộ lọc); hình ở `sunday/day-visual.js` |
+| SUNDAY tổng quan (`overview`) | A | `view-overview.js` | có tab Theo ngày (tab này ẩn ô Kỳ của thanh lọc) |
 | SUNDAY Xu hướng (`trends`) | B | `view-trends.js` | |
 | Nhóm hàng, Mã cha & mã hàng, Kênh bán, Biến động (`groups`, `products`, `channels`, `movers`) | A | `view-catalog.js`, `view-trends.js` | |
 | Báo cáo tồn kho (`stockrep`) | A | `view-stockrep.js` | |
 | Tồn kho & nhập hàng (`inventory`) | A | `view-inventory.js` | thẻ tóm tắt đóng vai KPI; tham số cảnh báo ở cuối trang |
-| Doanh số Online (`daily`) | A | `view-daily.js` | |
+| Doanh số Online (`daily`) | A | `view-daily.js` | có tab Theo ngày |
 | Online Xu hướng (`d-trends`) | B | `daily/trends.js` | |
 | Đơn hàng, Sản phẩm Online (`d-orders`, `d-products`) | C | `orders/page.js`, `products/page.js` | |
 | Khuyến mãi (`d-promo`) | C | `orders/promo-page.js` | tab đứng trên bộ lọc; chưa dùng `V.page` |
@@ -44,17 +42,33 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 | Nhập đơn hàng, Dữ liệu & Import (`d-import`, `data`) | D | `view-daily-import.js`, `view-data.js` | chưa dùng `V.page` |
 | Tài khoản (`accounts`) | E | `accounts/page.js` | chưa dùng `V.page` |
 
+## Tab Theo kỳ / Theo ngày của dashboard
+
+- Không có trang "Theo ngày" riêng trong menu. Dashboard có ngày thì khai `dayView`, `daySub` trong `shell/routes.js`; `app.js` gọi `shell/day-tabs.js` để vẽ tab và chọn view.
+
+| Dashboard | View tab Theo ngày | File |
+|---|---|---|
+| `total` | `total-days` | `total/day-page.js` |
+| `moments` | `m-days` | `view-moments.js`, `moments/day-extras.js` |
+| `overview` | `s-days` | `sunday/day-page.js` |
+| `daily` | `daily-day` | `daily/day-page.js`, `daily/day-model.js` (có test) |
+
+- Đổi tab: `S.showTab(id, 'period' | 'day', ngày?)`. Link cũ `#total-days`, `#s-days` vẫn mở được.
+- Tab Theo ngày mở ở **hôm nay** (`SD.dayStats.current`); hôm nay chưa có số thì ngày gần nhất có số, kèm cảnh báo `V.staleDay`. Ngày người dùng chọn nằm ở `S.dayPick[id]`, đổi trang hay đổi tab thì về hôm nay. Ngày chưa hết thì không tính phần trăm tăng giảm.
+- `common/day-controls.js`: `V.viewTabs(mode, onPick)` (class `.viewtabs`), `V.dayNav({ dates, day, onDay })` hàng ‹ ngày ›, `V.baseRow(mốc, onPick)` hàng So với, `V.staleDay(day, today, picked)`.
+- `total/day-visual.js` (`SD.tday`), dùng chung bốn tab: `recent` (có `stack` khi nguồn không phải cửa hàng), `season`, `week`, `movers`, `baseName`, `weekKpis`, `levelKpi`, `hourGrid`. `total/day-tables.js`: `itemTable(day, rows, baseName, { hide, csv })`, `dayTable(month, rows, src, onDay, { cols, hint, csv })`, `merge`.
+
 ## Số bán theo ngày của SUNDAY
 
 - `parse-detail.js`: đọc file "Chi tiết doanh thu theo hóa đơn và mặt hàng", trả số tháng như file theo mặt hàng và thêm `days`. Không lấy tên, số điện thoại, ghi chú của khách.
 - `sales.months[tháng].days['YYYY-MM-DD'] = { n: [hóa đơn off, ký gửi, online], rows }`, `rows` cùng dạng dòng tháng.
-- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `latest`, `byWeekday`, `hours`, `lastImport`. Trang trống vì chưa có số theo ngày thì dùng `SD.sday.whyNoDays(sales)` (`sunday/day-visual.js`) để nói lần nhập gần nhất dùng file nào. Trang khác cần số theo ngày thì gọi ở đây.
+- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `byWeekday`, `hours`, `lastImport`. Trang trống vì chưa có số theo ngày thì dùng `SD.sday.whyNoDays(sales)` (`sunday/day-visual.js`) để nói lần nhập gần nhất dùng file nào. Trang khác cần số theo ngày thì gọi ở đây.
 - Giờ bán: `days[ngày].h = { 'HH': [hóa đơn off, DT off, hóa đơn ký gửi, DT ký gửi, hóa đơn online, DT online] }`. Tháng nhập trước khi có giờ thì không có `h`; nhập lại file chi tiết để thêm.
-- `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have`, `latest` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
+- `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
 - `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.
-- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (`s-days`, `total-days`).
-- `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (`s-days`, `total-days`), `SD.vc.hourHeat` thứ × giờ (`total-days`).
-- `total/day-strip.js`: `SD.total.dayStrip(S)` thẻ ngày gần nhất đầu trang `total`.
+- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày).
+- `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (tab Theo ngày), `SD.vc.hourHeat` thứ × giờ (tab Theo ngày).
+- `total/day-strip.js`: `SD.total.dayStrip(S)` thẻ ngày hiện hành đầu trang `total`, nút mở tab Theo ngày.
 
 ## Bộ lọc và chip
 

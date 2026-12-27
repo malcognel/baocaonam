@@ -94,9 +94,6 @@
     return offsets.map((n) => by.get(shift(d, -n))).filter((x) => x && !x.partial);
   }
 
-  /* ngày mở sẵn: ngày gần nhất đã bán xong */
-  const latest = (days) => ([...days].reverse().find((x) => !x.partial && x.rows.length) || days[days.length - 1] || {}).d || null;
-
   /* doanh thu trung bình theo thứ (0 = Chủ nhật), chỉ tính ngày đã hết */
   function byWeekday(days, cm, keep) {
     const acc = Array.from({ length: 7 }, () => ({ r: 0, days: 0 }));
@@ -109,6 +106,6 @@
     return acc.map((a) => ({ avg: a.days ? a.r / a.days : 0, days: a.days }));
   }
 
-  SD.dayModel = { BASES, lastImport, hours, list, sum, mean, baseDays, latest, byWeekday, shift };
+  SD.dayModel = { BASES, lastImport, hours, list, sum, mean, baseDays, byWeekday, shift };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.dayModel;
 })(typeof window !== 'undefined' ? window : globalThis);

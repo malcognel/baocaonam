@@ -35,7 +35,12 @@ test('gộp hai chuỗi: tổng chưa VAT, chỉ so những ngày có đủ ngu�
   assert.equal(days[0].mo.hours['08'][1], 200);
   assert.deepEqual([...T.have(days[2], src)], ['mo']);
   assert.deepEqual(T.series(days, src).map((x) => x.d), ['2026-12-01']);
-  assert.equal(T.latest(days, src), '2026-12-01');
+  /* tab Theo ngày mở ở hôm nay; hôm nay chưa có số thì ngày gần nhất có số; không lấy ngày sau hôm nay */
+  const has = (x) => T.have(x, src).size;
+  assert.equal(S.current(days, '2026-12-03', has), '2026-12-03');
+  assert.equal(S.current(days, '2026-12-09', has), '2026-12-03');
+  assert.equal(S.current(days, '2026-12-02', has), '2026-12-02');
+  assert.equal(S.current(days, '2026-12-01', has), '2026-12-01');
 });
 
 test('mức đông vắng, trung bình trượt, tổng khoảng, giờ bình thường', () => {
@@ -57,4 +62,15 @@ test('nhập file không có số theo ngày: cảnh báo trước khi ghi, và 
   assert.ok(D.previewSales(sales, parsed).issues.some((i) => /không có số theo ngày/.test(i.text)));
   D.applySales(sales, parsed, '2026-12-27T03:00:00Z');
   assert.deepEqual(DM.lastImport(sales), { at: '2026-12-27T03:00:00Z', file: 'theo-mat-hang.xlsx', daily: false });
+});
+
+test('Online theo ngày: đơn, giờ, món; ngày không đơn trong tháng đã nhập là 0', () => {
+  const O = require('../assets/js/daily/day-model.js');
+  const line = (d, time, key, q, net, ch) => ({ d, time, key, q, net, gross: net + 10, disc: 10, voucher: 0, ch, sku: 'A', name: 'Áo' });
+  const days = O.build([line('2026-12-01', '09:30', 'x', 1, 100, 'Shopee'), line('2026-12-01', '09:30', 'x', 1, 50, 'Shopee'), line('2026-12-01', '14:00', 'y', -1, -30, 'Zalo'), line('2026-12-03', '10:00', 'z', 2, 200, 'Zalo')], '2026-12-03');
+  assert.deepEqual(days.map((x) => x.d), ['2026-12-01', '2026-12-02', '2026-12-03']);
+  assert.deepEqual([days[0].v, days[0].n, days[0].q, days[0].disc], [120, 1, 1, 30]);
+  assert.deepEqual(days[0].hours, { '09': [1, 150], 14: [0, -30] });
+  assert.deepEqual([days[1].v, days[1].n], [0, 0]);
+  assert.equal(days[2].partial, true);
 });

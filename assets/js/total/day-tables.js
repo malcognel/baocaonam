@@ -20,6 +20,7 @@
     });
   }
 
+  NS.merge = merge;
   NS.items = (S, cur, base) => {
     const sku = (code) => S.sales.products[code] || [code, 'Nhóm khác'];
     const sd = merge('SUNDAY', cur.sdSum && cur.sdSum.bySku, base.map((x) => x.sdSum).filter(Boolean), (code) => ({ name: sku(code)[0], group: sku(code)[1] }));
@@ -31,10 +32,11 @@
     return [...sd, ...mo];
   };
 
-  NS.itemTable = (day, rows, baseName) => {
+  /* opt: hide (khóa cột không dùng), csv (null = không cho xuất) */
+  NS.itemTable = (day, rows, baseName, opt = {}) => {
     const one = (n) => (n === null ? '–' : Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
     return V.card('Bán gì ' + U.dateVN(day), baseName ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
-      rows, sort: { k: 'r', dir: 'desc' }, pageSize: 30, csv: 'ban-ngay-' + day, search: (x) => x.code + ' ' + x.name + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
+      rows, sort: { k: 'r', dir: 'desc' }, pageSize: 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => x.code + ' ' + x.name + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
       cols: [
         { k: 'chain', label: 'Chuỗi', get: (x) => x.chain },
         { k: 'code', label: 'Mã', get: (x) => x.code },
@@ -44,18 +46,23 @@
         { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
         { k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one },
         { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v === null ? '–' : (v > 0 ? '+' : '') + U.vnd(Math.round(v))) },
-      ] }).el);
+      ].filter((c) => !(opt.hide || []).includes(c.k)) }).el);
   };
 
   /* rows: các ngày của tháng đang xem, đã cộng theo nguồn chọn, kèm lv (mức đông vắng) */
-  NS.dayTable = (month, rows, src, onDay) => V.card('Từng ngày trong ' + U.monthVN(month), 'Số chưa VAT. Bấm một dòng để xem ngày đó', U.dataTable({
-    rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: 'tung-ngay-' + month, onRow: (x) => onDay(x.d),
+  /* cols: cột sau Tổng và các nguồn; mặc định số hóa đơn hai chuỗi */
+  const BILLS = [
+    { k: 'sdN', label: 'HĐ SUNDAY', num: true, get: (x) => x.sdN, fmt: (v) => (v === null ? '–' : U.int(v)) },
+    { k: 'moN', label: 'HĐ moments', num: true, get: (x) => x.moN, fmt: (v) => (v === null ? '–' : U.int(v)) },
+  ];
+  /* opt: cols, hint, csv (null = không cho xuất) */
+  NS.dayTable = (month, rows, src, onDay, opt = {}) => V.card('Từng ngày trong ' + U.monthVN(month), opt.hint || 'Số chưa VAT. Bấm một dòng để xem ngày đó', U.dataTable({
+    rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: opt.csv === undefined ? 'tung-ngay-' + month : opt.csv, onRow: (x) => onDay(x.d),
     cols: [
       { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
       { k: 'lv', label: 'Mức', get: (x) => x.lv },
       { k: 'v', label: 'Tổng', num: true, get: (x) => x.v, fmt: U.vnd },
       ...SOURCES.filter((c) => src.has(c.k)).map((c) => ({ k: c.k, label: c.name, num: true, get: (x) => x.ch[c.k], fmt: (v) => (v === null ? '–' : U.vnd(v)) })),
-      { k: 'sdN', label: 'HĐ SUNDAY', num: true, get: (x) => x.sdN, fmt: (v) => (v === null ? '–' : U.int(v)) },
-      { k: 'moN', label: 'HĐ moments', num: true, get: (x) => x.moN, fmt: (v) => (v === null ? '–' : U.int(v)) },
+      ...(opt.cols || BILLS),
     ] }).el);
 })();

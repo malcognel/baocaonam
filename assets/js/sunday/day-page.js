@@ -9,7 +9,7 @@
   const V = SD.vc;
   const DM = SD.dayModel;
   const NS = (SD.sday = SD.sday || {});
-  const flt = { day: null, base: 'week' };
+  const flt = { base: 'week' };
 
   const gap = { marginTop: '14px' };
 
@@ -29,32 +29,41 @@
         lay.alert(V.banner('info', h('b', null, 'SUNDAY chưa có số theo ngày.'), ...NS.whyNoDays(S.sales)));
         return;
       }
-      if (!days.some((x) => x.d === flt.day)) flt.day = DM.latest(days);
-      const at = days.findIndex((x) => x.d === flt.day);
-      const day = days[at];
-      const go = (d) => { flt.day = d; draw(); };
-      const step = (n, label) => h('button', { class: 'btn', disabled: !days[at + n], onclick: () => go(days[at + n].d) }, label);
+      const today = SD.tday.today();
+      const picked = days.some((x) => x.d === S.dayPick.overview);
+      const shown = picked ? S.dayPick.overview : SD.dayStats.current(days, today, (x) => x.rows.length);
+      const day = days.find((x) => x.d === shown);
+      const go = (d) => { S.dayPick.overview = d; draw(); };
       /* ô chọn ngày luôn hiện, không thu vào nút Bộ lọc: thanh lọc kênh phía trên đã có nút đó */
       lay.filter(h('div', { class: 'card' },
-        V.chipRow('Ngày', step(-1, '‹ Trước'), V.dateInput(day.d, (v) => go(days.some((x) => x.d === v) ? v : day.d), { min: days[0].d, max: days[days.length - 1].d, 'aria-label': 'Ngày xem' }), step(1, 'Sau ›')),
-        V.chipRow('So với', DM.BASES.map(([k, label]) => V.chip(label, { on: flt.base === k, onClick: () => { flt.base = k; draw(); } })))));
+        V.dayNav({ dates: days.map((x) => x.d), day: day.d, onDay: go }),
+        V.baseRow(flt.base, (k) => { flt.base = k; draw(); })));
 
       const cur = DM.sum(day, cm, keep);
       const baseList = DM.baseDays(days, day.d, flt.base);
       const base = DM.mean(baseList.map((x) => DM.sum(x, cm, keep)));
-      const baseName = !base ? '' : flt.base === 'avg7' ? `TB ${base.days} ngày trước` : flt.base === 'year' ? U.dateVN(baseList[0].d) : U.dateS(baseList[0].d);
-      const vs = (a, b) => (base ? { delta: C.pct(a, b), cmpText: 'vs ' + baseName } : { sub: 'chưa có số ngày làm mốc' });
+      const baseName = SD.tday.baseName(baseList, flt.base);
+      /* ngày chưa hết thì không tính tăng giảm, tránh so nửa ngày với cả ngày */
+      const vs = (a, b) => (day.partial ? { sub: 'ngày chưa hết' } : base ? { delta: C.pct(a, b), cmpText: 'vs ' + baseName } : { sub: 'chưa có số ngày làm mốc' });
+      lay.alert(V.staleDay(day.d, today, picked));
       if (day.partial) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa hết ngày: '), 'số lấy lúc xuất file, đừng so với ngày đã bán xong.'));
 
       const gaps = Object.keys(S.sales.months).filter((m) => m >= days[0].m && !S.sales.months[m].days).sort();
       if (gaps.length) lay.alert(V.banner('info', 'Chưa có số theo ngày của ' + gaps.map((m) => U.monthVN(m)).join(', ') + '. Nhập file chi tiết của các tháng đó để xem.'));
 
       const perBill = cur.n ? cur.r / cur.n : 0;
+      /* chuỗi ngày theo đúng kênh và nhóm đang lọc, cho các khối dùng chung với Tổng quan chung */
+      const src = new Set(['off', 'kg', 'onl'].filter((_, i) => cm & (1 << i)));
+      const all = SD.totalDay.build(S.sales, null, SD.tday.today());
+      const series = SD.totalDay.series(all, src, keep);
+
       lay.kpi(V.kpiGrid({},
         V.kpi(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r))),
         V.kpi(Object.assign({ title: 'Số lượng bán', value: U.int(cur.q), unit: 'cái' }, vs(cur.q, base && base.q))),
         cur.n === null ? V.kpi({ title: 'Số hóa đơn', value: '–', sub: 'bỏ lọc nhóm hàng để xem' }) : V.kpi(Object.assign({ title: 'Số hóa đơn', value: U.int(cur.n) }, vs(cur.n, base && base.n))),
-        cur.n === null ? null : V.kpi(Object.assign({ title: 'Trung bình mỗi hóa đơn', value: U.short(perBill) }, vs(perBill, base && base.n ? base.r / base.n : 0)))));
+        cur.n === null ? null : V.kpi(Object.assign({ title: 'Trung bình mỗi hóa đơn', value: U.short(perBill) }, vs(perBill, base && base.n ? base.r / base.n : 0))),
+        SD.tday.levelKpi(series, day.d, day.partial),
+        SD.tday.weekKpis(series, day.d, day.partial)));
 
       const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
       lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
@@ -65,6 +74,10 @@
         lay.chart(h('div', { style: gap }, V.hourChart({ title: 'Bán theo giờ', color: '#6f7cff', cur: DM.hours(day, cm), base: SD.dayStats.meanHours(before) })));
       }
 
+      lay.chart(h('div', { style: gap }, SD.tday.season({ series, day: day.d })));
+      const hours = keep ? null : SD.tday.hourGrid(all, day.d, src);
+      if (hours) lay.chart(h('div', { style: gap }, hours));
+
       /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
       const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);
       const items = [...skus].map((sku) => {
@@ -73,6 +86,8 @@
         return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
       });
       const one = (n) => (Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+      const movers = base ? SD.tday.movers(items, baseName) : null;
+      if (movers) lay.chart(h('div', { style: gap }, movers));
       lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), base ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
         rows: items, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
         search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',

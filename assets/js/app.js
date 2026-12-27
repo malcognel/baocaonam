@@ -10,7 +10,7 @@
     role: SD.data.getSettings().cloudRole, loading: false, gateMsg: null,
     perms: SD.perms.of(SD.data.getSettings().cloudRole, SD.data.getSettings().cloudPerms),
     flt: { preset: 'last', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
-    route: 'total',
+    route: 'total', tab: {}, dayPick: {},
   });
   const ROUTES = SD.ROUTES;
   const hasData = () => !!(S.M && S.M.months.length);
@@ -109,7 +109,7 @@
         S.perms.data && h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),
         S.perms.data && h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF'))); // in ra PDF là xuất file, tài khoản nhân viên không có
-    const view = SD.views[route.id];
+    const { view, bar, tabs } = SD.dayTabs.of(S, route, top);
     let content;
     try { content = view(S); } catch (e) { console.error(e); content = h('div', { class: 'banner err' }, 'Lỗi hiển thị: ' + e.message); }
     // thanh trên cùng + menu trượt cho điện thoại (ẩn trên máy tính bằng CSS)
@@ -120,11 +120,12 @@
       S.perms.data && h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
-    appEl.append(mbar, scrim, SD.sidebar(S), h('div', { class: 'main' }, top, h('div', { class: 'content' }, route.filters ? filterBar(route) : null, content)));
+    appEl.append(mbar, scrim, SD.sidebar(S), h('div', { class: 'main' }, top, h('div', { class: 'content' }, tabs, route.filters ? filterBar(bar) : null, content)));
     root.replaceChildren(appEl);
     window.scrollTo(0, 0);
   }
   S.render = render;
+  S.showTab = (id, mode, day) => SD.dayTabs.show(S, id, mode, day);
   S.navOpen = {};
   S.go = (id) => { location.hash = id; };
 
@@ -141,8 +142,9 @@
 
   window.addEventListener('hashchange', () => {
     if (keyFromHash()) { S.route = 'total'; refresh(true); return; }
+    const old = SD.dayTabs.unalias(S);
     const id = location.hash.slice(1);
-    if (ROUTES.some((r) => r.id === id) && id !== S.route && SD.perms.canSee(S.perms, id)) { S.route = id; S.navOpen = {}; SD.vc.filterOpen = false; render(); }
+    if (ROUTES.some((r) => r.id === id) && (id !== S.route || old) && SD.perms.canSee(S.perms, id)) { S.route = id; S.navOpen = {}; S.dayPick = {}; SD.vc.filterOpen = false; render(); }
   });
 
   /* tải bản mới từ Drive. Đang trống dữ liệu thì hiện màn hình chờ. */
@@ -179,6 +181,7 @@
     keyFromHash();
     rebuild();
     /* tải lại thì ở nguyên trang đang xem (theo #… trên thanh địa chỉ); mở web không kèm #… thì vào trang đầu */
+    SD.dayTabs.unalias(S);
     const asked = location.hash.slice(1);
     const stay = ROUTES.some((r) => r.id === asked) && SD.perms.canSee(S.perms, asked);
     S.route = stay ? asked : SD.perms.home(S.perms);

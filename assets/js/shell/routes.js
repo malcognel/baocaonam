@@ -25,20 +25,21 @@
   };
   SD.icon = (k) => h('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k]}"/></svg>` });
 
+  /* link cũ của hai trang Theo ngày: mở dashboard tương ứng ở tab Theo ngày */
+  SD.DAY_ALIAS = { 'total-days': 'total', 's-days': 'overview' };
+
   SD.ROUTES = [
-    { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'globe', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
-    { id: 'total-days', parent: 'total', label: 'Theo ngày', title: 'Tổng quan chung · Theo ngày', ic: 'bars', filters: false, sub: 'Ngày đông hay vắng, bán gì, bán giờ nào, thời vụ' },
+    { id: 'total', dayView: 'total-days', daySub: 'Ngày đông hay vắng, bán gì, bán giờ nào, thời vụ', label: 'TỔNG QUAN CHUNG', ic: 'globe', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
     { id: 'total-target', parent: 'total', label: 'Mục tiêu', title: 'Tổng quan chung · Mục tiêu', ic: 'target', filters: false, sub: 'Mục tiêu doanh thu theo tháng, theo năm: đề xuất, đánh giá tiến độ' },
     { id: 'total-trends', parent: 'total', label: 'Xu hướng & mùa vụ', title: 'Tổng quan chung · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'SUNDAY + moments so theo tháng, theo năm, lũy kế' },
     { line: true },
-    { id: 'moments', label: 'moments', ic: 'coffee', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
+    { id: 'moments', dayView: 'm-days', daySub: 'moments theo ngày: đông hay vắng, bán gì, bán giờ nào', label: 'moments', ic: 'coffee', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },
     { id: 'm-trends', parent: 'moments', label: 'Xu hướng & mùa vụ', title: 'moments · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'm-groups', parent: 'moments', label: 'Nhóm hàng', title: 'moments · Nhóm hàng', ic: 'group', filters: false, sub: 'Cơ cấu và thay đổi theo nhóm món' },
     { id: 'm-items', parent: 'moments', label: 'Mã hàng', title: 'moments · Mã hàng', ic: 'box', filters: false, sub: 'Chi tiết từng món, phân hạng ABC' },
     { id: 'm-movers', parent: 'moments', label: 'Biến động', title: 'moments · Biến động', ic: 'move', filters: false, sub: 'Món tăng, giảm, mới bán, ngừng bán' },
     { line: true },
-    { id: 'overview', label: 'SUNDAY in HOI AN', ic: 'shopbag', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
-    { id: 's-days', parent: 'overview', label: 'Theo ngày', title: 'SUNDAY · Theo ngày', ic: 'bars', filters: 'noRange', sub: 'Bán gì trong ngày, ngày đông ngày vắng' },
+    { id: 'overview', dayView: 's-days', daySub: 'Bán gì trong ngày, ngày đông ngày vắng', label: 'SUNDAY in HOI AN', ic: 'shopbag', filters: true, sub: 'Bức tranh doanh thu cho điều hành' },
     { id: 'trends', parent: 'overview', label: 'Xu hướng & mùa vụ', ic: 'trend', filters: 'noRange', sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'groups', parent: 'overview', label: 'Nhóm hàng', ic: 'group', filters: true, sub: 'Cơ cấu và tăng trưởng theo nhóm hàng' },
     { id: 'products', parent: 'overview', label: 'Mã cha & mã hàng', ic: 'box', filters: true, sub: 'Chi tiết từng mã cha, biến thể, phân hạng ABC' },
@@ -48,7 +49,7 @@
     { id: 'inventory', parent: 'overview', label: 'Tồn kho & nhập hàng', ic: 'stock', filters: false, sub: 'Cảnh báo nhập hàng theo mã cha' },
     { id: 'data', parent: 'overview', label: 'Dữ liệu & Import', ic: 'data', filters: false, sub: 'Cập nhật file mới, đồng bộ Drive' },
     { line: true },
-    { id: 'daily', label: 'Doanh số Online', ic: 'bed', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
+    { id: 'daily', dayView: 'daily-day', daySub: 'Đơn trong ngày: đông hay vắng, bán gì, bán giờ nào', label: 'Doanh số Online', ic: 'bed', filters: false, sub: 'Đơn hàng Shopee, Facebook, Zalo, website nhập mỗi ngày' },
     { id: 'd-import', parent: 'daily', label: 'Nhập đơn hàng', title: 'Doanh số Online · Nhập đơn hàng', ic: 'data', filters: false, sub: 'File Excel cả tháng từ KiotViet và mshopkeeper' },
     { id: 'd-orders', parent: 'daily', label: 'Đơn hàng', title: 'Doanh số Online · Đơn hàng', ic: 'receipt', filters: false, sub: 'Mỗi dòng một đơn, bấm vào để xem phiếu hóa đơn' },
     { id: 'd-promo', parent: 'daily', label: 'Khuyến mãi', title: 'Doanh số Online · Khuyến mãi', ic: 'gift', filters: false, sub: 'Kỳ sale và chương trình khuyến mãi từng tháng, số đơn và doanh thu' },
