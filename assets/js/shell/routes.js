@@ -17,6 +17,7 @@
     move: 'M7 17l5-5-5-5M13 17l5-5-5-5',
     stock: 'M3 7l9-4 9 4v10l-9 4-9-4V7zM12 11v10M3 7l9 4 9-4',
     data: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3',
+    target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12h.01',
     gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0',
     receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
@@ -26,6 +27,7 @@
 
   SD.ROUTES = [
     { id: 'total', label: 'TỔNG QUAN CHUNG', ic: 'globe', filters: false, sub: 'SUNDAY (Offline Hội An, Ký gửi, Online) + moments theo tháng, quý, năm' },
+    { id: 'total-target', parent: 'total', label: 'Mục tiêu', title: 'Tổng quan chung · Mục tiêu', ic: 'target', filters: false, sub: 'Mục tiêu doanh thu theo tháng, theo năm: đề xuất, đánh giá tiến độ' },
     { id: 'total-trends', parent: 'total', label: 'Xu hướng & mùa vụ', title: 'Tổng quan chung · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'SUNDAY + moments so theo tháng, theo năm, lũy kế' },
     { line: true },
     { id: 'moments', label: 'moments', ic: 'coffee', filters: false, sub: 'Chuỗi moments (dữ liệu CukCuk): doanh thu theo ngày, mặt hàng bán chạy' },

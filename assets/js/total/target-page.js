@@ -1,0 +1,123 @@
+/* Trang Tổng quan chung · Mục tiêu: tháng đang chạy (thẻ TG.card), đánh giá cả năm, bảng 12 tháng, đề xuất năm.
+   Tháng chưa lưu mục tiêu (từ tháng này trở đi) hiện số đề xuất và ghi rõ là đề xuất. */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const TG = SD.target;
+  const SRC = ['off', 'kg', 'onl', 'mo']; // 3 cửa hàng SUNDAY và moments
+  const PICK = { all: SRC, sd: ['off', 'kg', 'onl'], off: ['off'], kg: ['kg'], onl: ['onl'], mo: ['mo'] };
+  const flt = { year: null, src: 'all', level: 'mid' };
+  let pulledAt = 0;
+
+  (SD.views = SD.views || {})['total-target'] = (S) => {
+    const U = SD.u;
+    const { h } = U;
+    const V = SD.vc;
+    const goals = SD.hub.goals;
+    const root = h('div');
+    const canEdit = !!S.perms.manageData;
+    const today = SD.periods.today();
+    const now = today.slice(0, 7);
+    const year0 = Number(today.slice(0, 4));
+    if (!flt.year) flt.year = year0 + 1;
+    let failed = null;
+
+    /* 12 tháng của một nguồn: mục tiêu đã lưu, hoặc đề xuất (từ tháng này trở đi), và số đã đạt */
+    function monthsOf(src, plan) {
+      const level = plan && plan.levels.find((x) => x.key === flt.level);
+      const ser = TG.series(S, src);
+      return Array.from({ length: 12 }, (_, i) => {
+        const m = `${flt.year}-${String(i + 1).padStart(2, '0')}`;
+        const saved = (goals.items()[m] || {})[src];
+        /* tháng đang chạy dùng đề xuất theo tháng (như thẻ tháng); tháng sau đó dùng đề xuất năm */
+        const month = !(saved > 0) && m === now ? TG.suggest(ser, m).levels.find((x) => x.key === flt.level) : null;
+        const proposed = saved > 0 || m < now ? null : month ? month.value : level ? level.months[i] : null;
+        const state = m < now ? 'past' : m === now ? 'now' : 'future';
+        const p = state === 'future' ? null : TG.progress(S, src, m);
+        const actual = p && p.day ? p.actual : null;
+        const share = state === 'now' && p ? TG.pace({ month: m, target: 1, actual: 0, day: p.day, lastYearDays: TG.lastYearDays(S, src, m) }).share : 0;
+        return { m, target: saved > 0 ? saved : proposed, proposed: proposed !== null, actual, state, share, ly: ser[TG.back(m, 12)] || null };
+      });
+    }
+    const add = (a, b) => (a === null && b === null ? null : (a || 0) + (b || 0));
+    /* gộp hai nguồn; phần tháng đã qua tính theo mục tiêu của từng nguồn */
+    const merge = (lists) => lists[0].map((x, i) => lists.slice(1).reduce((r, l) => {
+      const target = add(r.target, l[i].target);
+      const share = target ? ((r.target || 0) * r.share + (l[i].target || 0) * l[i].share) / target : 0;
+      return Object.assign(r, { target, share, actual: add(r.actual, l[i].actual), ly: add(r.ly, l[i].ly), proposed: r.proposed || l[i].proposed });
+    }, Object.assign({}, x)));
+
+    function save(plans) {
+      const level = plans[0].plan.levels.find((x) => x.key === flt.level);
+      const changes = {};
+      for (const { src, plan } of plans) {
+        plan.levels.find((x) => x.key === flt.level).months.forEach((v, i) => {
+          const m = `${flt.year}-${String(i + 1).padStart(2, '0')}`;
+          const month = m === now ? TG.suggest(TG.series(S, src), m).levels.find((x) => x.key === flt.level) : null;
+          if (m >= now) (changes[m] = changes[m] || {})[src] = month ? month.value : v;
+        });
+      }
+      const old = Object.keys(changes).filter((m) => SRC.some((k) => (goals.items()[m] || {})[k] > 0 && changes[m][k] !== undefined));
+      const what = plans.map((p) => `${TG.SOURCES[p.src].name} ${U.short(p.plan.levels.find((x) => x.key === flt.level).total)}`).join(', ');
+      if (!confirm(`Lưu mục tiêu ${flt.year}, mức ${level.name}: ${what} (chưa VAT)?${old.length ? ` ${old.length} tháng đã đặt sẽ bị ghi đè.` : ''} Ngay sau đó có thể Hoàn tác.`)) return;
+      goals.save(changes, `Đã lưu mục tiêu ${flt.year}`, draw);
+    }
+
+    const edit = (m) => TG.form({
+      S, src: PICK[flt.src][0], sources: SRC, month: m, months: [m], saved: (x) => goals.items()[x], canEdit,
+      onSave: (changes) => goals.save(changes, 'Đã lưu mục tiêu doanh thu', draw),
+    });
+
+    function draw() {
+      U.destroyCharts();
+      if (!root.isConnected && root.childNodes.length) return;
+      const have = SRC.filter((k) => Object.keys(TG.series(S, k)).length);
+      const picked = have.filter((k) => PICK[flt.src].includes(k));
+      const chip = (field, v, label) => V.chip(label, { on: flt[field] === v, onClick: () => { flt[field] = v; draw(); } });
+      const filters = V.filterCard(
+        V.chipRow('Năm', [year0, year0 + 1].map((y) => chip('year', y, String(y)))),
+        V.chipRow('Nguồn', [chip('src', 'all', 'Tất cả'), chip('src', 'sd', 'SUNDAY (3 cửa hàng)'), ...SRC.map((k) => chip('src', k, TG.SOURCES[k].name))]),
+        V.chipRow('Mức đề xuất', [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']].map(([k, n]) => chip('level', k, n))));
+      const loading = failed ? V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Số bên dưới chỉ có SUNDAY.')
+        : S.mom ? '' : V.banner('info', 'Đang tải dữ liệu moments… Số bên dưới tạm thời chỉ có SUNDAY.');
+      if (!picked.length) { root.replaceChildren(loading, filters, V.banner('info', 'Nguồn này chưa có tháng nào đủ số để tính.')); return; }
+
+      const plans = picked.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).filter((p) => p.plan);
+      /* mỗi nguồn đang có số: 12 tháng; báo cáo theo cửa hàng dùng đủ, phần đầu trang theo ô Nguồn */
+      const every = have.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).map((p) => Object.assign(p, { rows: monthsOf(p.src, p.plan) }));
+      const rows = merge(every.filter((p) => picked.includes(p.src)).map((p) => p.rows));
+      const s = TG.summary(rows);
+      const proposed = rows.filter((r) => r.proposed).length;
+      const g = TG.grade(s.ratio);
+      const lyTotal = rows.reduce((a, r) => a + (r.ly || 0), 0);
+      const kpis = V.kpiGrid({ margin: '12px 0' },
+        V.kpi({ hero: true, title: s.set && s.set < 12 ? `Mục tiêu ${s.set} tháng của ${flt.year}` : `Mục tiêu năm ${flt.year}`, value: s.target ? U.short(s.target) : '–', sub: s.target ? `${U.vnd(s.target)} đ${proposed ? ` · ${proposed} tháng là đề xuất` : ''}` : 'chưa đặt' }),
+        V.kpi({ title: 'Đã đạt', value: s.actual ? U.short(s.actual) : '–', sub: !s.actual ? 'chưa có số của năm này' : s.set < 12 ? `cả năm; các tháng có mục tiêu đạt ${U.pct0(s.done)}` : `${U.pct0(s.done)} mục tiêu năm` }),
+        V.kpi({ title: 'Nhịp đến nay', value: s.ratio === null ? '–' : U.pct0(s.ratio), sub: g ? `${g[1]} · nên đạt ${U.short(s.expected)}` : 'chưa tới kỳ đánh giá' }),
+        V.kpi({ title: s.set < 12 ? 'Dự phóng các tháng có mục tiêu' : 'Dự phóng cả năm', value: s.forecast === null ? '–' : U.short(s.forecast), sub: s.forecast === null ? (lyTotal ? `cùng kỳ có số: ${U.short(lyTotal)}` : '') : `${U.pct0(s.forecast / s.target)} mục tiêu` }),
+        V.kpi({ title: 'Cần mỗi tháng còn lại', value: s.perMonth === null ? '–' : U.short(s.perMonth), sub: s.left ? `còn ${s.left} tháng` : 'hết năm' }));
+      const unsaved = proposed && canEdit && plans.length ? h('div', { class: 'card' },
+        h('div', null, `${proposed} tháng của ${flt.year} chưa lưu mục tiêu, đang hiện số đề xuất.`),
+        h('div', { style: { marginTop: '8px' } }, U.btn('check', `Lưu mức ${plans[0].plan.levels.find((x) => x.key === flt.level).name} cho ${flt.year}`, () => save(plans), 'pri'))) : '';
+      root.replaceChildren(loading, filters,
+        goals.undoBanner(draw) || '', goals.problem() ? V.banner('warn', goals.problem()) : '',
+        flt.year === year0 ? TG.card(S, picked) : '',
+        kpis, unsaved,
+        ...TG.yearView({ year: flt.year, rows, plans, level: flt.level, canEdit, edit, report: TG.report({ year: flt.year, every, merge, log: goals.log() }),
+          visual: TG.visual({ year: flt.year, parts: every.filter((p) => picked.includes(p.src)), rows }) }));
+    }
+
+    const start = async () => {
+      await goals.cached();
+      draw();
+      if (Date.now() - pulledAt > 60000) { pulledAt = Date.now(); await goals.pull(); draw(); }
+    };
+    start().catch((e) => { root.replaceChildren(V.banner('warn', 'Chưa hiện được mục tiêu: ' + e.message)); });
+    goals.watch(root, () => draw());
+    if (!S.mom) {
+      SD.loadMoments(S).then(() => { if (root.isConnected) draw(); })
+        .catch((e) => { failed = SD.data.getSettings().cloudKey ? e.message : 'chưa đăng nhập Drive'; if (root.isConnected) draw(); });
+    }
+    return root;
+  };
+})();

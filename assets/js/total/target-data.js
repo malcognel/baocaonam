@@ -5,7 +5,9 @@
   const TG = SD.target;
   const T = SD.total;
 
-  const SOURCES = { sd: { name: 'SUNDAY', keys: T.CHAN.map((c) => c.k) }, mo: { name: 'moments', keys: [T.MOM.k] } };
+  /* sd = cả SUNDAY; off, kg, onl = từng cửa hàng của SUNDAY */
+  const SOURCES = Object.assign({ sd: { name: 'SUNDAY', keys: T.CHAN.map((c) => c.k) } },
+    Object.fromEntries(T.CHAN.map((c) => [c.k, { name: c.name, keys: [c.k] }])), { mo: { name: 'moments', keys: [T.MOM.k] } });
 
   const row = (S, src, m) => T.monthRow(S, m, { src: new Set(SOURCES[src].keys), groups: null });
   const momDates = (S) => (S.mom ? Object.keys(S.mom.days).sort() : []);
@@ -17,14 +19,14 @@
   }
   const momMonth = (S, m, today) => momDates(S).filter((k) => k.slice(0, 7) === m && k < today);
 
-  const months = (S, src) => (src === 'sd' ? S.M.months : [...new Set(momDates(S).map((k) => k.slice(0, 7)))]).slice().sort();
+  const months = (S, src) => (src !== 'mo' ? S.M.months : [...new Set(momDates(S).map((k) => k.slice(0, 7)))]).slice().sort();
 
   /* các tháng đã đủ ngày (thiếu tối đa 3 ngày nghỉ), trước tháng hiện tại hoặc đã trọn */
   function series(S, src, today = SD.periods.today()) {
     const out = {};
     for (const m of months(S, src)) {
       const r = row(S, src, m), v = r[src];
-      const days = src === 'sd' ? r.sdDays : r.moDays;
+      const days = src === 'mo' ? r.moDays : r.sdDays;
       if (!v || !(v.x > 0)) continue;
       if (days >= TG.dim(m) || (m < today.slice(0, 7) && days >= TG.dim(m) - 3)) out[m] = v.x;
     }
@@ -33,16 +35,16 @@
 
   /* tháng mới nhất có số của nguồn này, tính đến hôm qua */
   function latest(S, src, today = SD.periods.today()) {
-    const list = src === 'sd' ? months(S, src) : momDates(S).filter((k) => k < today).map((k) => k.slice(0, 7));
+    const list = src !== 'mo' ? months(S, src) : momDates(S).filter((k) => k < today).map((k) => k.slice(0, 7));
     return list[list.length - 1] || null;
   }
 
   /* đã đạt đến ngày nào trong tháng m; tháng chưa có số thì 0 */
   function progress(S, src, m, today = SD.periods.today()) {
-    if (src === 'sd') {
+    if (src !== 'mo') {
       const info = S.M.info[m], r = info ? row(S, src, m) : null;
-      if (!r || !r.sd) return { actual: 0, day: 0 };
-      return { actual: r.sd.x, day: info.partial ? Number(info.cover.to.slice(8)) : TG.dim(m) };
+      if (!r || !r[src]) return { actual: 0, day: 0 };
+      return { actual: r[src].x, day: info.partial ? Number(info.cover.to.slice(8)) : TG.dim(m) };
     }
     const days = momMonth(S, m, today);
     return { actual: days.reduce((a, k) => a + momDay(S, k).x, 0), day: days.length ? Number(days[days.length - 1].slice(8)) : 0 };

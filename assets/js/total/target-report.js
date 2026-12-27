@@ -1,0 +1,109 @@
+/* Báo cáo mục tiêu theo cửa hàng của trang Mục tiêu: tổng hợp năm, tháng đang chạy, 12 tháng từng cửa hàng và nhật ký.
+   TG.report({ year, every: [{ src, plan, rows }], merge, log }) → { top: [phần tử], bottom: [phần tử] } */
+(function () {
+  'use strict';
+  const SD = window.SD;
+  const U = SD.u;
+  const { h } = U;
+  const TG = SD.target;
+  const CHANNELS = ['off', 'kg', 'onl'];
+  const CLS = { ok: 'ok', near: 'near', bad: 'over' };
+
+  const money = (v) => (v === null || v === undefined || v === 0 ? '–' : U.vnd(v));
+  const pct = (v) => (v === null || v === undefined || !isFinite(v) ? '–' : U.pct0(v));
+  const col = (k, label, fmt = money) => ({ k, label, num: true, get: (r) => r[k], fmt });
+  const badge = (g) => (g ? h('span', { class: 'dl ' + CLS[g[2]] }, g[1]) : '–');
+  const card = (title, sub, rows, cols, csv) => SD.vc.card(title, sub, U.dataTable({ rows, cols, quick: false, footer: false, csv }).el); // đã có dòng cộng riêng, không cộng tự động
+  const name = (src) => TG.SOURCES[src].name;
+
+  /* các dòng: 3 cửa hàng, cộng SUNDAY, moments, tổng cộng */
+  function groups({ every, merge }) {
+    const of = (keys) => every.filter((p) => keys.includes(p.src));
+    const line = (label, list, strong) => (list.length ? { label, strong, list, rows: merge(list.map((p) => p.rows)) } : null);
+    const all = of([...CHANNELS, 'mo']);
+    return [
+      ...of(CHANNELS).map((p) => line(name(p.src), [p])),
+      line('SUNDAY (3 cửa hàng)', of(CHANNELS), true),
+      line('moments', of(['mo'])),
+      line('Tổng cộng', all, true),
+    ].filter(Boolean);
+  }
+
+  function yearRows(lines, year) {
+    const all = TG.summary(lines[lines.length - 1].rows).target;
+    return lines.map((g) => {
+      const s = TG.summary(g.rows);
+      const base = g.list.reduce((a, p) => a + (p.plan ? p.plan.base : 0), 0);
+      const now = g.rows.find((r) => r.state === 'now');
+      const pace = now && now.target ? (now.actual || 0) / (now.target * (now.share || 1)) : null;
+      return {
+        label: g.label, strong: g.strong, target: s.target, part: all ? s.target / all : null, base,
+        up: base && s.set === 12 ? s.target / base - 1 : null, actual: s.actual, done: s.actual ? s.done : null, ratio: s.ratio, grade: TG.grade(s.ratio),
+        forecast: s.forecast, per: s.perMonth,
+        nowTarget: now ? now.target : null, nowActual: now ? now.actual : null, pace,
+        need: now && now.target ? Math.max(0, now.target - (now.actual || 0)) : null, year,
+      };
+    });
+  }
+
+  const label = { k: 'label', label: 'Cửa hàng', get: (r) => r.label, fmt: (v, r) => (r && r.strong ? h('b', null, v) : v) };
+
+  function summaryCard(rows, year) {
+    return card(`Mục tiêu ${year} theo cửa hàng`, 'Chưa VAT. Nền = 12 tháng đủ ngày gần nhất. Nhịp = đã đạt so với mức nên có đến nay', rows, [
+      label, col('target', 'Mục tiêu năm'), col('part', 'Tỷ trọng', pct), col('base', 'Nền 12 tháng'), col('up', 'Mục tiêu so nền', (v) => (v === null ? '–' : U.delta(v))),
+      col('actual', 'Đã đạt'), col('done', '% mục tiêu', pct), col('ratio', 'Nhịp', pct), { k: 'grade', label: 'Đánh giá', get: (r) => (r.grade ? r.grade[1] : ''), fmt: (v, r) => (r ? badge(r.grade) : '') },
+      col('forecast', 'Dự phóng'), col('per', 'Cần mỗi tháng còn lại'),
+    ], `muc-tieu-${year}-theo-cua-hang`);
+  }
+
+  function nowCard(rows, month) {
+    return card(`${U.monthVN(month)} đang chạy, theo cửa hàng`, 'Nhịp = đã đạt so với phần mục tiêu nên có đến ngày có số mới nhất', rows, [
+      label, col('nowTarget', 'Mục tiêu tháng'), col('nowActual', 'Đã đạt'), col('pace', 'Nhịp', pct),
+      { k: 'g', label: 'Đánh giá', get: (r) => (TG.grade(r.pace) || [])[1] || '', fmt: (v, r) => (r ? badge(TG.grade(r.pace)) : '') },
+      col('need', 'Còn thiếu'),
+    ], 'muc-tieu-thang-theo-cua-hang');
+  }
+
+  /* bảng 12 tháng × cửa hàng. value(dòng tháng) → số; total(dòng năm) cho dòng cuối */
+  function matrix({ title, sub, lines, year, value, fmt, total, csv }) {
+    const rows = Array.from({ length: 12 }, (_, i) => Object.assign({ m: `T${String(i + 1).padStart(2, '0')}/${year}` },
+      Object.fromEntries(lines.map((g, k) => ['c' + k, value(g.rows[i])]))));
+    if (total) rows.push(Object.assign({ m: 'Cả năm', strong: true }, Object.fromEntries(lines.map((g, k) => ['c' + k, total(g.rows)]))));
+    return card(title, sub, rows, [{ k: 'm', label: 'Tháng', get: (r) => r.m, fmt: (v, r) => (r && r.strong ? h('b', null, v) : v) }, ...lines.map((g, k) => col('c' + k, g.label, fmt))], csv);
+  }
+  const add = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0) || null;
+
+  function logCard(log) {
+    const rows = log.flatMap((e) => e.c.map(([m, k, before, after]) => ({ at: e.at, by: e.by, note: e.note || '', m, src: TG.SOURCES[k] ? name(k) : k, before, after })));
+    const body = rows.length ? U.dataTable({
+      rows, pageSize: 20, footer: false, csv: 'nhat-ky-muc-tieu',
+      cols: [
+        { k: 'at', label: 'Lúc', get: (r) => r.at, fmt: (v) => U.dtVN(v) },
+        { k: 'by', label: 'Người lưu', get: (r) => r.by },
+        { k: 'm', label: 'Tháng', get: (r) => r.m, fmt: (v) => U.monthVN(v) },
+        { k: 'src', label: 'Cửa hàng', get: (r) => r.src },
+        col('before', 'Trước'), col('after', 'Sau'),
+        { k: 'd', label: 'Thay đổi', num: true, get: (r) => (r.before && r.after ? r.after / r.before - 1 : null), fmt: (v) => (v === null ? '–' : U.delta(v)) },
+        { k: 'note', label: 'Ghi chú', get: (r) => r.note, cls: 'wrap' },
+      ],
+    }).el : h('div', { class: 'mute' }, 'Chưa có lần đặt hoặc sửa mục tiêu nào được ghi.');
+    return SD.vc.card('Nhật ký mục tiêu', 'Mỗi lần lưu, sửa, bỏ, hoàn tác đều ghi lại; không xóa được từ web', body);
+  }
+
+  TG.report = ({ year, every, merge, log }) => {
+    if (!every.length) return { top: [], bottom: [logCard(log)] };
+    const lines = groups({ every, merge });
+    const rows = yearRows(lines, year);
+    const now = every[0].rows.find((r) => r.state === 'now');
+    return {
+      top: [summaryCard(rows, year), now ? nowCard(rows, now.m) : ''],
+      bottom: [
+        matrix({ title: `Mục tiêu 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT. Tháng chưa lưu là số đề xuất', lines, year, value: (r) => r.target, total: (rs) => add(rs, 'target'), fmt: money, csv: `muc-tieu-thang-${year}` }),
+        matrix({ title: `Thực đạt 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT', lines, year, value: (r) => r.actual, total: (rs) => add(rs, 'actual'), fmt: money, csv: `thuc-dat-thang-${year}` }),
+        matrix({ title: `% đạt từng tháng ${year} theo cửa hàng`, sub: 'Thực đạt / mục tiêu cả tháng', lines, year, value: (r) => (r.actual !== null && r.target ? r.actual / r.target : null), fmt: pct, csv: `ty-le-dat-thang-${year}` }),
+        matrix({ title: `Cùng kỳ năm trước theo cửa hàng`, sub: `Doanh thu thật từng tháng của ${year - 1}, chưa VAT`, lines, year: year - 1, value: (r) => r.ly, total: (rs) => add(rs, 'ly'), fmt: money, csv: `doanh-thu-${year - 1}-theo-cua-hang` }),
+        logCard(log),
+      ],
+    };
+  };
+})();

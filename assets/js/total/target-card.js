@@ -46,7 +46,7 @@
       if (c.day && c.day.ratio < L.day) alerts.push(['warn', `moments ngày ${U.dateVN(c.date)}: ${U.short(c.day.value)}, bằng ${U.pct0(c.day.ratio)} trung bình ${c.day.n} ngày cùng thứ (ngưỡng ${U.pct0(L.day)}).`]);
       if (c.promo > L.promo) alerts.push(['warn', `moments giảm giá ${U.pct0(c.promo)} tiền hàng trong ${U.monthVN(m)} (ngưỡng ${U.pct0(L.promo)}).`]);
     }
-    if (sources.includes('sd') && online && online.month === m && online.share > L.promo) {
+    if ((sources.includes('sd') || sources.includes('onl')) && online && online.month === m && online.share > L.promo) {
       alerts.push(['warn', `Đơn Online giảm giá ${U.pct0(online.share)} tiền hàng trong ${U.monthVN(m)} (ngưỡng ${U.pct0(L.promo)}). File doanh thu SUNDAY không có số giảm giá của cửa hàng.`]);
     }
   }
@@ -85,7 +85,7 @@
       draw();
       if (Date.now() - pulledAt > 60000) { pulledAt = Date.now(); await goals().pull(); draw(); }
       const m = TG.latest(S, sources[0]);
-      if (m && sources.includes('sd') && await loadOnline(S, m)) draw();
+      if (m && (sources.includes('sd') || sources.includes('onl')) && await loadOnline(S, m)) draw();
     };
     start().catch((e) => { box.replaceChildren(V.banner('warn', 'Chưa hiện được mục tiêu tháng: ' + e.message)); });
     return box;

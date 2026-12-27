@@ -103,8 +103,6 @@
           V.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }));
       };
       root.append(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
-      /* mục tiêu chỉ có nghĩa khi đang xem trọn SUNDAY hoặc moments */
-      root.append(SD.target.card(S, flt.groups ? [] : [CHAN.every((c) => flt.src.has(c.k)) && 'sd', flt.src.has('mo') && 'mo'].filter(Boolean)));
 
       /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
       /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */

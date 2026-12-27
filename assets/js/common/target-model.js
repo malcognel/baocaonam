@@ -115,6 +115,6 @@
     return { value: days[date], base: mean(base), ratio: days[date] / mean(base), n: base.length };
   }
 
-  SD.target = { GROWTH, LIMITS, back, dim, suggest, pace, weekday };
+  SD.target = { GROWTH, LIMITS, back, dim, season, quantile, suggest, pace, weekday };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.target;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,8 +11,12 @@
   const store = () => SD.cloudStore.store('targets');
   const mayRead = () => SD.perms.canSee(SD.state.perms, 'd-hub');
 
-  async function commit(changes, message, redraw) {
+  /* note: ghi chú của dòng nhật ký (ví dụ Hoàn tác) */
+  async function commit(changes, message, redraw, note) {
+    const user = SD.state.settings.cloudUser;
+    const entry = SD.target.changeLog(H.goals.items(), changes, { at: new Date().toISOString(), by: user ? user.name : SD.perms.roleName(SD.state.role) || 'Quản lý', note: note || message });
     const back = SD.cloudStore.inverse(doc || SD.cloudStore.empty(), changes);
+    if (entry) changes = Object.assign({ ['log:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)]: entry }, changes); // hoàn tác không xóa nhật ký
     try {
       doc = await store().save(changes);
       undo = message ? { message, changes: back } : null;
@@ -27,12 +31,15 @@
       const changes = {};
       for (const [month, patch] of Object.entries(patches)) {
         const record = Object.assign({}, H.goals.items()[month], patch);
+        if (['off', 'kg', 'onl'].some((k) => k in patch)) SD.target.deriveSd(record);
         for (const k of Object.keys(record)) if (record[k] === null) delete record[k];
         changes[month] = Object.keys(record).length ? record : null;
       }
       return commit(changes, message, redraw);
     },
     /* lịch sử theo tháng kèm số Shopee Ads đã nhập ở Mục tiêu tháng */
+    /* nhật ký đặt, sửa mục tiêu, mới nhất trước */
+    log: () => Object.entries(H.goals.items()).filter(([k]) => k.startsWith('log:')).map(([, v]) => v).sort((a, b) => b.at.localeCompare(a.at)),
     withShopee(history) {
       const out = Object.assign({}, history);
       for (const [m, t] of Object.entries(H.goals.items())) if (t.shopee !== undefined) out[m] = Object.assign({}, out[m], { shopee: t.shopee });
@@ -61,7 +68,7 @@
     },
     undoBanner(redraw) {
       if (!undo) return null;
-      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw); });
+      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw, 'Hoàn tác'); });
     },
   };
 })();
