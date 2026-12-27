@@ -31,7 +31,7 @@
     let loading = true;
     let busy = false;
     const root = h('div');
-    const top = h('div');
+    const top = h('div'), alerts = h('div'); // alerts: lời nhắc; top: hàng thẻ số
     const box = h('div');
 
     /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác */
@@ -161,16 +161,20 @@
       const orders = s ? SD.daily.orderRows(SD.dailyEdits.apply(s.orders, s.edits)) : [];
       data = C.build(orders, doc.items, SD.periods.today());
       const note = SD.daily.syncNote();
-      top.replaceChildren(...[
+      alerts.replaceChildren(...[
         note,
         problem ? V.banner('err', `Chưa đọc được hồ sơ khách: ${problem}. Số liệu từ đơn hàng vẫn đúng; chưa lưu được hồ sơ.`) : null,
         undo ? V.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, ''); }) : null,
-        C.kpis(data, orders, doc.items, SD.periods.today()),
       ].filter(Boolean));
+      top.replaceChildren(C.kpis(data, orders, doc.items, SD.periods.today()));
       drawList();
     }
 
-    root.append(top, h('div', { class: 'card' }, bar.el, panel.el, box));
+    const lay = V.page(root);
+    lay.filter(h('div', { class: 'card' }, bar.el, panel.el));
+    lay.alert(alerts);
+    lay.kpi(top);
+    lay.table(h('div', { class: 'card' }, box));
     draw();
     store().cached().then((d) => { if (loading && d.updatedAt) doc = d; }).then(() => SD.daily.load()).then(() => {
       SD.daily.watch(root, () => root.isConnected && draw()); // đồng bộ đơn hàng
