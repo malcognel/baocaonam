@@ -56,6 +56,30 @@
     ], `muc-tieu-${year}-theo-cua-hang`);
   }
 
+  /* mục tiêu năm đặt cạnh doanh thu thật các năm trước; năm chưa đủ 12 tháng ghi rõ số tháng */
+  function historyCard(lines, year) {
+    const years = [year - 3, year - 2, year - 1].filter((y) => lines.some((g) => yearSum(g.list, y) !== null));
+    const count = (y) => Math.max(0, ...lines[lines.length - 1].list.map((p) => Object.keys(p.ser).filter((m) => m.startsWith(y + '-')).length));
+    const rows = lines.map((g) => {
+      const target = TG.summary(g.rows).target;
+      const base = g.list.reduce((a, p) => a + (p.plan ? p.plan.base : 0), 0);
+      const r = { label: g.label, strong: g.strong, target, base, up: base && target ? target / base - 1 : null };
+      years.forEach((y) => (r['y' + y] = yearSum(g.list, y)));
+      const before = count(year - 2) === 12 ? r['y' + (year - 2)] : null;
+      return Object.assign(r, { up2: before && target ? target / before - 1 : null });
+    });
+    const delta = (v) => (v === null ? '–' : U.delta(v));
+    return card(`Mục tiêu ${year} so với các năm trước`, 'Chưa VAT. Doanh thu thật các năm; năm có ghi số tháng là mới đủ ngày từng ấy tháng', rows, [
+      label, ...years.map((y) => col('y' + y, count(y) < 12 ? `Năm ${y} (${count(y)} tháng)` : 'Năm ' + y)),
+      col('base', '12 tháng gần nhất'), col('target', 'Mục tiêu ' + year), col('up', 'So 12 tháng gần nhất', delta),
+      ...(count(year - 2) === 12 ? [col('up2', 'So năm ' + (year - 2), delta)] : []),
+    ], `muc-tieu-${year}-so-cac-nam`);
+  }
+  const yearSum = (list, y) => {
+    const v = list.flatMap((p) => Object.entries(p.ser).filter(([m]) => m.startsWith(y + '-')).map(([, x]) => x));
+    return v.length ? v.reduce((a, x) => a + x, 0) : null;
+  };
+
   /* một tháng, theo cửa hàng; ô chọn tháng ở đầu thẻ. Tháng đang chạy có thêm nhịp */
   let picked = null;
   function monthCard(lines, year) {
@@ -118,7 +142,7 @@
     const lines = groups({ every, merge });
     const rows = yearRows(lines, year);
     return {
-      top: [summaryCard(rows, year), monthCard(lines, year)],
+      top: [historyCard(lines, year), summaryCard(rows, year), monthCard(lines, year)],
       bottom: [
         matrix({ title: `Mục tiêu 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT. Tháng chưa lưu là số đề xuất', lines, year, value: (r) => r.target, total: (rs) => add(rs, 'target'), fmt: money, csv: `muc-tieu-thang-${year}` }),
         matrix({ title: `Thực đạt 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT', lines, year, value: (r) => r.actual, total: (rs) => add(rs, 'actual'), fmt: money, csv: `thuc-dat-thang-${year}` }),

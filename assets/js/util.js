@@ -168,7 +168,11 @@
     return box;
   }
   function destroyCharts() {
-    while (live.length) { try { live.pop().destroy(); } catch (e) { /* đã hủy */ } }
+    for (let i = live.length - 1; i >= 0; i--) {
+      const cv = live[i].canvas;
+      if (cv && cv.isConnected && cv.closest('.mask')) continue; // biểu đồ trong popup đang mở
+      try { live.splice(i, 1)[0].destroy(); } catch (e) { /* đã hủy */ }
+    }
   }
   const moneyTip = {
     callbacks: {

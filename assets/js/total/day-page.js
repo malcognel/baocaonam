@@ -56,7 +56,14 @@
       const baseName = NS.baseName(base, flt.base);
       const vs = (v, b) => (base.length && b !== null && !day.partial ? { delta: C.pct(v, b), cmpText: 'vs ' + baseName } : {});
       const ctx = { S, days, day, cur, base, baseName, got, keep };
-      const card = (o, kind) => SD.drill.kpi(o, () => SD.totalDrill.day(ctx, kind));
+      const only = { sd: ['off', 'kg', 'onl'], mo: ['mo'] };
+      /* thẻ của một chuỗi thì báo cáo trong popup chỉ tính chuỗi đó; bấm sang ngày khác thì đóng popup */
+      const card = (o, kind) => SD.drill.kpi(o, () => Object.assign(SD.totalDrill.day(ctx, kind), {
+        reports: (l) => {
+          const keys = only[kind.replace('N', '')];
+          reports(l, keys ? new Set(keys.filter((k) => got.has(k))) : got, (d) => { SD.drill.closeAll(); go(d); });
+        },
+      }));
       const opt = { note: 'Chưa VAT: ' + join(got) + '.', onDay: go };
       const chain = (name, v, k) => (v === null ? null : card(Object.assign({ title: name, value: U.short(v), sub: base.length ? undefined : 'chưa có ngày làm mốc' }, vs(v, mean(base, k))), k));
       const bills = (name, n, money, kn, kv) => {
@@ -71,26 +78,36 @@
         bills('SUNDAY', cur.sdN, cur.sd, 'sdN', 'sd'), bills('moments', cur.moN, cur.mo, 'moN', 'mo'),
         NS.weekKpis(series, day.d, day.partial, opt)));
 
-      const o = { all, series, day: day.d, src: got, onDay: go };
-      lay.chart(NS.recent(o), h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));
+      reports(lay, got, go);
 
-      const items = NS.items(S, cur, base);
-      const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);
-      const hourCards = [];
-      const cm = T.maskOf(got);
-      if (cm) hourCards.push(V.hourChart({ title: 'SUNDAY theo giờ', color: '#6f7cff', cur: day.sd && DM.hours(day.sd, cm), base: S_.meanHours(before.map((x) => x.sd && DM.hours(x.sd, cm))) }));
-      if (got.has('mo') && !keep) hourCards.push(V.hourChart({ title: 'moments theo giờ', color: '#3fc1c9', cur: day.mo.hours, base: S_.meanHours(before.map((x) => x.mo && x.mo.hours)) }));
-      if (hourCards.length) lay.chart(h('div', { class: hourCards.length > 1 ? 'grid g2' : '', style: gap }, hourCards));
-      const heat = keep ? null : NS.hourGrid(days, day.d, got);
-      if (heat) lay.chart(h('div', { style: gap }, heat));
-      const movers = base.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;
-      if (movers) lay.chart(h('div', { style: gap }, movers));
-      lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Chưa VAT: ' + join(got) })));
+      /* mọi khối báo cáo của ngày theo tập nguồn got; popup chi tiết gọi lại với một nguồn */
+      function reports(lay, got, go) {
+        const all = days.map((x) => T.pick(x, got, keep));
+        const series = T.series(days, got, keep);
+        const cur = series.find((x) => x.d === day.d);
+        const base = DM.baseDays(series, day.d, flt.base);
+        const baseName = NS.baseName(base, flt.base);
+        const o = { all, series, day: day.d, src: got, onDay: go };
+        lay.chart(NS.recent(o), h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));
 
-      if (got.has('mo') && !(cur.moItems && cur.moItems.size)) lay.table(V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.'));
-      lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, baseName)));
-      const rows = all.filter((x) => x.d.slice(0, 7) === day.d.slice(0, 7) && (x.sd !== null || x.mo !== null)).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
-      lay.table(h('div', { style: gap }, NS.dayTable(day.d.slice(0, 7), rows, got, (d) => { go(d); root.scrollIntoView(); })));
+        const items = NS.items(S, cur, base);
+        const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);
+        const hourCards = [];
+        const cm = T.maskOf(got);
+        if (cm) hourCards.push(V.hourChart({ title: 'SUNDAY theo giờ', color: '#6f7cff', cur: day.sd && DM.hours(day.sd, cm), base: S_.meanHours(before.map((x) => x.sd && DM.hours(x.sd, cm))) }));
+        if (got.has('mo') && !keep) hourCards.push(V.hourChart({ title: 'moments theo giờ', color: '#3fc1c9', cur: day.mo.hours, base: S_.meanHours(before.map((x) => x.mo && x.mo.hours)) }));
+        if (hourCards.length) lay.chart(h('div', { class: hourCards.length > 1 ? 'grid g2' : '', style: gap }, hourCards));
+        const heat = keep ? null : NS.hourGrid(days, day.d, got);
+        if (heat) lay.chart(h('div', { style: gap }, heat));
+        const movers = base.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;
+        if (movers) lay.chart(h('div', { style: gap }, movers));
+        lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Chưa VAT: ' + join(got) })));
+
+        if (got.has('mo') && !(cur.moItems && cur.moItems.size)) lay.table(V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.'));
+        lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, baseName)));
+        const rows = all.filter((x) => x.d.slice(0, 7) === day.d.slice(0, 7) && (x.sd !== null || x.mo !== null)).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
+        lay.table(h('div', { style: gap }, NS.dayTable(day.d.slice(0, 7), rows, got, (d) => { go(d); root.scrollIntoView(); })));
+      }
     };
     draw();
     if (!S.mom) {

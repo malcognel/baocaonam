@@ -186,7 +186,7 @@
     const root = h('div');
     const openDayTab = (d) => { SD.drill.closeAll(); S.showTab('moments', 'day', d); window.scrollTo(0, 0); };
     /* thẻ số bấm được: key là số đo trong moments/drill.js */
-    const card = (ctx, o, key) => SD.drill.kpi(o, () => SD.momDrill.build(ctx, key));
+    const card = (ctx, o, key, reports) => SD.drill.kpi(o, () => Object.assign(SD.momDrill.build(ctx, key), { reports }));
     const pick = (d) => { selD = d; S.dayPick.moments = d; };
     let lay = null; // khung trang, dựng lại mỗi lần vẽ
     const draw = () => {
@@ -293,106 +293,111 @@
       const extreme = (title, x) => V.kpi({ title, value: x ? U.short(x.r) : '–', sub: x ? U.dateVN(x.d) : '', onClick: x ? () => openDay(j, x.d) : undefined });
 
       lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-        card(seen, { hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '' }, 'r'),
-        card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }, 'x'),
+        card(seen, { hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '' }, 'r', reports),
+        card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }, 'x', reports),
         forecast !== null
-          ? SD.drill.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp }, () => SD.momDrill.forecast(A.perDay, A.days, A.dim))
+          ? SD.drill.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp }, () => Object.assign(SD.momDrill.forecast(A.perDay, A.days, A.dim), { reports }))
           : null,
-        card(whole, { title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }, 'perDay'),
-        card(seen, { title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }, 'n'),
-        card(whole, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp, spark: sp(T.bill) }, 'bill'),
-        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(A.q, same.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }, 'q'),
-        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true }, 'disc'),
+        card(whole, { title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: P ? C.pct(A.perDay, P.perDay) : undefined, cmpText: cmp }, 'perDay', reports),
+        card(seen, { title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }, 'n', reports),
+        card(whole, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: P ? C.pct(A.bill, P.bill) : undefined, cmpText: cmp, spark: sp(T.bill) }, 'bill', reports),
+        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Số lượng bán', value: U.int(A.q), unit: 'món', sub: A.cov < A.days ? 'chỉ tính ngày có chi tiết' : '', delta: cover ? C.pct(A.q, same.q) : undefined, cmpText: cmpR, spark: sp((x) => x.q) }, 'q', reports),
+        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: same ? C.pct(A.disc, same.disc) : undefined, cmpText: cmpR, invert: true }, 'disc', reports),
         extreme('Ngày cao nhất', A.hi),
         extreme('Ngày thấp nhất', A.lo),
-        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR }, 'items')));
+        card(cover ? seen : Object.assign({}, seen, { base: null }), { title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR }, 'items', reports)));
       if (selM === SD.target.latest(S, 'mo')) lay.kpi(SD.target.card(S, ['mo'])); // mục tiêu chỉ hiện ở tháng mới nhất
 
-      /* hàng 1: theo ngày + lũy kế */
-      const labels = A.rows.map((x) => dom(x.d));
-      const ds = [{ type: 'bar', label: U.monthVN(selM), data: A.rows.map((x) => x.r), backgroundColor: '#3fc1c9', borderRadius: 4, order: 2 }];
-      if (P) {
-        const byDay = {}; P.rows.forEach((x) => { byDay[dom(x.d)] = x.r; });
-        ds.push({ type: 'line', label: U.monthVN(pm), data: labels.map((d) => (byDay[d] === undefined ? null : byDay[d])), borderColor: '#a3a8c7', backgroundColor: '#a3a8c7', pointRadius: 2, tension: 0.2, order: 1 });
-      }
-      const cumLabels = Array.from({ length: A.dim }, (_, i) => i + 1);
-      const cds = [{ label: U.monthVN(selM), data: cumSeries(A.rows, A.dim), borderColor: '#1f8f98', backgroundColor: 'rgba(63,193,201,.18)', fill: true, pointRadius: 0, tension: 0.15 }];
-      if (P) cds.push({ label: U.monthVN(pm), data: cumSeries(P.rows, A.dim), borderColor: '#a3a8c7', borderDash: [5, 4], pointRadius: 0, tension: 0.15 });
-      lay.chart(grid2(
-        V.card('Doanh thu theo ngày', (P ? 'Cột = tháng đang chọn, đường = cùng ngày của tháng trước' : 'Doanh thu từng ngày trong tháng') + '. Bấm vào cột để xem ngày đó bán thế nào', U.chart({
-          type: 'bar', data: { labels, datasets: ds },
-          options: { onHover: pointer, onClick: (e, els) => { const el = els.find((x) => x.datasetIndex === 0); if (el && A.rows[el.index]) openDayTab(A.rows[el.index].d); }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { x: { title: { display: false } }, y: { ticks: { callback: U.shortAxis } } } },
-        }, 'sm')),
-        V.card('Lũy kế trong tháng', 'Cộng dồn doanh thu từ đầu tháng; nét đứt = tháng trước', U.chart({
-          type: 'line', data: { labels: cumLabels, datasets: cds },
-          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
-        }, 'sm'))));
+      reports(lay);
 
-      /* hàng 2: thứ trong tuần + xu hướng 12 tháng */
-      const wd = weekdayAvg(A.rows);
-      const peak = wd.reduce((p, c) => (c.avg > p.avg ? c : p), wd[0]);
-      const m12 = months.slice(-12).map((m) => (m === selM ? A : monthOf(j, m)));
-      lay.chart(grid2(
-        V.card('Doanh thu theo thứ trong tuần', `Bình quân mỗi ngày bán trong ${U.monthVN(selM)}. Mạnh nhất: ${peak.avg ? peak.label : '–'}.`, U.chart({
-          type: 'bar', data: { labels: wd.map((x) => x.label), datasets: [{ data: wd.map((x) => x.avg), backgroundColor: wd.map((x) => (x === peak && x.avg ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
-          options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'} (${wd[c.dataIndex].c} ngày)` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
-        }, 'sm')),
-        V.card('Xu hướng theo tháng', 'Cột = tổng doanh thu gồm VAT (tháng chưa đủ sẽ thấp), đường = bình quân/ngày. Cột đậm = tháng đang chọn', U.chart({
-          type: 'bar',
-          data: { labels: m12.map((a) => U.monthS ? U.monthS(a.m) : a.m), datasets: [
-            { type: 'bar', label: 'Tổng doanh thu', data: m12.map((a) => a.r), backgroundColor: m12.map((a) => (a.m === selM ? '#1f8f98' : '#a9e0e4')), borderRadius: 4, order: 2, yAxisID: 'y' },
-            { type: 'line', label: 'Bình quân/ngày', data: m12.map((a) => a.perDay), borderColor: '#e08a3c', backgroundColor: '#e08a3c', pointRadius: 3, tension: 0.2, order: 1, yAxisID: 'y2' },
-          ] },
-          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: U.shortAxis } } } },
-        }, 'sm'))));
+      /* biểu đồ và bảng của tháng; popup chi tiết gọi lại đúng hàm này */
+      function reports(lay) {
+        /* hàng 1: theo ngày + lũy kế */
+        const labels = A.rows.map((x) => dom(x.d));
+        const ds = [{ type: 'bar', label: U.monthVN(selM), data: A.rows.map((x) => x.r), backgroundColor: '#3fc1c9', borderRadius: 4, order: 2 }];
+        if (P) {
+          const byDay = {}; P.rows.forEach((x) => { byDay[dom(x.d)] = x.r; });
+          ds.push({ type: 'line', label: U.monthVN(pm), data: labels.map((d) => (byDay[d] === undefined ? null : byDay[d])), borderColor: '#a3a8c7', backgroundColor: '#a3a8c7', pointRadius: 2, tension: 0.2, order: 1 });
+        }
+        const cumLabels = Array.from({ length: A.dim }, (_, i) => i + 1);
+        const cds = [{ label: U.monthVN(selM), data: cumSeries(A.rows, A.dim), borderColor: '#1f8f98', backgroundColor: 'rgba(63,193,201,.18)', fill: true, pointRadius: 0, tension: 0.15 }];
+        if (P) cds.push({ label: U.monthVN(pm), data: cumSeries(P.rows, A.dim), borderColor: '#a3a8c7', borderDash: [5, 4], pointRadius: 0, tension: 0.15 });
+        lay.chart(grid2(
+          V.card('Doanh thu theo ngày', (P ? 'Cột = tháng đang chọn, đường = cùng ngày của tháng trước' : 'Doanh thu từng ngày trong tháng') + '. Bấm vào cột để xem ngày đó bán thế nào', U.chart({
+            type: 'bar', data: { labels, datasets: ds },
+            options: { onHover: pointer, onClick: (e, els) => { const el = els.find((x) => x.datasetIndex === 0); if (el && A.rows[el.index]) openDayTab(A.rows[el.index].d); }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { x: { title: { display: false } }, y: { ticks: { callback: U.shortAxis } } } },
+          }, 'sm')),
+          V.card('Lũy kế trong tháng', 'Cộng dồn doanh thu từ đầu tháng; nét đứt = tháng trước', U.chart({
+            type: 'line', data: { labels: cumLabels, datasets: cds },
+            options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+          }, 'sm'))));
 
-      const hcM = hourCard(j, A.rows.map((x) => x.d), true, '');
-      if (hcM) lay.chart(h('div', { style: gap }, hcM));
+        /* hàng 2: thứ trong tuần + xu hướng 12 tháng */
+        const wd = weekdayAvg(A.rows);
+        const peak = wd.reduce((p, c) => (c.avg > p.avg ? c : p), wd[0]);
+        const m12 = months.slice(-12).map((m) => (m === selM ? A : monthOf(j, m)));
+        lay.chart(grid2(
+          V.card('Doanh thu theo thứ trong tuần', `Bình quân mỗi ngày bán trong ${U.monthVN(selM)}. Mạnh nhất: ${peak.avg ? peak.label : '–'}.`, U.chart({
+            type: 'bar', data: { labels: wd.map((x) => x.label), datasets: [{ data: wd.map((x) => x.avg), backgroundColor: wd.map((x) => (x === peak && x.avg ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
+            options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'} (${wd[c.dataIndex].c} ngày)` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+          }, 'sm')),
+          V.card('Xu hướng theo tháng', 'Cột = tổng doanh thu gồm VAT (tháng chưa đủ sẽ thấp), đường = bình quân/ngày. Cột đậm = tháng đang chọn', U.chart({
+            type: 'bar',
+            data: { labels: m12.map((a) => U.monthS ? U.monthS(a.m) : a.m), datasets: [
+              { type: 'bar', label: 'Tổng doanh thu', data: m12.map((a) => a.r), backgroundColor: m12.map((a) => (a.m === selM ? '#1f8f98' : '#a9e0e4')), borderRadius: 4, order: 2, yAxisID: 'y' },
+              { type: 'line', label: 'Bình quân/ngày', data: m12.map((a) => a.perDay), borderColor: '#e08a3c', backgroundColor: '#e08a3c', pointRadius: 3, tension: 0.2, order: 1, yAxisID: 'y2' },
+            ] },
+            options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: U.shortAxis } } } },
+          }, 'sm'))));
 
-      /* hàng 3: chi nhánh (chỉ khi có từ 2 chi nhánh) */
-      const bc = branchCards(branchesOf(j, A.rows.map((x) => x.d), ids));
-      if (bc.length) lay.chart(grid2(...bc));
+        const hcM = hourCard(j, A.rows.map((x) => x.d), true, '');
+        if (hcM) lay.chart(h('div', { style: gap }, hcM));
 
-      /* hàng 4: top món + món tăng/giảm */
-      const okCmp = P && A.days && P.days && A.cov >= A.days * 0.8 && P.cov >= P.days * 0.8;
-      let movers = null;
-      if (P) {
-        if (okCmp) {
-          const pm2 = {}; P.items.forEach((o) => { pm2[o.code] = o; });
-          const all = A.items.map((o) => ({ code: o.code, name: o.name, r: o.r, p: pm2[o.code] ? pm2[o.code].r : 0 }));
-          P.items.forEach((o) => { if (!A.items.some((x) => x.code === o.code)) all.push({ code: o.code, name: o.name, r: 0, p: o.r }); });
-          all.forEach((o) => { o.dv = o.r - o.p; });
-          const sorted = all.slice().sort((a, b) => b.dv - a.dv);
-          const rows = sorted.slice(0, 6).filter((o) => o.dv > 0).concat(sorted.slice(-6).reverse().filter((o) => o.dv < 0));
-          movers = V.card('Món tăng / giảm mạnh nhất', `${U.monthVN(selM)} so với ${U.monthVN(pm)}, theo doanh thu món (chưa VAT)${partial ? '. Tháng này chưa đủ nên món giảm có thể chỉ do chưa hết tháng' : ''}`, U.dataTable({
-            rows, pageSize: 12,
+        /* hàng 3: chi nhánh (chỉ khi có từ 2 chi nhánh) */
+        const bc = branchCards(branchesOf(j, A.rows.map((x) => x.d), ids));
+        if (bc.length) lay.chart(grid2(...bc));
+
+        /* hàng 4: top món + món tăng/giảm */
+        const okCmp = P && A.days && P.days && A.cov >= A.days * 0.8 && P.cov >= P.days * 0.8;
+        let movers = null;
+        if (P) {
+          if (okCmp) {
+            const pm2 = {}; P.items.forEach((o) => { pm2[o.code] = o; });
+            const all = A.items.map((o) => ({ code: o.code, name: o.name, r: o.r, p: pm2[o.code] ? pm2[o.code].r : 0 }));
+            P.items.forEach((o) => { if (!A.items.some((x) => x.code === o.code)) all.push({ code: o.code, name: o.name, r: 0, p: o.r }); });
+            all.forEach((o) => { o.dv = o.r - o.p; });
+            const sorted = all.slice().sort((a, b) => b.dv - a.dv);
+            const rows = sorted.slice(0, 6).filter((o) => o.dv > 0).concat(sorted.slice(-6).reverse().filter((o) => o.dv < 0));
+            movers = V.card('Món tăng / giảm mạnh nhất', `${U.monthVN(selM)} so với ${U.monthVN(pm)}, theo doanh thu món (chưa VAT)${partial ? '. Tháng này chưa đủ nên món giảm có thể chỉ do chưa hết tháng' : ''}`, U.dataTable({
+              rows, pageSize: 12,
+              cols: [
+                { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
+                { k: 'p', label: U.monthVN(pm), num: true, get: (o) => o.p, fmt: (v) => U.vnd(v) },
+                { k: 'r', label: U.monthVN(selM), num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
+                { k: 'dv', label: 'Chênh lệch', num: true, get: (o) => o.dv, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(v) },
+              ],
+            }).el);
+          } else movers = V.card('Món tăng / giảm mạnh nhất', null, h('div', { class: 'mute', style: { padding: '8px 0' } }, 'Chưa đủ chi tiết món của cả hai tháng để so sánh (nhiều ngày mới chỉ có tổng doanh thu).'));
+        }
+        lay.chart(grid2(topItemsChart(A.items, U.monthVN(selM)), movers));
+
+        /* hàng 5: bảng */
+        lay.table(grid2(
+          itemTable(A.items, 'moments-mat-hang-' + selM, 15, 'Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.' + (cover ? ' Δ so ' + cmpR.replace('vs ', '') + '.' : ''), T.itemCols(last, cover ? same.items : null)),
+          V.card('Doanh thu từng ngày', 'Mới nhất trên cùng. Bấm vào dòng để xem ngày đó bán thế nào', U.dataTable({
+            rows: A.rows, sort: { k: 'd', dir: 'desc' }, pageSize: 15, csv: 'moments-theo-ngay-' + selM, onRow: (x) => openDay(j, x.d),
             cols: [
-              { k: 'name', label: 'Tên món', get: (o) => o.name, cls: 'wrap' },
-              { k: 'p', label: U.monthVN(pm), num: true, get: (o) => o.p, fmt: (v) => U.vnd(v) },
-              { k: 'r', label: U.monthVN(selM), num: true, get: (o) => o.r, fmt: (v) => U.vnd(v) },
-              { k: 'dv', label: 'Chênh lệch', num: true, get: (o) => o.dv, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(v) },
+              { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
+              { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int },
+              { k: 'r', label: 'Gồm VAT', num: true, get: (x) => x.r, fmt: (v) => U.vnd(v) },
+              { k: 'x', label: 'Chưa VAT', num: true, get: (x) => x.x, fmt: (v) => U.vnd(v) },
+              { k: 'b', label: 'TB/hóa đơn', num: true, get: (x) => (x.n ? x.r / x.n : 0), fmt: (v) => U.vnd(v) },
+              { k: 'q', label: 'SL món', num: true, get: (x) => x.q, fmt: U.int },
+              ...T.dayCols(),
             ],
-          }).el);
-        } else movers = V.card('Món tăng / giảm mạnh nhất', null, h('div', { class: 'mute', style: { padding: '8px 0' } }, 'Chưa đủ chi tiết món của cả hai tháng để so sánh (nhiều ngày mới chỉ có tổng doanh thu).'));
+            footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.vnd(rs.reduce((a, x) => a + x.r, 0)), U.vnd(rs.reduce((a, x) => a + x.x, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
+          }).el)));
       }
-      lay.chart(grid2(topItemsChart(A.items, U.monthVN(selM)), movers));
-
-      /* hàng 5: bảng */
-      lay.table(grid2(
-        itemTable(A.items, 'moments-mat-hang-' + selM, 15, 'Doanh thu món = thành tiền trừ khuyến mại. Bấm tiêu đề cột để sắp xếp, gõ để tìm.' + (cover ? ' Δ so ' + cmpR.replace('vs ', '') + '.' : ''), T.itemCols(last, cover ? same.items : null)),
-        V.card('Doanh thu từng ngày', 'Mới nhất trên cùng. Bấm vào dòng để xem ngày đó bán thế nào', U.dataTable({
-          rows: A.rows, sort: { k: 'd', dir: 'desc' }, pageSize: 15, csv: 'moments-theo-ngay-' + selM, onRow: (x) => openDay(j, x.d),
-          cols: [
-            { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
-            { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int },
-            { k: 'r', label: 'Gồm VAT', num: true, get: (x) => x.r, fmt: (v) => U.vnd(v) },
-            { k: 'x', label: 'Chưa VAT', num: true, get: (x) => x.x, fmt: (v) => U.vnd(v) },
-            { k: 'b', label: 'TB/hóa đơn', num: true, get: (x) => (x.n ? x.r / x.n : 0), fmt: (v) => U.vnd(v) },
-            { k: 'q', label: 'SL món', num: true, get: (x) => x.q, fmt: U.int },
-            ...T.dayCols(),
-          ],
-          footer: (rs) => ['Tổng', U.int(rs.reduce((a, x) => a + x.n, 0)), U.vnd(rs.reduce((a, x) => a + x.r, 0)), U.vnd(rs.reduce((a, x) => a + x.x, 0)), '', U.int(rs.reduce((a, x) => a + x.q, 0))],
-        }).el)));
     }
 
     /* ---------- chế độ Ngày: so với hôm trước, cùng thứ tuần trước, trung bình 4 tuần cùng thứ ---------- */
@@ -418,41 +423,45 @@
       else if (!A.cov) lay.alert(V.banner('info', 'Ngày này mới có tổng doanh thu, chưa có chi tiết từng món.'));
 
       const seen = { j, dates: [selD], base: P && P.n ? [pd] : null, baseName: 'Hôm trước', partial: live };
-      const items = (o, key) => card(A.cov && P && P.cov ? seen : Object.assign({}, seen, { base: null }), o, key);
+      const items = (o, key) => card(A.cov && P && P.cov ? seen : Object.assign({}, seen, { base: null }), o, key, reports);
       const toDay = (d) => { SD.drill.closeAll(); pick(d); draw(); window.scrollTo(0, 0); };
 
       lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-        card(seen, { hero: true, title: `Doanh thu gồm VAT ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: live ? undefined : d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }, 'r'),
-        card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: live ? undefined : d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }, 'x'),
+        card(seen, { hero: true, title: `Doanh thu gồm VAT ${U.dateVN(selD)}`, value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: live ? undefined : d1(A.r, P, 'r'), cmpText: 'vs hôm trước' }, 'r', reports),
+        card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: live ? undefined : d1(A.x, P, 'x'), cmpText: 'vs hôm trước' }, 'x', reports),
         V.kpi({ title: 'So với cùng thứ tuần trước', value: W ? U.short(W.r) : '–', sub: W ? `${U.dateVN(wk)}` : 'Chưa có dữ liệu', delta: live ? undefined : d1(A.r, W, 'r'), cmpText: 'ngày này so với đó', onClick: W ? () => openDay(j, wk) : undefined }),
         SD.drill.kpi({ title: `Bình quân ${wdOf(selD)} (${four.length} tuần trước)`, value: avg4 === null ? '–' : U.short(avg4), delta: live || !avg4 ? undefined : C.pct(A.r, avg4), cmpText: 'ngày này so với bình quân' },
           () => SD.momDrill.days(j, [28, 21, 14, 7].map((i) => C.addDays(selD, -i)).filter((d) => j.days[d] && dayOf(j.days[d]).n > 0), `Trung bình doanh thu các ${wdOf(selD)} có bán trong 4 tuần trước.`, (d) => openDay(j, d))),
-        card(seen, { title: 'Số hóa đơn', value: U.int(A.n), delta: live ? undefined : d1(A.n, P, 'n'), cmpText: 'vs hôm trước', spark: sp((x) => x.n) }, 'n'),
-        card(seen, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: live ? undefined : P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước', spark: sp(T.bill) }, 'bill'),
+        card(seen, { title: 'Số hóa đơn', value: U.int(A.n), delta: live ? undefined : d1(A.n, P, 'n'), cmpText: 'vs hôm trước', spark: sp((x) => x.n) }, 'n', reports),
+        card(seen, { title: 'Giá trị bình quân / hóa đơn', value: U.vnd(A.bill), unit: 'đ', delta: live ? undefined : P && P.n ? C.pct(A.bill, P.bill) : undefined, cmpText: 'vs hôm trước', spark: sp(T.bill) }, 'bill', reports),
         items({ title: 'Số lượng bán', value: U.int(A.q), unit: 'món', delta: live ? undefined : A.cov && P && P.cov ? C.pct(A.q, P.q) : undefined, cmpText: 'vs hôm trước', spark: sp((x) => x.q) }, 'q'),
-        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: live ? undefined : P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: dayCmp, invert: true }, 'disc'),
+        card(seen, { title: 'Giảm giá / khuyến mại', value: U.short(A.disc), sub: A.a ? U.pct0(A.disc / A.a, 1) + ' tiền hàng' : '', delta: live ? undefined : P && P.n ? C.pct(A.disc, P.disc) : undefined, cmpText: dayCmp, invert: true }, 'disc', reports),
         SD.drill.kpi({ title: `Lũy kế ${U.monthVN(selD.slice(0, 7))}`, value: U.short(mtd), sub: `đến ${U.dateVN(selD)}, ${mkeys.length} ngày có dữ liệu` },
           () => SD.momDrill.days(j, mkeys, 'Cộng doanh thu từ đầu tháng đến ngày đang xem.', toDay)),
         items({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: live ? undefined : A.cov && P && P.cov ? C.pct(A.items.length, P.items.length) : undefined, cmpText: dayCmp }, 'items')));
 
-      const win = []; for (let i = 13; i >= 0; i--) win.push(C.addDays(selD, -i));
-      const wk8 = []; for (let i = 7; i >= 0; i--) wk8.push(C.addDays(selD, -7 * i));
-      const bar = (days, label) => U.chart({
-        type: 'bar',
-        data: { labels: days.map(label), datasets: [{ type: 'bar', label: 'Doanh thu', data: days.map((d) => (j.days[d] ? dayOf(j.days[d]).r : null)), backgroundColor: days.map((d) => (d === selD ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
-        options: { onHover: pointer, onClick: (e, els) => { if (els.length && j.days[days[els[0].index]]) { pick(days[els[0].index]); draw(); window.scrollTo(0, 0); } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
-      }, 'sm');
-      lay.chart(grid2(
-        V.card('14 ngày gần nhất', 'Cột đậm = ngày đang xem. Bấm cột để chuyển ngày', bar(win, (d) => wdOf(d) + ' ' + dom(d))),
-        V.card(`8 tuần cùng ${wdOf(selD)}`, 'Cùng thứ trong tuần, cột đậm = ngày đang xem', bar(wk8, U.dateS))));
+      reports(lay);
 
-      const hcD = hourCard(j, [selD], false, selD === localToday() ? 'Hôm nay: số mới đến lần cập nhật gần nhất.' : '');
-      if (hcD) lay.chart(h('div', { style: gap }, hcD));
-      const bc = branchCards(branchesOf(j, [selD], ids));
-      if (bc.length) lay.chart(grid2(...bc));
+      function reports(lay) {
+        const win = []; for (let i = 13; i >= 0; i--) win.push(C.addDays(selD, -i));
+        const wk8 = []; for (let i = 7; i >= 0; i--) wk8.push(C.addDays(selD, -7 * i));
+        const bar = (days, label) => U.chart({
+          type: 'bar',
+          data: { labels: days.map(label), datasets: [{ type: 'bar', label: 'Doanh thu', data: days.map((d) => (j.days[d] ? dayOf(j.days[d]).r : null)), backgroundColor: days.map((d) => (d === selD ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
+          options: { onHover: pointer, onClick: (e, els) => { if (els.length && j.days[days[els[0].index]]) { SD.drill.closeAll(); pick(days[els[0].index]); draw(); window.scrollTo(0, 0); } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
+        }, 'sm');
+        lay.chart(grid2(
+          V.card('14 ngày gần nhất', 'Cột đậm = ngày đang xem. Bấm cột để chuyển ngày', bar(win, (d) => wdOf(d) + ' ' + dom(d))),
+          V.card(`8 tuần cùng ${wdOf(selD)}`, 'Cùng thứ trong tuần, cột đậm = ngày đang xem', bar(wk8, U.dateS))));
 
-      if (A.items.length) lay.chart(grid2(topItemsChart(A.items, `${U.dateVN(selD)}`), itemTable(A.items, 'moments-mat-hang-' + selD, 10, 'Doanh thu món = thành tiền trừ khuyến mại. Δ so hôm trước.', T.itemCols(selD, P && P.cov ? P.items : null))));
-      SD.momDayExtras(lay, S, selD, localToday(), (d) => { pick(d); draw(); window.scrollTo(0, 0); });
+        const hcD = hourCard(j, [selD], false, selD === localToday() ? 'Hôm nay: số mới đến lần cập nhật gần nhất.' : '');
+        if (hcD) lay.chart(h('div', { style: gap }, hcD));
+        const bc = branchCards(branchesOf(j, [selD], ids));
+        if (bc.length) lay.chart(grid2(...bc));
+
+        if (A.items.length) lay.chart(grid2(topItemsChart(A.items, `${U.dateVN(selD)}`), itemTable(A.items, 'moments-mat-hang-' + selD, 10, 'Doanh thu món = thành tiền trừ khuyến mại. Δ so hôm trước.', T.itemCols(selD, P && P.cov ? P.items : null))));
+        SD.momDayExtras(lay, S, selD, localToday(), toDay);
+      }
     }
 
     if (S.mom) draw();

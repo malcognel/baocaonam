@@ -60,16 +60,16 @@
       const head = ['Mức', 'Hệ số so nền', 'Cả năm', 'Trung bình tháng'];
       return h('div', null,
         h('h3', null, TG.SOURCES[src].name),
-        !plan.assumed && plan.momentum < TG.BOUND[0] ? SD.vc.banner('warn', `Đà hiện tại là ${times(plan.momentum)} so cùng kỳ, thấp hơn mức sàn ${times(TG.BOUND[0])}: mục tiêu này đòi cải thiện so với đà.`) : '',
+        !plan.assumed && plan.momentum < 1 ? SD.vc.banner('warn', `3 tháng gần nhất đang ${times(plan.momentum)} so cùng kỳ: mục tiêu này đòi đảo chiều đà giảm, không phải dự báo.`) : '',
         h('p', null, h('b', null, '1. Nền: '), `${U.short(plan.base)} = doanh thu ${plan.last.length} tháng đủ ngày ${span}${plan.annualized ? ', quy ra 12 tháng' : ''}.`),
-        h('p', null, h('b', null, '2. Hệ số tăng: '), plan.assumed
-          ? 'chưa đủ 3 tháng so được cùng kỳ nên dùng hệ số giả định 0%, 5%, 10%.'
-          : `đà = ${U.monthVN(plan.recent[0])} → ${U.monthVN(plan.recent[2])} so cùng 3 tháng năm trước (${times(plan.momentum)}), chặn trong khoảng ${times(TG.BOUND[0])} đến ${times(TG.BOUND[1])}. Chắc chắn = đà × 0,95; Cân bằng = đà; Thách thức = đà × 1,1.`),
+        h('p', null, h('b', null, '2. Hệ số tăng: '), `mục tiêu không thấp hơn nền: Chắc chắn ít nhất ${times(TG.FLOOR.safe)}, Cân bằng ${times(TG.FLOOR.mid)}, Thách thức ${times(TG.FLOOR.push)}. `, plan.assumed
+          ? 'Chưa đủ 3 tháng so được cùng kỳ nên dùng đúng ba mức này.'
+          : `Đà = ${U.monthVN(plan.recent[0])} → ${U.monthVN(plan.recent[2])} so cùng 3 tháng năm trước (${times(plan.momentum)}); đà cao hơn sàn thì lấy đà × 0,95 · 1 · 1,1, tính đà tối đa ${times(TG.CAP)}.`),
         h('div', { class: 'tw plain' }, h('table', { class: 't' },
           h('thead', null, h('tr', null, head.map((x, i) => h('th', { class: i ? 'num' : '' }, x)))),
           h('tbody', null, plan.levels.map((l) => h('tr', null, h('td', null, l === picked ? h('b', null, l.name + ' (đang xem)') : l.name),
-            h('td', { class: 'num' }, times(l.factor) + (Math.abs(l.raw - l.factor) > 1e-9 ? ` (chưa chặn ${times(l.raw)})` : '')), h('td', { class: 'num' }, U.short(l.total)), h('td', { class: 'num' }, U.short(l.total / 12))))))),
-        h('p', null, h('b', null, '3. Chia xuống tháng: '), `mục tiêu tháng = nền × hệ số × tỷ trọng tháng; tỷ trọng là ${SHARE_FROM[plan.share.from]}. Cao nhất: tháng ${plan.share.list.indexOf(Math.max(...plan.share.list)) + 1} (${U.pct0(Math.max(...plan.share.list))} cả năm); thấp nhất: tháng ${plan.share.list.indexOf(Math.min(...plan.share.list)) + 1} (${U.pct0(Math.min(...plan.share.list))}).`));
+            h('td', { class: 'num' }, times(l.factor) + (Math.abs(l.raw - l.factor) > 1e-9 ? ` (theo đà ${times(l.raw)})` : '')), h('td', { class: 'num' }, U.short(l.total)), h('td', { class: 'num' }, U.short(l.total / 12))))))),
+        h('p', null, h('b', null, '3. Chia xuống tháng: '), (plan.last.length === 12 ? 'mỗi tháng tăng ít nhất một nửa mức chung so cùng tháng của nền, nửa còn lại dồn vào tháng đang thấp hơn nhịp mùa; nhịp mùa là ' : 'mục tiêu tháng = nền × hệ số × tỷ trọng tháng; tỷ trọng là ') + `${SHARE_FROM[plan.share.from]}. Cao nhất: tháng ${plan.share.list.indexOf(Math.max(...plan.share.list)) + 1} (${U.pct0(Math.max(...plan.share.list))} cả năm); thấp nhất: tháng ${plan.share.list.indexOf(Math.min(...plan.share.list)) + 1} (${U.pct0(Math.min(...plan.share.list))}).`));
     };
     if (!plans.length) return '';
     return SD.vc.card(`Cách tính mục tiêu ${year}`, 'Chỉ dùng doanh thu thật đã đủ ngày, chưa VAT', h('div', null,

@@ -60,7 +60,7 @@
       const series = SD.totalDay.series(all, src, keep);
 
       const ctx = { S, day, cm, keep, baseList, baseName };
-      const card = (o, key) => SD.drill.kpi(o, () => SD.sundayDrill.day(ctx, key));
+      const card = (o, key) => SD.drill.kpi(o, () => Object.assign(SD.sundayDrill.day(ctx, key), { reports: (l) => reports(l, (d) => { SD.drill.closeAll(); go(d); }) }));
       const opt = { note: 'SUNDAY, chưa VAT.', onDay: go };
       lay.kpi(V.kpiGrid({},
         card(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r)), 'r'),
@@ -70,52 +70,57 @@
         SD.tday.levelKpi(series, day.d, day.partial, opt),
         SD.tday.weekKpis(series, day.d, day.partial, opt)));
 
-      const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
-      lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
+      reports(lay, go);
 
-      if (!keep) {
-        const from = SD.dayStats.shift(day.d, -28);
-        const before = days.filter((x) => x.d >= from && x.d < day.d && !x.partial).map((x) => DM.hours(x, cm));
-        lay.chart(h('div', { style: gap }, V.hourChart({ title: 'Bán theo giờ', color: '#6f7cff', cur: DM.hours(day, cm), base: SD.dayStats.meanHours(before) })));
+      /* mọi khối báo cáo của ngày; popup chi tiết gọi lại đúng hàm này */
+      function reports(lay, go) {
+        const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
+        lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
+
+        if (!keep) {
+          const from = SD.dayStats.shift(day.d, -28);
+          const before = days.filter((x) => x.d >= from && x.d < day.d && !x.partial).map((x) => DM.hours(x, cm));
+          lay.chart(h('div', { style: gap }, V.hourChart({ title: 'Bán theo giờ', color: '#6f7cff', cur: DM.hours(day, cm), base: SD.dayStats.meanHours(before) })));
+        }
+
+        lay.chart(h('div', { style: gap }, SD.tday.season({ series, day: day.d })));
+        const hours = keep ? null : SD.tday.hourGrid(all, day.d, src);
+        if (hours) lay.chart(h('div', { style: gap }, hours));
+
+        /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
+        const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);
+        const items = [...skus].map((sku) => {
+          const v = cur.bySku.get(sku) || { q: 0, r: 0 };
+          const b = base && base.bySku.get(sku);
+          return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
+        });
+        const one = (n) => (Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+        const movers = base ? SD.tday.movers(items, baseName) : null;
+        if (movers) lay.chart(h('div', { style: gap }, movers));
+        lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), base ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
+          rows: items, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
+          search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
+          cols: [
+            { k: 'sku', label: 'Mã', get: (x) => x.sku },
+            { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
+            { k: 'group', label: 'Nhóm', get: (x) => x.group },
+            { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+            ...(base ? [{ k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one }, { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(Math.round(v)) }] : []),
+          ] }).el)));
+
+        const rows = days.filter((x) => x.m === day.m && (x.rows.length || x.d === day.d)).map((x) => Object.assign(DM.sum(x, cm, keep), { partial: x.partial }));
+        const byCh = [0, 1, 2].filter((i) => cm & (1 << i)).map((i) => ({ k: 'c' + i, label: V.CH_NAME[i], num: true, get: (x) => DM.sum(days.find((d) => d.d === x.d), 1 << i, keep).r, fmt: U.vnd }));
+        lay.table(h('div', { style: gap }, V.card('Từng ngày trong ' + U.monthVN(day.m), 'Bấm một dòng để xem ngày đó', U.dataTable({
+          rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: 'sunday-tung-ngay-' + day.m, onRow: (x) => { go(x.d); root.scrollIntoView(); },
+          cols: [
+            { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
+            ...(keep ? [] : [{ k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int }]),
+            { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+            ...(byCh.length > 1 ? byCh : []),
+          ] }).el)));
       }
-
-      lay.chart(h('div', { style: gap }, SD.tday.season({ series, day: day.d })));
-      const hours = keep ? null : SD.tday.hourGrid(all, day.d, src);
-      if (hours) lay.chart(h('div', { style: gap }, hours));
-
-      /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
-      const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);
-      const items = [...skus].map((sku) => {
-        const v = cur.bySku.get(sku) || { q: 0, r: 0 };
-        const b = base && base.bySku.get(sku);
-        return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
-      });
-      const one = (n) => (Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
-      const movers = base ? SD.tday.movers(items, baseName) : null;
-      if (movers) lay.chart(h('div', { style: gap }, movers));
-      lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), base ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
-        rows: items, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
-        search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
-        cols: [
-          { k: 'sku', label: 'Mã', get: (x) => x.sku },
-          { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
-          { k: 'group', label: 'Nhóm', get: (x) => x.group },
-          { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
-          { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
-          ...(base ? [{ k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one }, { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(Math.round(v)) }] : []),
-        ] }).el)));
-
-      const rows = days.filter((x) => x.m === day.m && (x.rows.length || x.d === day.d)).map((x) => Object.assign(DM.sum(x, cm, keep), { partial: x.partial }));
-      const byCh = [0, 1, 2].filter((i) => cm & (1 << i)).map((i) => ({ k: 'c' + i, label: V.CH_NAME[i], num: true, get: (x) => DM.sum(days.find((d) => d.d === x.d), 1 << i, keep).r, fmt: U.vnd }));
-      lay.table(h('div', { style: gap }, V.card('Từng ngày trong ' + U.monthVN(day.m), 'Bấm một dòng để xem ngày đó', U.dataTable({
-        rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: 'sunday-tung-ngay-' + day.m, onRow: (x) => { go(x.d); root.scrollIntoView(); },
-        cols: [
-          { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
-          ...(keep ? [] : [{ k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: U.int }]),
-          { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
-          { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
-          ...(byCh.length > 1 ? byCh : []),
-        ] }).el)));
     };
     draw();
     return root;

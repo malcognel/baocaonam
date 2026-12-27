@@ -15,19 +15,23 @@
   const small = (...kids) => h('small', { class: 'mute' }, ...kids);
   const row = (r) => h('tr', r.open ? { class: 'click', tabindex: '0', onclick: r.open, onkeydown: (e) => { if (e.key === 'Enter') r.open(); } } : null,
     r.cells.map((c, i) => h('td', { class: i ? 'num' : 'wrap' }, c, !i && r.open ? ' ›' : null)));
-  const section = (s) => h('section', null, h('h3', null, s.title), s.hint ? h('div', { class: 'mute dhint' }, s.hint) : null,
+  const section = (s) => h('section', { class: 'dsec' }, h('h3', null, s.title), s.hint ? h('div', { class: 'mute dhint' }, s.hint) : null,
     s.rows.length ? U.sheet.table(s.head, s.rows.map(row)) : h('div', { class: 'mute' }, 'Không có số.'));
 
-  /* o: title, value, unit, delta, cmpText, invert (lấy từ thẻ); full, note, sections, actions: [[nhãn, hàm]] */
+  /* o: title, value, unit, delta, cmpText, invert (lấy từ thẻ); full, note, sections, actions: [[nhãn, hàm]];
+     reports(lay): vẽ lại các khối báo cáo của trang vào popup, lọc theo con số. Có reports thì chỉ giữ bảng tách đầu tiên, các bảng phụ đã có trong báo cáo */
   NS.open = (o) => {
+    const more = o.reports ? h('div', { class: 'drep' }) : null;
     const body = h('div', { class: 'drill' },
       h('div', { class: 'dnum' }, o.value, o.unit ? h('small', null, ' ' + o.unit) : null),
       o.full ? h('div', { class: 'mute' }, o.full) : null,
       o.delta !== undefined ? h('div', { class: 'dcmp' }, U.delta(o.delta, { invert: o.invert }), ' ', h('span', { class: 'mute' }, o.cmpText || '')) : null,
       o.note ? h('p', { class: 'dnote' }, o.note) : null,
-      (o.sections || []).filter(Boolean).map(section),
-      o.actions && o.actions.length ? h('div', { class: 'dact' }, o.actions.map(([label, fn]) => h('button', { type: 'button', class: 'btn pri', onclick: fn }, label))) : null);
-    opened.push(U.modal(o.title, body, { width: '760px' }));
+      (o.sections || []).filter(Boolean).slice(0, more ? 1 : undefined).map(section),
+      o.actions && o.actions.length ? h('div', { class: 'dact' }, o.actions.map(([label, fn]) => h('button', { type: 'button', class: 'btn pri', onclick: fn }, label))) : null,
+      more);
+    opened.push(U.modal(o.title, body, { width: more ? '1100px' : '760px' }));
+    if (more) o.reports(V.page(more));
   };
 
   /* thẻ số bấm được: build() trả phần còn lại của popup. Thẻ không có số thì không bấm được */

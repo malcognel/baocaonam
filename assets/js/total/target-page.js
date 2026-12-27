@@ -93,7 +93,7 @@
 
       const plans = picked.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).filter((p) => p.plan);
       /* mỗi nguồn đang có số: 12 tháng; báo cáo theo cửa hàng dùng đủ, phần đầu trang theo ô Nguồn */
-      const every = have.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).map((p) => Object.assign(p, { rows: monthsOf(p.src, p.plan) }));
+      const every = have.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).map((p) => Object.assign(p, { rows: monthsOf(p.src, p.plan), ser: TG.series(S, p.src) }));
       const rows = merge(every.filter((p) => picked.includes(p.src)).map((p) => p.rows));
       const s = TG.summary(rows);
       const proposed = rows.filter((r) => r.proposed).length;

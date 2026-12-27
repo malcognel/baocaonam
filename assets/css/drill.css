@@ -5,9 +5,11 @@
 .drill .dnote{margin:10px 0 0;color:var(--ink2);font-size:12.5px}
 .drill .dhint{font-size:12px;margin:-4px 0 8px}
 .drill .dact{margin-top:16px;text-align:right}
-.drill table.t th{cursor:default;white-space:normal}
-.drill table.t td{vertical-align:top;overflow-wrap:normal}
-.drill table.t td.wrap{min-width:0;overflow-wrap:anywhere}
-.drill td small{display:block;font-weight:400}
-.drill tr.click:focus-visible td{background:var(--brand-soft)}
-@media(max-width:500px){.drill table.t th,.drill table.t td{padding:7px 6px;font-size:12.5px;white-space:normal}.drill table.t td.num{white-space:nowrap}}
+.drill .dsec table.t th{cursor:default;white-space:normal}
+.drill .dsec table.t td{vertical-align:top;overflow-wrap:normal}
+.drill .dsec table.t td.wrap{min-width:0;overflow-wrap:anywhere}
+.drill .dsec td small{display:block;font-weight:400}
+.drill .dsec tr.click:focus-visible td{background:var(--brand-soft)}
+/* báo cáo của trang chép vào popup */
+.drill .drep{margin-top:18px}
+@media(max-width:500px){.drill .dsec table.t th,.drill .dsec table.t td{padding:7px 6px;font-size:12.5px;white-space:normal}.drill .dsec table.t td.num{white-space:nowrap}.drill .drep .card{padding:12px}}

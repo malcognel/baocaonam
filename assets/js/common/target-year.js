@@ -1,19 +1,18 @@
 /* Mục tiêu cả năm và đánh giá tiến độ (không đụng DOM, test ở tests/target-year.test.mjs).
    ser = { 'YYYY-MM': doanh thu chưa VAT } chỉ gồm tháng đã đủ ngày.
-   Cách tính: nền = 12 tháng đủ ngày gần nhất; đà = 3 tháng cuối so cùng 3 tháng năm trước (chặn trong khoảng BOUND);
-   ba mức = đà × 0,95 · 1 · 1,1; chia xuống tháng theo tỷ trọng mùa vụ. Thử ngược 2025 và 2026 (27/12/2026): sát hơn
-   cách lấy phân vị 12 tháng cũ, và ba mức không còn trùng nhau. */
+   Cách tính: nền = 12 tháng đủ ngày gần nhất. Mục tiêu không bao giờ thấp hơn nền: ba mức ít nhất +0% · +10% · +20%
+   (FLOOR), đà (3 tháng cuối so cùng 3 tháng năm trước) cao hơn thì theo đà × 0,95 · 1 · 1,1, đà chặn ở CAP.
+   Mỗi tháng tăng ít nhất một nửa mức chung so cùng tháng của nền, nửa còn lại dồn vào tháng đang thấp hơn nhịp mùa. */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
   const TG = SD.target;
-  const BOUND = [0.85, 1.25];
+  const FLOOR = { safe: 1, mid: 1.1, push: 1.2 }; // mức tăng tối thiểu so nền
   const STEP = { safe: 0.95, mid: 1, push: 1.1 };
-  const ASSUMED = { safe: 1, mid: 1.05, push: 1.1 }; // khi chưa đủ 6 tháng so được cùng kỳ
+  const CAP = 1.25; // đà cao bất thường không kéo mục tiêu quá mức này
   const LEVELS = [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']];
   const sum = (list) => list.reduce((a, x) => a + x, 0);
-  const clamp = (v) => Math.min(BOUND[1], Math.max(BOUND[0], v));
-  const roundM = (v) => Math.round(v / 1e6) * 1e6;
+  const ceilM = (v) => Math.ceil(v / 1e6 - 1e-9) * 1e6; // làm tròn lên để không tụt dưới cùng kỳ
   const key = (year, i) => `${year}-${String(i + 1).padStart(2, '0')}`;
 
   /* tỷ trọng 12 tháng (cộng lại bằng 1): trung bình của 12 tháng gần nhất và chỉ số mùa các năm đủ (nếu có) */
@@ -29,6 +28,20 @@
     return s ? { list: recent.map((v, i) => (v + s.idx[i] / 12) / 2), from: 'season', years: s.years } : { list: recent, from: 'last' };
   }
 
+  /* chia mục tiêu năm xuống tháng. Nền đủ 12 tháng: sàn mỗi tháng = cùng tháng × (1 + nửa mức tăng), nửa còn lại chia theo
+     chỗ tháng đó còn thiếu so với nhịp mùa; chưa đủ 12 tháng thì chia thẳng theo tỷ trọng */
+  function spread(ser, last, share, base, factor) {
+    const typical = share.map((s) => base * factor * s);
+    if (last.length < 12) return typical;
+    const ly = Array(12);
+    last.forEach((m) => (ly[Number(m.slice(5)) - 1] = ser[m]));
+    const floor = ly.map((v) => v * (1 + (factor - 1) / 2));
+    const need = base * factor - sum(floor);
+    const gap = typical.map((v, i) => Math.max(0, v - floor[i]));
+    const all = sum(gap);
+    return floor.map((v, i) => v + need * (all ? gap[i] / all : share[i]));
+  }
+
   /* đề xuất cho năm year. Trả null nếu chưa có tháng đủ ngày nào */
   function yearPlan(ser, year) {
     const last = Object.keys(ser).filter((m) => m < `${year}-01`).sort().slice(-12);
@@ -41,9 +54,9 @@
     const momentum = enough ? now / then : null;
     const share = shares(ser, last, year);
     const levels = LEVELS.map(([k, name]) => {
-      const raw = enough ? momentum * STEP[k] : ASSUMED[k];
-      const factor = enough ? clamp(momentum) * STEP[k] : ASSUMED[k];
-      const months = share.list.map((s) => roundM(base * factor * s));
+      const raw = enough ? momentum * STEP[k] : FLOOR[k]; // theo đà, chưa áp sàn
+      const factor = Math.max(FLOOR[k], enough ? Math.min(momentum, CAP) * STEP[k] : 0);
+      const months = spread(ser, last, share.list, base, factor).map(ceilM);
       return { key: k, name, raw, factor, months, total: sum(months) };
     });
     return { year, last, base, annualized: last.length < 12, recent, momentum, assumed: !enough, share, levels };
@@ -95,6 +108,6 @@
     return c.length ? Object.assign({ c }, meta) : null;
   }
 
-  Object.assign(TG, { BOUND, yearPlan, summary, grade, deriveSd, changeLog });
+  Object.assign(TG, { FLOOR, CAP, yearPlan, summary, grade, deriveSd, changeLog });
   if (typeof module !== 'undefined' && module.exports) module.exports = TG;
 })(typeof window !== 'undefined' ? window : globalThis);

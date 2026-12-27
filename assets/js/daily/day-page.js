@@ -50,7 +50,7 @@
       const before_ = new Set(list.map((x) => x.d));
       const picks = { lines: lines.filter((l) => l.d === day.d), base: list.length ? lines.filter((l) => before_.has(l.d)) : null, div: list.length, baseName, partial: day.partial, hours: day.hours, open: listOrders,
         note: `Ngày ${U.dateVN(day.d)}, ${flt.ch === 'all' ? 'mọi kênh' : 'kênh ' + flt.ch}, trạng thái: ${D.STATUS[flt.st][0]}.` };
-      const kpi = (title, get, fmt, key, more) => SD.drill.kpi(Object.assign({ title, value: fmt(get(day)) }, vs(get(day), avg(get)), more), () => SD.dailyDrill.build(picks, key));
+      const kpi = (title, get, fmt, key, more) => SD.drill.kpi(Object.assign({ title, value: fmt(get(day)) }, vs(get(day), avg(get)), more), () => Object.assign(SD.dailyDrill.build(picks, key), { reports: (l) => reports(l, (d) => { SD.drill.closeAll(); go(d); }) }));
       const series = days.map((x) => ({ d: x.d, v: x.v, partial: x.partial, ch: x.ch }));
       const open = () => listOrders('Đơn ' + U.dateVN(day.d), day.keys);
       const opt = { note: 'Đơn hàng Online, sau giảm giá.', onDay: go };
@@ -64,30 +64,35 @@
         NS.weekKpis(series, day.d, day.partial, opt)),
         day.n ? h('button', { class: 'btn', style: gap, onclick: open }, U.ico('search'), ` Xem ${U.int(day.n)} đơn trong ngày`) : null);
 
-      const stack = (flt.ch === 'all' ? channels : [flt.ch]).map((c) => ({ k: c, name: c, color: D.color(c) }));
-      lay.chart(h('div', { style: gap }, NS.recent({ all: series, series, day: day.d, stack, onDay: go })),
-        h('div', { class: 'grid g21', style: gap }, NS.season({ series, day: day.d }), NS.week({ series, day: day.d })));
+      reports(lay, go);
 
-      const names = new Map();
-      for (const x of [day, ...list]) for (const [sku, o] of x.items) names.set(sku, o.name);
-      const items = NS.merge('', day.items, list.map((x) => ({ q: 0, r: 0, n: 0, bySku: x.items })), (sku) => ({ name: names.get(sku) || sku }));
-      const movers = list.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;
-      if (movers) lay.chart(h('div', { style: gap }, movers));
+      /* mọi khối báo cáo của ngày; popup chi tiết gọi lại đúng hàm này */
+      function reports(lay, go) {
+        const stack = (flt.ch === 'all' ? channels : [flt.ch]).map((c) => ({ k: c, name: c, color: D.color(c) }));
+        lay.chart(h('div', { style: gap }, NS.recent({ all: series, series, day: day.d, stack, onDay: go })),
+          h('div', { class: 'grid g21', style: gap }, NS.season({ series, day: day.d }), NS.week({ series, day: day.d })));
 
-      const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);
-      lay.chart(h('div', { style: gap }, V.hourChart({ title: 'Theo giờ ghi trên đơn', color: '#6f7cff', cur: day.hours, base: S_.meanHours(before.map((x) => x.hours)) })));
-      const heat = V.hourHeat(days.filter((x) => x.d >= S_.shift(day.d, -55) && x.d <= day.d && !x.partial));
-      if (heat) lay.chart(h('div', { style: gap }, heat));
-      lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Sau giảm giá' })));
+        const names = new Map();
+        for (const x of [day, ...list]) for (const [sku, o] of x.items) names.set(sku, o.name);
+        const items = NS.merge('', day.items, list.map((x) => ({ q: 0, r: 0, n: 0, bySku: x.items })), (sku) => ({ name: names.get(sku) || sku }));
+        const movers = list.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;
+        if (movers) lay.chart(h('div', { style: gap }, movers));
 
-      lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, baseName, { hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
-      const month = day.d.slice(0, 7);
-      const rows = days.filter((x) => x.d.slice(0, 7) === month).map((x) => ({ d: x.d, v: x.v, n: x.n, q: x.q, ch: x.ch, lv: S_.LEVEL[S_.level(series, x.d)] || '' }));
-      lay.table(h('div', { style: gap }, NS.dayTable(month, rows, new Set(), (d) => { go(d); root.scrollIntoView(); }, {
-        hint: 'Sau giảm giá. Bấm một dòng để xem ngày đó', csv: csv('online-tung-ngay-' + month),
-        cols: [{ k: 'n', label: 'Đơn', num: true, get: (x) => x.n, fmt: U.int }, { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
-          ...stack.map((c) => ({ k: c.k, label: c.name, num: true, get: (x) => x.ch[c.k] || 0, fmt: U.vnd }))],
-      })));
+        const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);
+        lay.chart(h('div', { style: gap }, V.hourChart({ title: 'Theo giờ ghi trên đơn', color: '#6f7cff', cur: day.hours, base: S_.meanHours(before.map((x) => x.hours)) })));
+        const heat = V.hourHeat(days.filter((x) => x.d >= S_.shift(day.d, -55) && x.d <= day.d && !x.partial));
+        if (heat) lay.chart(h('div', { style: gap }, heat));
+        lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Sau giảm giá' })));
+
+        lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, baseName, { hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
+        const month = day.d.slice(0, 7);
+        const rows = days.filter((x) => x.d.slice(0, 7) === month).map((x) => ({ d: x.d, v: x.v, n: x.n, q: x.q, ch: x.ch, lv: S_.LEVEL[S_.level(series, x.d)] || '' }));
+        lay.table(h('div', { style: gap }, NS.dayTable(month, rows, new Set(), (d) => { go(d); root.scrollIntoView(); }, {
+          hint: 'Sau giảm giá. Bấm một dòng để xem ngày đó', csv: csv('online-tung-ngay-' + month),
+          cols: [{ k: 'n', label: 'Đơn', num: true, get: (x) => x.n, fmt: U.int }, { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+            ...stack.map((c) => ({ k: c.k, label: c.name, num: true, get: (x) => x.ch[c.k] || 0, fmt: U.vnd }))],
+        })));
+      }
     };
 
     if (SD.daily.cached()) draw();

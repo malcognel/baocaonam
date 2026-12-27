@@ -94,13 +94,35 @@
       })))))));
   }
 
+  /* mục tiêu từng tháng đặt cạnh cùng tháng các năm trước, theo nguồn đang chọn ở bộ lọc */
+  function history({ year, parts, rows }) {
+    const month = (y, i) => {
+      const k = `${y}-${String(i + 1).padStart(2, '0')}`;
+      const v = parts.map((p) => p.ser[k]).filter((x) => x !== undefined);
+      return v.length ? sum(v) : null;
+    };
+    const tone = ['rgba(140,140,170,.45)', U.PAL[3], U.PAL[2]];
+    const years = [year - 3, year - 2, year - 1].map((y, i) => ({ y, color: tone[i], data: rows.map((_, m) => month(y, m)) })).filter((x) => x.data.some((v) => v !== null));
+    return SD.vc.card(`Mục tiêu ${year} so cùng tháng các năm trước`, `${parts.map((p) => name(p.src)).join(', ')}. Chưa VAT; tháng chưa trọn để trống`, U.chart({
+      type: 'line',
+      data: {
+        labels: rows.map((r) => 'T' + Number(r.m.slice(5))),
+        datasets: [
+          ...years.map((x) => ({ label: 'Năm ' + x.y, data: x.data, borderColor: x.color, backgroundColor: x.color, pointRadius: 2, borderWidth: 2, tension: 0.2 })),
+          { label: 'Mục tiêu ' + year, data: rows.map((r) => r.target), borderColor: U.PAL[0], backgroundColor: U.PAL[0], borderWidth: 4, tension: 0.2 },
+        ],
+      },
+      options: { interaction: { mode: 'index', intersect: false }, plugins: bottomLegend, scales: money },
+    }));
+  }
+
   TG.visual = (o) => {
     const { year, parts } = o;
     const peak = parts.map((p) => [p, Math.max(...p.rows.map((r) => r.target || 0))]);
     const bg = (p) => SD.vc.heatBg(peak.find((x) => x[0] === p)[1]);
     const done = (r) => (r.actual !== null && r.target ? r.actual / (r.target * (r.state === 'now' ? r.share || 1 : 1)) : null);
     return {
-      top: [donuts(o), columns(o)],
+      top: [h('div', { style: { marginBottom: '14px' } }, history(o)), donuts(o), columns(o)],
       bottom: [
         monthly(o),
         heat(`Bản đồ nhiệt: mục tiêu ${year}`, 'Màu đậm = tháng cao điểm của chính cửa hàng đó', parts, (r, p) => (r.target ? { text: U.short(r.target), bg: bg(p)(r.target) } : null)),

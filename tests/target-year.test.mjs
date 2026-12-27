@@ -19,10 +19,10 @@ test('đủ hai năm: hệ số lấy từ tăng trưởng cùng kỳ, tháng c�
   assert.equal(mid.total, 1728e6);
 });
 
-test('hệ số bị chặn; thiếu lịch sử thì dùng hệ số giả định và quy ra 12 tháng', () => {
+test('đà cao bị chặn; thiếu lịch sử thì dùng hệ số giả định và quy ra 12 tháng', () => {
   const big = TG.yearPlan({ ...months(2025, flat(10e6)), ...months(2026, flat(100e6)) }, 2027);
-  assert.equal(big.levels[1].factor, TG.BOUND[1]);
-  assert.equal(big.levels[2].factor, TG.BOUND[1] * 1.1);
+  assert.equal(big.levels[1].factor, TG.CAP);
+  assert.equal(big.levels[2].factor, TG.CAP * 1.1);
   const short = TG.yearPlan({ '2026-10': 100e6, '2026-11': 100e6 }, 2027);
   assert.deepEqual([short.assumed, short.annualized, short.base, short.share.from], [true, true, 1200e6, 'even']);
   assert.equal(TG.yearPlan({}, 2027), null);
@@ -50,9 +50,21 @@ test('lưu: SUNDAY là tổng 3 cửa hàng; nhật ký chỉ ghi số mục ti�
   assert.equal(TG.changeLog(items, { '2027-01': { off: 1, revenue: 9 } }, {}), null);
 });
 
-test('hệ số theo đà 3 tháng cuối, ba mức không trùng nhau kể cả khi chạm sàn', () => {
+test('đà giảm thì vẫn không thấp hơn nền: 0% · +10% · +20%', () => {
   const ser = { ...months(2025, flat(100e6)), ...months(2026, [...Array(9).fill(130e6), 50e6, 50e6, 50e6]) };
   const plan = TG.yearPlan(ser, 2027);
   assert.equal(plan.momentum, 0.5);
-  assert.deepEqual(plan.levels.map((l) => +l.factor.toFixed(4)), [+(0.85 * 0.95).toFixed(4), 0.85, +(0.85 * 1.1).toFixed(4)]);
+  assert.deepEqual(plan.levels.map((l) => l.factor), [1, 1.1, 1.2]);
+  assert.ok(plan.levels[0].total >= plan.base);
+});
+
+test('tháng nào cũng tăng ít nhất nửa mức chung; tháng đang yếu được cộng nhiều hơn', () => {
+  const now = [100, 100, 100, 100, 100, 20, 100, 100, 100, 100, 100, 180].map((v) => v * 1e6);
+  const plan = TG.yearPlan({ ...months(2025, flat(100e6)), ...months(2026, now) }, 2027);
+  for (const level of plan.levels) {
+    level.months.forEach((v, i) => assert.ok(v >= now[i] * (1 + (level.factor - 1) / 2), `${level.key} tháng ${i + 1}`));
+    assert.ok(Math.abs(level.total - plan.base * level.factor) <= 12e6);
+  }
+  const mid = plan.levels[1].months;
+  assert.ok(mid[5] - now[5] > mid[0] - now[0]);
 });

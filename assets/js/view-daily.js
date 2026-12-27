@@ -101,7 +101,7 @@
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
       const picks = { lines: list, base: prev, baseName: 'Kỳ trước', open: (title, keys) => open(title, keys),
         note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch === 'all' ? 'mọi kênh' : 'kênh ' + ch}, trạng thái: ${STATUS[flt.st][0]}.` };
-      const card = (o, key, more) => SD.drill.kpi(o, () => SD.dailyDrill.build(Object.assign({}, picks, more), key));
+      const card = (o, key, more) => SD.drill.kpi(o, () => Object.assign(SD.dailyDrill.build(Object.assign({}, picks, more), key), { reports: more ? null : reports }));
       lay.kpi(V.kpiGrid(gap,
         card(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net)), 'net'),
         card(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders)), 'orders'),
@@ -122,26 +122,32 @@
       };
       if (!list.length) { empty(); saleCards(); return; }
 
-      /* biểu đồ */
-      /* đủ mọi ngày từ đơn đầu đến đơn cuối trong kỳ, ngày không bán hiện số 0 */
-      const sold = [...new Set(list.map((l) => l.d))].sort();
-      const shownDays = [];
-      for (let t = Date.parse(sold[0] + 'T12:00:00Z'); t <= Date.parse(sold[sold.length - 1] + 'T12:00:00Z'); t += 86400000) shownDays.push(new Date(t).toISOString().slice(0, 10));
-      const shownCh = channels.filter((c) => list.some((l) => l.ch === c));
-      const byCh = A.group(list, (l) => l.ch).sort((a, b) => b.net - a.net);
-      lay.chart(h('div', { class: 'grid g21', style: gap },
-        V.card('Doanh thu theo ngày', 'Sau giảm giá, chia theo kênh', U.chart({
-          type: 'bar',
-          data: { labels: shownDays.map(U.dateS), datasets: shownCh.map((c) => ({ label: c, backgroundColor: color(c), data: shownDays.map((d) => Math.round(sum(list.filter((l) => l.d === d && l.ch === c), 'net'))) })) },
-          options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
-        })),
-        V.card('Cơ cấu theo kênh', null, U.chart({
-          type: 'doughnut',
-          data: { labels: byCh.map((x) => x.key), datasets: [{ data: byCh.map((x) => Math.round(x.net)), backgroundColor: byCh.map((x) => color(x.key)) }] },
-          options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
-        }))));
+      reports(lay);
 
-      lay.table(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
+      /* biểu đồ và bảng của kỳ; popup chi tiết gọi lại đúng hàm này */
+      function reports(lay) {
+        if (!list.length) return;
+        /* biểu đồ */
+        /* đủ mọi ngày từ đơn đầu đến đơn cuối trong kỳ, ngày không bán hiện số 0 */
+        const sold = [...new Set(list.map((l) => l.d))].sort();
+        const shownDays = [];
+        for (let t = Date.parse(sold[0] + 'T12:00:00Z'); t <= Date.parse(sold[sold.length - 1] + 'T12:00:00Z'); t += 86400000) shownDays.push(new Date(t).toISOString().slice(0, 10));
+        const shownCh = channels.filter((c) => list.some((l) => l.ch === c));
+        const byCh = A.group(list, (l) => l.ch).sort((a, b) => b.net - a.net);
+        lay.chart(h('div', { class: 'grid g21', style: gap },
+          V.card('Doanh thu theo ngày', 'Sau giảm giá, chia theo kênh', U.chart({
+            type: 'bar',
+            data: { labels: shownDays.map(U.dateS), datasets: shownCh.map((c) => ({ label: c, backgroundColor: color(c), data: shownDays.map((d) => Math.round(sum(list.filter((l) => l.d === d && l.ch === c), 'net'))) })) },
+            options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
+          })),
+          V.card('Cơ cấu theo kênh', null, U.chart({
+            type: 'doughnut',
+            data: { labels: byCh.map((x) => x.key), datasets: [{ data: byCh.map((x) => Math.round(x.net)), backgroundColor: byCh.map((x) => color(x.key)) }] },
+            options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
+          }))));
+
+        lay.table(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
+      }
       saleCards();
     };
 

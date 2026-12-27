@@ -96,132 +96,143 @@
       const kpiRow = (f, vat) => {
         const kpi = (title, k, hero) => {
           const v = tot[k], d = change(tot, prev, k, f);
-          return SD.drill.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' }, () => SD.totalDrill.period(ctx, k, f));
+          const only = k === 'all' ? null : k === 'sd' ? CHAN.map((c) => c.k) : [MOM.k];
+          return SD.drill.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' }, () => Object.assign(SD.totalDrill.period(ctx, k, f), { reports: (l) => reports(l, only) }));
         };
         const dayNow = daily(tot, 'all', f);
         const dayCmp = prev && change(tot, prev, 'all', f) !== null ? C.pct(dayNow, daily(prev, 'all', f)) : null;
         return V.kpiGrid({ marginTop: '14px' },
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
-          SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }, () => SD.totalDrill.perDay(ctx, f)));
+          SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: 'vs ' + cmpName }, () => Object.assign(SD.totalDrill.perDay(ctx, f), { reports: (l) => reports(l, null) })));
       };
       lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
-      /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
-      /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
-      const step = flt.cmp === 'prev' ? -unit.len : flt.cmp === 'yoy' ? -12 : 0;
-      const all = periods.slice().reverse().map((k) => {
-        const r = periodRow(k);
-        if (step) {
-          const p = periodRow(unit.key(C.addMonths(unit.start(k), step)));
-          r.chg = change(r, p, 'all');
-          r.chgDaily = r.partial || p.partial || r.n !== p.n;
-        }
-        return r;
-      });
-      const cols = [{ k: 'all', name: 'Tổng', strong: true },
-        ...CHAN.filter((c) => flt.src.has(c.k)),
-        ...(all.some((r) => r.oth) ? [OTH] : []),
-        ...(CHAN.some((c) => flt.src.has(c.k)) ? [{ k: 'sd', name: 'SUNDAY', strong: true }] : []),
-        ...(flt.src.has('mo') && !flt.groups ? [MOM] : [])];
-      const chgName = flt.cmp === 'yoy' ? 'So cùng kỳ' : 'So kỳ trước';
+      tables(lay);
 
-      const years = [...new Set(months.map((m) => m.slice(0, 4)))].reverse();
-      if (flt.unit === 'year' || !years.includes(flt.year)) flt.year = 'all';
-      const shown = () => all.filter((r) => flt.year === 'all' || r.key.slice(0, 4) === flt.year);
-
-      const small = (text) => h('small', { class: 'mute', style: { display: 'block' } }, text);
-      /* số cột SUNDAY và moments tô màu riêng */
-      const tint = (k, kids) => (k === 'sd' || k === 'mo' ? h('div', { class: 'c-' + k }, kids) : kids);
-      const tcols = [
-        { k: 'key', label: unit.name, get: (r) => r.key, fmt: (k, r) => [unit.label(k), r.notes.length ? small(r.notes.join(' · ')) : null] },
-        ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => tint(c.k, cell(r[c.k], c.strong)) })),
-      ];
-      if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
-        fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgDaily ? small('BQ/ngày') : null]) });
-
-      const parts = cols.filter((c) => !c.strong);
-      const mixOf = (get) => parts.map((c) => ({ name: c.name, value: (get(c.k) || { x: 0 }).x, color: c.color }));
-      tcols.push(SD.compare.mixCol('Cơ cấu', (r) => mixOf((k) => r[k])));
-
-      const foot = (rs) => {
-        const sum = {};
-        cols.forEach((c) => { sum[c.k] = rs.reduce((t, r) => add(t, r[c.k]), null); });
-        return tcols.map((c, i) => {
-          if (i === 0) return ['Tổng cộng', small('tỷ trọng')];
-          const v = sum[c.k];
-          if (c.k === 'chg') return '';
-          if (c.k === 'mix') return SD.compare.mixBar(mixOf((k) => sum[k]));
-          return v ? tint(c.k, [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')]) : '–';
-        });
-      };
-      const dt = U.dataTable({
-        rows: shown(), cols: tcols, sort: { k: 'key', dir: 'desc' }, pageSize: 200, maxH: '560px', footer: foot,
-        rowClass: (r) => (selKeys.includes(r.key) ? 'sel' : ''),
-        toolbar: flt.unit === 'year' ? null : V.select([['all', 'Tất cả các năm'], ...years.map((y) => [y, 'Năm ' + y])], flt.year,
-          (v) => { flt.year = v; dt.setRows(shown()); updateCharts(); }, { title: 'Lọc bảng theo năm' }),
-      });
-
-      const csv = () => {
-        const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), ...(step ? [chgName] : []), 'Ghi chú'];
-        const body = shown().map((r) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])),
-          ...(step ? [r.chg === null || r.chg === undefined ? '' : U.pctF(r.chg)] : []), r.notes.join('; ')]);
-        U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
-      };
-
-      /* --- biểu đồ tiến độ: SUNDAY + moments theo kỳ, số Tổng trên đỉnh cột; theo năm chọn ở bảng, nếu không thì đến kỳ đang chọn; tối đa 12 kỳ --- */
-      /* màu theo theme: SUNDAY tím thương hiệu, moments xanh ngọc như ở biểu đồ Cơ cấu và nút Nguồn */
-      const series = cols.filter((c) => c.k === 'sd' || c.k === 'mo').map((c) => ({ k: c.k, name: c.name,
-        color: c.k === 'sd' ? '#7a6cff' : MOM.color }));
-      const progRows = () => shown().filter((r) => r.all && (flt.year !== 'all' || r.key <= flt.to)).slice(0, 12).reverse();
-      let prog = progRows();
-      const progData = () => ({ labels: prog.map((r) => unit.short(r.key)), datasets: series.map((c) => ({ label: c.name,
-        data: prog.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: prog.map((r) => c.color + (r.partial ? '80' : '')) })) });
-      const progBox = series.length ? U.chart({
-        type: 'bar',
-        data: progData(),
-        options: {
-          interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: U.moneyTip.callbacks.label,
-            footer: (items) => { const r = prog[items[0].dataIndex]; return r ? 'Tổng ' + U.vnd(r.all.x) + ' đ · gồm VAT ' + U.vnd(r.all.r) + ' đ' : ''; } } } },
-          scales: { x: { stacked: true }, y: { stacked: true, grace: '10%', ticks: { callback: U.shortAxis } } },
-        },
-      }) : null;
-      let histCard = null, histBox = null, histData = null, histHint = null;
-      const setData = (box, data) => {
-        const c = box && window.Chart && Chart.getChart(box.querySelector('canvas'));
-        if (c) { c.data = data; c.update(); }
-      };
-      /* đổi năm ở bảng thì các biểu đồ đổi theo */
-      function updateCharts() {
-        prog = progRows();
-        setData(progBox, progData());
-        if (histCard) { setData(histBox, histData()); histCard.querySelector('.hint').textContent = histHint(); }
+      /* popup chi tiết gọi lại với một nguồn: đổi tạm nguồn đang chọn, số trong bảng và biểu đồ tính ngay lúc dựng */
+      function reports(box, keys) {
+        const was = flt.src;
+        if (keys) flt.src = new Set(keys.filter((k) => was.has(k)));
+        try { tables(box); } finally { flt.src = was; }
       }
-      if (progBox) lay.chart(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
-        'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
+      function tables(lay) {
+        /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
+        /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
+        const step = flt.cmp === 'prev' ? -unit.len : flt.cmp === 'yoy' ? -12 : 0;
+        const all = periods.slice().reverse().map((k) => {
+          const r = periodRow(k);
+          if (step) {
+            const p = periodRow(unit.key(C.addMonths(unit.start(k), step)));
+            r.chg = change(r, p, 'all');
+            r.chgDaily = r.partial || p.partial || r.n !== p.n;
+          }
+          return r;
+        });
+        const cols = [{ k: 'all', name: 'Tổng', strong: true },
+          ...CHAN.filter((c) => flt.src.has(c.k)),
+          ...(all.some((r) => r.oth) ? [OTH] : []),
+          ...(CHAN.some((c) => flt.src.has(c.k)) ? [{ k: 'sd', name: 'SUNDAY', strong: true }] : []),
+          ...(flt.src.has('mo') && !flt.groups ? [MOM] : [])];
+        const chgName = flt.cmp === 'yoy' ? 'So cùng kỳ' : 'So kỳ trước';
 
-      lay.table(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
-        h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
-      dt.el.classList.add('tong');
+        const years = [...new Set(months.map((m) => m.slice(0, 4)))].reverse();
+        if (flt.unit === 'year' || !years.includes(flt.year)) flt.year = 'all';
+        const shown = () => all.filter((r) => flt.year === 'all' || r.key.slice(0, 4) === flt.year);
 
-      /* --- biểu đồ cột chồng: năm chọn ở bảng; nếu không thì đến kỳ đang chọn (tháng: từ đầu năm; quý: từ đầu năm trước; năm: tất cả) --- */
-      const endYear = Number(monthsOf(flt.to)[0].slice(0, 4));
-      const chartFrom = flt.unit === 'year' ? periods[0] : unit.key((endYear - (flt.unit === 'quarter' ? 1 : 0)) + '-01');
-      const lo = flt.from < chartFrom ? flt.from : chartFrom;
-      const histRows = () => all.filter((r) => (flt.year !== 'all' ? r.key.slice(0, 4) === flt.year : r.key >= lo && r.key <= flt.to)).reverse();
-      if (!parts.length || !histRows().length) return;
-      histData = () => {
-        const rows = histRows();
-        return { labels: rows.map((r) => unit.short(r.key)), datasets: parts.map((c) => ({ label: c.name, data: rows.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: c.color })) };
-      };
-      histHint = () => { const rows = histRows(); return 'Chưa VAT · ' + span(rows[0].key, rows[rows.length - 1].key); };
-      histBox = U.chart({
-        type: 'bar',
-        data: histData(),
-        options: { plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
-      });
-      histCard = V.card('Cơ cấu theo nguồn', histHint(), histBox);
-      lay.chart(h('div', { style: { marginTop: '14px' } }, histCard));
+        const small = (text) => h('small', { class: 'mute', style: { display: 'block' } }, text);
+        /* số cột SUNDAY và moments tô màu riêng */
+        const tint = (k, kids) => (k === 'sd' || k === 'mo' ? h('div', { class: 'c-' + k }, kids) : kids);
+        const tcols = [
+          { k: 'key', label: unit.name, get: (r) => r.key, fmt: (k, r) => [unit.label(k), r.notes.length ? small(r.notes.join(' · ')) : null] },
+          ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => tint(c.k, cell(r[c.k], c.strong)) })),
+        ];
+        if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
+          fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgDaily ? small('BQ/ngày') : null]) });
+
+        const parts = cols.filter((c) => !c.strong);
+        const mixOf = (get) => parts.map((c) => ({ name: c.name, value: (get(c.k) || { x: 0 }).x, color: c.color }));
+        tcols.push(SD.compare.mixCol('Cơ cấu', (r) => mixOf((k) => r[k])));
+
+        const foot = (rs) => {
+          const sum = {};
+          cols.forEach((c) => { sum[c.k] = rs.reduce((t, r) => add(t, r[c.k]), null); });
+          return tcols.map((c, i) => {
+            if (i === 0) return ['Tổng cộng', small('tỷ trọng')];
+            const v = sum[c.k];
+            if (c.k === 'chg') return '';
+            if (c.k === 'mix') return SD.compare.mixBar(mixOf((k) => sum[k]));
+            return v ? tint(c.k, [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')]) : '–';
+          });
+        };
+        const dt = U.dataTable({
+          rows: shown(), cols: tcols, sort: { k: 'key', dir: 'desc' }, pageSize: 200, maxH: '560px', footer: foot,
+          rowClass: (r) => (selKeys.includes(r.key) ? 'sel' : ''),
+          toolbar: flt.unit === 'year' ? null : V.select([['all', 'Tất cả các năm'], ...years.map((y) => [y, 'Năm ' + y])], flt.year,
+            (v) => { flt.year = v; dt.setRows(shown()); updateCharts(); }, { title: 'Lọc bảng theo năm' }),
+        });
+
+        const csv = () => {
+          const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), ...(step ? [chgName] : []), 'Ghi chú'];
+          const body = shown().map((r) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])),
+            ...(step ? [r.chg === null || r.chg === undefined ? '' : U.pctF(r.chg)] : []), r.notes.join('; ')]);
+          U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
+        };
+
+        /* --- biểu đồ tiến độ: SUNDAY + moments theo kỳ, số Tổng trên đỉnh cột; theo năm chọn ở bảng, nếu không thì đến kỳ đang chọn; tối đa 12 kỳ --- */
+        /* màu theo theme: SUNDAY tím thương hiệu, moments xanh ngọc như ở biểu đồ Cơ cấu và nút Nguồn */
+        const series = cols.filter((c) => c.k === 'sd' || c.k === 'mo').map((c) => ({ k: c.k, name: c.name,
+          color: c.k === 'sd' ? '#7a6cff' : MOM.color }));
+        const progRows = () => shown().filter((r) => r.all && (flt.year !== 'all' || r.key <= flt.to)).slice(0, 12).reverse();
+        let prog = progRows();
+        const progData = () => ({ labels: prog.map((r) => unit.short(r.key)), datasets: series.map((c) => ({ label: c.name,
+          data: prog.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: prog.map((r) => c.color + (r.partial ? '80' : '')) })) });
+        const progBox = series.length ? U.chart({
+          type: 'bar',
+          data: progData(),
+          options: {
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: U.moneyTip.callbacks.label,
+              footer: (items) => { const r = prog[items[0].dataIndex]; return r ? 'Tổng ' + U.vnd(r.all.x) + ' đ · gồm VAT ' + U.vnd(r.all.r) + ' đ' : ''; } } } },
+            scales: { x: { stacked: true }, y: { stacked: true, grace: '10%', ticks: { callback: U.shortAxis } } },
+          },
+        }) : null;
+        let histCard = null, histBox = null, histData = null, histHint = null;
+        const setData = (box, data) => {
+          const c = box && window.Chart && Chart.getChart(box.querySelector('canvas'));
+          if (c) { c.data = data; c.update(); }
+        };
+        /* đổi năm ở bảng thì các biểu đồ đổi theo */
+        function updateCharts() {
+          prog = progRows();
+          setData(progBox, progData());
+          if (histCard) { setData(histBox, histData()); histCard.querySelector('.hint').textContent = histHint(); }
+        }
+        if (progBox) lay.chart(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
+          'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
+
+        lay.table(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
+          h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
+        dt.el.classList.add('tong');
+
+        /* --- biểu đồ cột chồng: năm chọn ở bảng; nếu không thì đến kỳ đang chọn (tháng: từ đầu năm; quý: từ đầu năm trước; năm: tất cả) --- */
+        const endYear = Number(monthsOf(flt.to)[0].slice(0, 4));
+        const chartFrom = flt.unit === 'year' ? periods[0] : unit.key((endYear - (flt.unit === 'quarter' ? 1 : 0)) + '-01');
+        const lo = flt.from < chartFrom ? flt.from : chartFrom;
+        const histRows = () => all.filter((r) => (flt.year !== 'all' ? r.key.slice(0, 4) === flt.year : r.key >= lo && r.key <= flt.to)).reverse();
+        if (!parts.length || !histRows().length) return;
+        histData = () => {
+          const rows = histRows();
+          return { labels: rows.map((r) => unit.short(r.key)), datasets: parts.map((c) => ({ label: c.name, data: rows.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: c.color })) };
+        };
+        histHint = () => { const rows = histRows(); return 'Chưa VAT · ' + span(rows[0].key, rows[rows.length - 1].key); };
+        histBox = U.chart({
+          type: 'bar',
+          data: histData(),
+          options: { plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
+        });
+        histCard = V.card('Cơ cấu theo nguồn', histHint(), histBox);
+        lay.chart(h('div', { style: { marginTop: '14px' } }, histCard));
+      }
     };
 
     draw();
