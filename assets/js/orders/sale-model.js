@@ -1,7 +1,7 @@
 /* Kỳ sale của đơn online: dữ liệu và số báo cáo (không đụng giao diện; test ở tests/sales-period.test.mjs).
    Lưu chung trong store.edits như tag, nên đồng bộ mọi máy và nhập lại file không mất:
      'sale:<mã kỳ>'            = { name, from, to, p: [mã chương trình], m: 'YYYY-MM' khi chọn tháng bằng tay }
-     'promo:<mã chương trình>' = { name, kind, value, note }   (danh mục chung, kỳ nào cũng tích được)
+     'promo:<mã chương trình>' = { name, value, note, … }      (danh mục chung; khóa theo hình thức ở promo-model.js)
      'saleof:<khóa đơn>'       = { id: mã kỳ, p: [mã chương trình] } */
 (function (root) {
   'use strict';
@@ -79,7 +79,7 @@
     const inSale = sale ? new Set(((edits || {})[DEF + sale] || {}).p || []) : null;
     return Object.entries(edits || {})
       .filter(([k]) => k.startsWith(PROMO) && (!inSale || inSale.has(k.slice(PROMO.length))))
-      .map(([k, v]) => ({ id: k.slice(PROMO.length), name: v.name, kind: v.kind, value: v.value || '', note: v.note || '' }))
+      .map(([k, v]) => Object.assign({}, v, { id: k.slice(PROMO.length), value: v.value || '', note: v.note || '' }))
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   };
   const pickOf = (edits, key) => { const r = (edits && edits[OF + key]) || {}; return { id: r.id || '', p: r.p || [] }; };
@@ -96,7 +96,12 @@
     if (!name) return 'Chưa nhập tên chương trình.';
     return all.some((x) => x.id !== id && x.name.trim().toLowerCase() === name.toLowerCase()) ? 'Trong danh sách đã có chương trình tên đó.' : '';
   }
-  const savePromo = (id, form) => ({ edits: { [PROMO + id]: { name: String(form.name).trim(), kind: form.kind, value: String(form.value || '').trim(), note: String(form.note || '').trim() } } });
+  /* form đã gọn (S.programRecord) thì giữ mọi khóa của hình thức; khai kiểu cũ chỉ có name, kind, value, note */
+  const savePromo = (id, form) => {
+    const out = Object.assign({}, form, { name: String(form.name).trim(), value: String(form.value || '').trim(), note: String(form.note || '').trim() });
+    delete out.id;
+    return { edits: { [PROMO + id]: out } };
+  };
   const removePromo = (id) => ({ edits: { [PROMO + id]: null } });
 
   /* ngày gõ tay: 12/12, 12/12/26, 12-12-2026. Không ghi năm thì là năm nay; cách today quá 9 tháng thì lấy năm kề gần hơn. Sai thì '' */

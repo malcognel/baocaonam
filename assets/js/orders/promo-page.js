@@ -1,5 +1,5 @@
-/* Trang Doanh số Online · Khuyến mãi, hai tab: "Kỳ sale" (danh sách có bộ lọc như trang Đơn hàng, bấm một kỳ mở popup)
-   và "Chương trình" (orders/promo-programs.js). Popup khai ở orders/sale-form.js, orders/promo-form.js. */
+/* Trang Doanh số Online · Khuyến mãi, ba tab: "Kỳ sale" (danh sách có bộ lọc như trang Đơn hàng, bấm một kỳ mở popup),
+   "Chương trình" (orders/promo-programs.js) và "Thẻ voucher" (orders/promo-voucher.js). Popup khai ở sale-form.js, promo-form.js. */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -10,7 +10,7 @@
   const table = {};
   const selected = new Set();
   const EDGE = { from: '0000-01-01', to: '9999-12-31' };
-  const TABS = [['sale', 'Kỳ sale'], ['program', 'Chương trình']];
+  const TABS = [['sale', 'Kỳ sale'], ['program', 'Chương trình'], ['voucher', 'Thẻ voucher']];
   let tab = 'sale';
 
   (SD.views = SD.views || {})['d-promo'] = (state) => {
@@ -60,7 +60,7 @@
         const report = S.promoReport(lines, edits(), s.id);
         const item = (p) => h('div', null,
           h('div', null, h('b', null, S.promoLabel(p)),
-            h('div', { class: 'mute' }, [NS.discount.KINDS[p.kind], p.note].filter(Boolean).join(' · ')),
+            h('div', { class: 'mute' }, [S.typeName(p), p.note].filter(Boolean).join(' · ')),
             h('div', null, `${U.int(p.orders)} đơn · doanh thu ${U.vnd(p.net)} đ · giảm ${U.vnd(p.disc)} đ`)),
           p.keys.length ? h('button', { class: 'btn', type: 'button', onclick: () => open(`Đơn · ${p.name}`, p.keys) }, 'Xem đơn') : null,
           canEdit ? h('button', { class: 'btn', type: 'button', title: 'Sửa chương trình ' + p.name, 'aria-label': 'Sửa chương trình ' + p.name,
@@ -102,7 +102,7 @@
       { k: 'find', label: 'Tìm kỳ sale, chương trình', type: 'text', quick: true, get: (r) => [r.name, ...r.promos] },
       { k: 'month', label: 'Tháng', type: 'multi', get: (r) => U.monthVN(r.month) },
       { k: 'promos', label: 'Chương trình khuyến mãi', type: 'multi', get: (r) => r.promos },
-      { k: 'kinds', label: 'Loại chương trình', type: 'multi', get: (r) => r.kinds },
+      { k: 'kinds', label: 'Hình thức khuyến mại', type: 'multi', get: (r) => r.kinds },
       { k: 'orders', label: 'Số đơn', type: 'range', get: (r) => r.orders },
       { k: 'net', label: 'Doanh thu (đ)', type: 'range', get: (r) => Math.round(r.net) },
     ];
@@ -152,7 +152,7 @@
       const last = lines.reduce((a, l) => (l.d > a ? l.d : a), '');
       all = S.report(lines, store.edits, last).map((s) => {
         const promos = S.promos(store.edits, s.id);
-        return Object.assign(s, { promos: promos.map((p) => p.name), kinds: [...new Set(promos.map((p) => NS.discount.KINDS[p.kind]).filter(Boolean))] });
+        return Object.assign(s, { promos: promos.map((p) => p.name), kinds: [...new Set(promos.map(S.typeName).filter(Boolean))] });
       });
       const quick = SD.periods.range(flt.preset);
       if (quick) { flt.from = quick.from; flt.to = quick.to; }
@@ -166,7 +166,10 @@
         V.field('Đến ngày', dateInput('to'), { tag: 'div' }))));
       notice.replaceChildren(...[SD.daily.syncNote(), undoBar()].filter(Boolean));
       tabs.replaceChildren(...TABS.map(([k, label]) => V.chip(label, { on: tab === k, onClick: () => { tab = k; draw(); } })));
-      if (tab === 'sale') { body.replaceChildren(saleCard); drawList(); } else body.replaceChildren(S.programList({ lines, edits, sales: rows, write, open, may, redraw: draw }));
+      top.hidden = tab === 'voucher'; // voucher không tính theo kỳ
+      if (tab === 'sale') { body.replaceChildren(saleCard); drawList(); }
+      else if (tab === 'program') body.replaceChildren(S.programList({ lines, edits, sales: rows, write, open, may, redraw: draw }));
+      else body.replaceChildren(S.voucherList({ edits, write, may, redraw: draw }));
       if (popup) popup();
     }
 

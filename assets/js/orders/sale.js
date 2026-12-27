@@ -16,7 +16,7 @@
   /* câu cảnh báo khi gắn đơn vào kỳ không chứa ngày của đơn; chuỗi rỗng là trong ngày */
   S.warnDate = (edits, id, date) => {
     const s = id && S.list(edits).find((x) => x.id === id);
-    return S.outside(s, date) ? `Đơn ngày ${SD.u.dateVN(date)} nằm ngoài kỳ "${s.label}" (${span(s)}).` : '';
+    return S.outside(s, date) ? `Đơn ${SD.u.dateVN(date)} nằm ngoài kỳ "${s.label}" (${span(s)}).` : '';
   };
 
   /* nút bật tắt từng chương trình của một kỳ. picked: Set mã chương trình */
@@ -26,7 +26,7 @@
     if (!list.length) return h('span', { class: 'mute' }, sale ? 'Kỳ này chưa chọn chương trình' : 'Chọn kỳ sale trước');
     const box = h('div', { class: 'promochips' });
     const draw = () => box.replaceChildren(...list.map((p) => SD.vc.chip(S.promoLabel(p), {
-      tag: 'span', on: picked.has(p.id), title: [NS.discount.KINDS[p.kind], p.note].filter(Boolean).join(' · '),
+      tag: 'span', on: picked.has(p.id), title: [S.typeName(p), p.note].filter(Boolean).join(' · '),
       onClick: () => { if (!picked.delete(p.id)) picked.add(p.id); if (onChange) onChange(); draw(); },
     })));
     draw();
@@ -108,7 +108,7 @@
       rows, csv, onRow: (r) => (r.keys.length ? open(`Đơn · ${r.name}`, r.keys) : U.toast('Chương trình này chưa có đơn nào được chọn.')),
       cols: [
         text('name', 'Chương trình', (r) => r.name),
-        text('kind', 'Loại', (r) => NS.discount.KINDS[r.kind] || ''),
+        text('kind', 'Hình thức', S.typeName),
         text('value', 'Mức', (r) => r.value),
         text('sales', 'Kỳ sale', (r) => r.sales.join(', ')),
         num('orders', 'Số đơn', U.int, { sum: false }), num('q', 'Sản phẩm', U.int, { sum: false }), num('net', 'Doanh thu', U.vnd, { sum: false }),
