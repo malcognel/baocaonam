@@ -49,3 +49,12 @@ test('mức đông vắng, trung bình trượt, tổng khoảng, giờ bình th
   assert.equal(S.total(series, series[1].d, 3), null);
   assert.deepEqual(S.meanHours([{ '09': [2, 10] }, { '10': [4, 30] }, null]), { days: 2, hours: { '09': [1, 5], 10: [2, 15] } });
 });
+
+test('nhập file không có số theo ngày: cảnh báo trước khi ghi, và nói được vì sao trang Theo ngày trống', () => {
+  const D = require('../assets/js/data.js');
+  const sales = { months: {}, products: {} };
+  const parsed = { kind: 'sales', month: '2026-12', fileName: 'theo-mat-hang.xlsx', cover: { from: '2026-12-01', to: '2026-12-02' }, rows: [['A', 1, 100, 1, 100, 0, 0, 0, 0]], products: { A: ['A', 'N', '', 'A'] }, totals: { q: 1, r: 100 } };
+  assert.ok(D.previewSales(sales, parsed).issues.some((i) => /không có số theo ngày/.test(i.text)));
+  D.applySales(sales, parsed, '2026-12-27T03:00:00Z');
+  assert.deepEqual(DM.lastImport(sales), { at: '2026-12-27T03:00:00Z', file: 'theo-mat-hang.xlsx', daily: false });
+});

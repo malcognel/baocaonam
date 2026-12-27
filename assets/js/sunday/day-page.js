@@ -26,7 +26,7 @@
       root.replaceChildren();
       const lay = V.page(root);
       if (!days.length) {
-        lay.alert(V.banner('info', 'Chưa có số theo ngày. Vào ', h('a', { href: '#data' }, 'Dữ liệu & Import'), ' và nhập file "Chi tiết doanh thu theo hóa đơn và mặt hàng".'));
+        lay.alert(V.banner('info', h('b', null, 'SUNDAY chưa có số theo ngày.'), ...NS.whyNoDays(S.sales)));
         return;
       }
       if (!days.some((x) => x.d === flt.day)) flt.day = DM.latest(days);

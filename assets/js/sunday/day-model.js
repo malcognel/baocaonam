@@ -80,6 +80,12 @@
     return { days: k, q: avg('q'), r: avg('r'), n: sums[0].n === null ? null : avg('n'), bySku };
   }
 
+  /* vì sao chưa có số theo ngày: lần nhập doanh thu gần nhất dùng file nào. null nếu chưa nhập lần nào */
+  function lastImport(sales) {
+    const e = (sales.log || []).find((x) => x.type === 'sales');
+    return e ? { at: e.at, file: e.file, daily: !!(sales.months[e.month] && sales.months[e.month].days) } : null;
+  }
+
   const BASES = [['week', 'Cùng thứ tuần trước'], ['prev', 'Hôm trước'], ['avg7', 'TB 7 ngày trước'], ['year', 'Cùng thứ năm trước']];
   /* các ngày làm mốc so với ngày d; chỉ lấy ngày đã có số và đã hết ngày */
   function baseDays(days, d, mode) {
@@ -103,6 +109,6 @@
     return acc.map((a) => ({ avg: a.days ? a.r / a.days : 0, days: a.days }));
   }
 
-  SD.dayModel = { BASES, hours, list, sum, mean, baseDays, latest, byWeekday, shift };
+  SD.dayModel = { BASES, lastImport, hours, list, sum, mean, baseDays, latest, byWeekday, shift };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.dayModel;
 })(typeof window !== 'undefined' ? window : globalThis);

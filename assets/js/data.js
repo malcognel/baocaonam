@@ -60,6 +60,8 @@
     }
     if (old && old.days && !parsed.days)
       issues.push({ level: 'error', text: 'File này không có số theo ngày. Ghi vào sẽ mất số theo ngày đang có của tháng này.' });
+    else if (!parsed.days)
+      issues.push({ level: 'warn', text: 'File này không có số theo ngày: trang "Theo ngày" sẽ không có SUNDAY. Nên dùng file "Chi tiết doanh thu theo hóa đơn và mặt hàng".' });
     if (parsed.cover.from !== P().iso(+parsed.month.slice(0, 4), +parsed.month.slice(5), 1))
       issues.push({ level: 'warn', text: 'File không bắt đầu từ ngày 1 của tháng — số liệu tháng sẽ thiếu.' });
     for (const w of parsed.warnings || []) issues.push({ level: 'warn', text: w });

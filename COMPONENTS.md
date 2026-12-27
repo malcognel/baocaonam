@@ -48,7 +48,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 - `parse-detail.js`: đọc file "Chi tiết doanh thu theo hóa đơn và mặt hàng", trả số tháng như file theo mặt hàng và thêm `days`. Không lấy tên, số điện thoại, ghi chú của khách.
 - `sales.months[tháng].days['YYYY-MM-DD'] = { n: [hóa đơn off, ký gửi, online], rows }`, `rows` cùng dạng dòng tháng.
-- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `latest`, `byWeekday`, `hours`. Trang khác cần số theo ngày thì gọi ở đây.
+- `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `latest`, `byWeekday`, `hours`, `lastImport`. Trang trống vì chưa có số theo ngày thì dùng `SD.sday.whyNoDays(sales)` (`sunday/day-visual.js`) để nói lần nhập gần nhất dùng file nào. Trang khác cần số theo ngày thì gọi ở đây.
 - Giờ bán: `days[ngày].h = { 'HH': [hóa đơn off, DT off, hóa đơn ký gửi, DT ký gửi, hóa đơn online, DT online] }`. Tháng nhập trước khi có giờ thì không có `h`; nhập lại file chi tiết để thêm.
 - `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have`, `latest` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
 - `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.

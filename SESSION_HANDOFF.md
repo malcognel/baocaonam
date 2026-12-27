@@ -2,6 +2,13 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Đã làm (27/12, đợt 6: thiếu SUNDAY theo ngày)
+
+- Nguyên nhân: dữ liệu trên Drive chưa có `days` vì các lần nhập đều dùng file "Doanh thu theo mặt hàng". Cần nhập file chi tiết hóa đơn.
+- Trang Theo ngày (cả hai) nói rõ lần nhập gần nhất dùng file nào; thiếu nguồn thì thẻ ghi "Chỉ …" và có thẻ SUNDAY trống. Nhập file không có số theo ngày thì cảnh báo trước khi ghi.
+- Duyệt 29 trang với bản sao dữ liệu thật (chỉ đọc), khổ máy tính và điện thoại: không lỗi console, không NaN, không tràn; số tổng khớp giữa các trang và dữ liệu gốc. Chưa bấm thử popup, nhập, sửa, xóa. 228/228 test đạt.
+- Còn thiếu dữ liệu: chi tiết món moments từ 05/2024 đến 11/2026.
+
 ## Đã làm (27/12, đợt 5: theo ngày của Tổng quan chung)
 
 - Trang mới `#total-days`: đánh giá ngày đông vắng, so với mốc, 30 ngày, thời vụ 28 ngày hai năm, theo thứ, theo giờ, bản đồ nhiệt, món tăng giảm, bảng bán gì, bảng từng ngày.
@@ -24,7 +31,7 @@
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
 
 ## Trạng thái
-- Bản đang chạy: `20261227045912`, đã đẩy `main`. 227/227 test đạt.
+- Bản đang chạy: `20261227051052`, đã đẩy `main`. 228/228 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.

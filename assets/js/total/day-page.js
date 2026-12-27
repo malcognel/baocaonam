@@ -45,7 +45,8 @@
         h('div', { style: gap }, V.filterCard(V.chipRow('So với', DM.BASES.map(([k, label]) => V.chip(label, { on: flt.base === k, onClick: () => { flt.base = k; draw(); } }))), SD.total.sourceRow(S, flt, draw))));
       const got = T.have(day, src);
       const missing = new Set([...src].filter((k) => !got.has(k)));
-      if (missing.size) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa có số ' + join(missing) + '. '), missing.has('mo') ? '' : 'SUNDAY: nhập file chi tiết hóa đơn của tháng này.'));
+      const noSd = [...missing].some((k) => k !== 'mo');
+      if (missing.size) lay.alert(V.banner('warn', h('b', null, U.dateVN(day.d) + ' chưa có số ' + join(missing) + '. '), 'Số bên dưới chỉ gồm ' + (join(got) || 'không nguồn nào') + '.', ...(noSd ? SD.sday.whyNoDays(S.sales) : [])));
       const newer = day.d !== T.latest(days, src) ? [] : days.filter((x) => x.d > day.d && !x.partial && T.have(x, src).size);
       if (newer.length) lay.alert(V.banner('info', `Có số mới hơn đến ${U.dateVN(newer[newer.length - 1].d)} nhưng chưa đủ các nguồn đang chọn.`));
       if (!got.size) return;
@@ -68,9 +69,9 @@
       const last7 = S_.total(series, end, 7);
       const week = (label, other) => (last7 === null || other === null ? V.kpi({ title: label, value: '–', sub: 'thiếu ngày để so' }) : V.kpi({ title: label, value: U.short(last7), delta: C.pct(last7, other), cmpText: 'vs ' + U.short(other) }));
       lay.kpi(V.kpiGrid({},
-        V.kpi(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.v), sub: 'gồm VAT ' + U.short(cur.g) }, vs(cur.v, mean(base, 'v')))),
+        V.kpi(Object.assign({ hero: true, title: (missing.size ? 'Chỉ ' + join(got) : 'Doanh thu') + ' · ' + U.dateVN(day.d), value: U.short(cur.v), sub: 'gồm VAT ' + U.short(cur.g) }, vs(cur.v, mean(base, 'v')))),
         V.kpi({ title: 'Ngày này', value: lv ? S_.LEVEL[lv] : '–', sub: lv ? 'so với 28 ngày trước: Đông là 25% cao nhất, Vắng là 25% thấp nhất' : day.partial ? 'ngày chưa hết' : 'chưa đủ 14 ngày để xếp' }),
-        chain('SUNDAY', cur.sd, 'sd'), chain('moments', cur.mo, 'mo'),
+        chain('SUNDAY', cur.sd, 'sd'), noSd && cur.sd === null ? V.kpi({ title: 'SUNDAY', value: '–', sub: 'chưa có số theo ngày, chưa cộng vào tổng' }) : null, chain('moments', cur.mo, 'mo'),
         bills('SUNDAY', cur.sdN, cur.sd, 'sdN', 'sd'), bills('moments', cur.moN, cur.mo, 'moN', 'mo'),
         week('7 ngày qua so 7 ngày trước', S_.total(series, S_.shift(end, -7), 7)),
         week('7 ngày qua so năm trước', S_.total(series, S_.shift(end, -364), 7))));

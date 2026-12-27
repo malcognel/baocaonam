@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const SD = window.SD;
+  const { h } = SD.u;
   const U = SD.u;
   const V = SD.vc;
   const DM = SD.dayModel;
@@ -9,6 +10,13 @@
 
   const WEEK = [1, 2, 3, 4, 5, 6, 0];
   const WEEK_NAME = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+  /* câu giải thích dùng chung cho trang Theo ngày của SUNDAY và Tổng quan chung */
+  NS.whyNoDays = (sales) => {
+    const last = DM.lastImport(sales);
+    const from = last && !last.daily ? ` Lần nhập gần nhất (${U.dtVN(last.at)}) dùng file "${last.file}", file này không có số theo ngày.` : '';
+    return [from + ' Vào ', h('a', { href: '#data' }, 'Dữ liệu & Import'), ' nhập file "Chi tiết doanh thu theo hóa đơn và mặt hàng".'];
+  };
 
   /* o: days (mọi ngày), month, day (đang chọn), cm, keep, onDay */
   NS.monthChart = (o) => {
