@@ -61,6 +61,7 @@
     const out = [];
     for (const f of files) {
       try {
+        if (f.size > 2e6) { U.toast(`Đang đọc ${f.name}, file lớn có thể mất một phút…`, 8000); await new Promise((r) => setTimeout(r, 60)); }
         const buf = new Uint8Array(await f.arrayBuffer());
         const p = SD.parse.detectAndParse(XLSX, buf, f.name, { today: todayISO() });
         if (p.kind === 'sales') out.push({ kind: 'sales', parsed: p, info: D.previewSales(S.sales, p), include: true, to: p.cover.to });
@@ -112,6 +113,20 @@
       V.issues(i.issues));
   }
 
+  /* một file nhiều tháng: CSV gộp hoặc file chi tiết hóa đơn */
+  function multiCard(it, redraw) {
+    const items = it.parsed.items;
+    const hasDays = !!items[0].days;
+    const changed = items.map((x, k) => ({ x, i: it.infos[k] })).filter(({ i }) => !i.isNew && (Math.abs(i.dRev) >= 1 || i.dQty));
+    const notes = [...(it.parsed.warnings || []).map((text) => ({ level: 'warn', text })),
+      ...it.infos.flatMap((i) => i.issues.filter((s) => s.level !== 'info').map((s) => ({ level: s.level, text: U.monthVN(i.month) + ': ' + s.text })))];
+    return V.fileCard({ title: `File ${items.length} tháng`, pill: hasDays ? 'có số theo ngày' : '', file: it.parsed.fileName, include: it.include, onToggle: () => { it.include = !it.include; redraw(); } },
+      h('div', { class: 'mute' }, hasDays ? 'Mỗi tháng trong file thay tháng tương ứng đang có.' : 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
+      h('div', { class: 'mute', style: { marginTop: '6px' } }, changed.length ? 'Khác số đang có: ' + changed.map(({ x, i }) => `${U.monthVN(x.month)} (${i.dRev > 0 ? '+' : ''}${U.vnd(i.dRev)} đ)`).join(', ') : 'Các tháng đã có đều khớp số đang có.'),
+      h('div', { class: 'mgrid', style: { marginTop: '10px' } }, items.map((x, k) => h('div', { class: 'mcell' }, h('b', null, U.monthVN(x.month)), U.short(x.totals.r), it.infos[k].isNew ? ' · mới' : ''))),
+      V.issues(notes));
+  }
+
   /* ---------- áp dụng ---------- */
   async function apply(S) {
     const now = new Date().toISOString();
@@ -124,8 +139,11 @@
         D.applySales(S.sales, it.parsed, now);
         done.push(`Doanh thu ${U.monthVN(it.parsed.month)}: ${before ? U.dateVN(before.cover.to) + ' → ' : ''}${U.dateVN(it.to)} (${it.info.isNew ? 'mới ' : ''}${U.vnd(it.info.newRev)} đ)`);
       } else if (it.kind === 'multi') {
-        for (const x of it.parsed.items) { D.applySales(S.sales, x, now); }
-        done.push(`CSV: ${it.parsed.items.length} tháng (${it.parsed.items[0].month} → ${it.parsed.items[it.parsed.items.length - 1].month})`);
+        const older = (k) => it.infos[k].issues.some((i) => i.level === 'error'); // cũ hơn số đang có thì giữ số đang có
+        const items = it.parsed.items.filter((_, k) => !older(k));
+        for (const x of items) D.applySales(S.sales, x, now);
+        const skipped = it.parsed.items.filter((_, k) => older(k)).map((x) => U.monthVN(x.month));
+        if (items.length) done.push(`Nhiều tháng: ${items.length} tháng (${U.monthVN(items[0].month)} → ${U.monthVN(items[items.length - 1].month)})` + (skipped.length ? `, bỏ qua ${skipped.join(', ')} vì file cũ hơn` : ''));
       } else if (it.kind === 'inv') {
         D.applyInventory(S.inv, it.parsed, now, it.asOf);
         done.push(`Tồn kho đến ${U.dateVN(it.asOf)} (${U.int(it.info.tot.q)} cái)`);
@@ -175,7 +193,7 @@
         ])));
 
       /* dropzone */
-      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: Chi tiết doanh thu theo hóa đơn và mặt hàng, hoặc Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc',
+      root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: Chi tiết doanh thu theo hóa đơn và mặt hàng (.xlsx, một hay nhiều tháng) · Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc',
         async (files) => { pending = pending.concat(await readFiles(files, S)); draw(); }));
 
       /* xem trước */
@@ -185,10 +203,7 @@
           if (it.kind === 'err') list.append(h('div', { class: 'banner err' }, h('div', null, h('b', null, it.name + ': '), it.error)));
           else if (it.kind === 'sales') list.append(salesCard(it, draw));
           else if (it.kind === 'inv') list.append(invCard(it, draw));
-          else list.append(V.fileCard({ title: 'CSV gộp ' + it.parsed.items.length + ' tháng', file: it.parsed.fileName, include: it.include, onToggle: () => { it.include = !it.include; draw(); } },
-            h('div', { class: 'mute' }, 'Mỗi tháng trong CSV được coi là đủ tháng và thay thế tháng tương ứng đang có. Với tháng hiện tại chưa đủ ngày, hãy dùng file xlsx của tháng đó.'),
-            h('div', { class: 'mgrid', style: { marginTop: '10px' } }, it.parsed.items.map((x, k) => h('div', { class: 'mcell' }, h('b', null, U.monthVN(x.month)), U.short(x.totals.r), it.infos[k].isNew ? ' · mới' : ''))),
-            V.issues(it.infos.flatMap((x) => x.issues))));
+          else list.append(multiCard(it, draw));
         }
         const nInc = pending.filter((x) => x.include).length;
         list.append(V.applyBar(nInc, () => apply(S), () => { pending = []; draw(); }));

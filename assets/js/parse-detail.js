@@ -31,44 +31,56 @@
     let period = null;
     for (let i = 0; i < hdr && !period; i++) period = P.parsePeriod(rows[i][0]);
 
-    const days = {};
-    const products = {};
-    const unknown = new Map(); // kho lạ -> số dòng
+    const months = {}; // tháng -> { ngày -> số }
     let fileRev = null;
     for (const r of rows.slice(hdr + 1)) {
       const d = toISO(r[col.day]);
       if (!d) { if (num(r[col.rev])) fileRev = num(r[col.rev]); continue; } // dòng tổng cuối file
-      const name = txt(r[col.name]);
-      const sku = txt(r[col.sku]) || 'FEE:' + name;
-      const store = txt(r[col.store]);
-      const ch = P.CHANNELS.findIndex((c) => c.key.toLowerCase() === P.norm(store));
-      const day = (days[d] = days[d] || { rows: new Map(), inv: [new Set(), new Set(), new Set()] });
-      let row = day.rows.get(sku);
-      if (!row) day.rows.set(sku, (row = [sku, 0, 0, 0, 0, 0, 0, 0, 0]));
-      const q = num(r[col.q]), rev = num(r[col.rev]);
-      row[1] += q;
-      row[2] += rev;
-      if (ch >= 0) {
-        row[3 + ch * 2] += q;
-        row[4 + ch * 2] += rev;
-        day.inv[ch].add(txt(r[col.inv]));
-      } else unknown.set(store, (unknown.get(store) || 0) + 1);
-      if (!products[sku]) products[sku] = [name, txt(r[col.group]) || 'Nhóm khác', txt(r[col.unit]), P.parentOf(sku)];
+      const days = (months[d.slice(0, 7)] = months[d.slice(0, 7)] || {});
+      (days[d] = days[d] || []).push(r);
     }
-    const list = Object.keys(days).sort();
-    if (!list.length) throw new Error('File chi tiết không có dòng bán nào.');
-    const month = list[0].slice(0, 7);
-    if (list[list.length - 1].slice(0, 7) !== month)
-      throw new Error(`File trải nhiều tháng (${list[0]} → ${list[list.length - 1]}). Hãy xuất riêng từng tháng một.`);
-    const [y, m] = month.split('-').map(Number);
-    period = period || { from: month + '-01', to: P.iso(y, m, P.daysInMonth(y, m)) };
+    const keys = Object.keys(months).sort();
+    if (!keys.length) throw new Error('File chi tiết không có dòng bán nào.');
+    const products = {};
+    const items = keys.map((month) => oneMonth(month, months[month], { col, period, products, fileName, today: opts.today }));
+    const sumRev = items.reduce((s, x) => s + x.totals.r, 0);
+    const off = fileRev !== null && Math.abs(fileRev - sumRev) > 5 ? [`Tổng doanh thu cộng lại (${sumRev}) lệch dòng tổng của file (${fileRev}).`] : [];
+    if (items.length === 1) { items[0].warnings.push(...off); return items[0]; }
+    return { kind: 'sales-multi', fileName, items, warnings: off };
+  }
 
-    /* làm tròn theo từng ngày rồi mới cộng tháng, để tổng tháng đúng bằng tổng các ngày */
+  /* số của một tháng: cộng từng ngày trước, làm tròn, rồi cộng tháng, để tổng tháng đúng bằng tổng các ngày */
+  function oneMonth(month, dayLines, { col, period, products, fileName, today }) {
+    const [y, m] = month.split('-').map(Number);
+    const first = month + '-01';
+    const end = P.iso(y, m, P.daysInMonth(y, m));
+    const span = { from: period && period.from > first ? period.from : first, to: period && period.to < end ? period.to : end };
+    const unknown = new Map(); // kho lạ -> số dòng
     const total = new Map();
     const outDays = {};
+    const list = Object.keys(dayLines).sort();
     for (const d of list) {
-      const dayRows = [...days[d].rows.values()].map((r) => r.map((v, i) => (i === 2 || (i > 2 && i % 2 === 0) ? Math.round(v) : v)));
-      outDays[d] = { n: days[d].inv.map((s) => s.size), rows: dayRows.filter((r) => r[1] !== 0 || r[2] !== 0) };
+      const bySku = new Map();
+      const bills = P.CHANNELS.map(() => new Set());
+      for (const r of dayLines[d]) {
+        const name = txt(r[col.name]);
+        const sku = txt(r[col.sku]) || 'FEE:' + name;
+        const store = txt(r[col.store]);
+        const ch = P.CHANNELS.findIndex((c) => c.key.toLowerCase() === P.norm(store));
+        let row = bySku.get(sku);
+        if (!row) bySku.set(sku, (row = [sku, 0, 0, 0, 0, 0, 0, 0, 0]));
+        const q = num(r[col.q]), rev = num(r[col.rev]);
+        row[1] += q;
+        row[2] += rev;
+        if (ch >= 0) {
+          row[3 + ch * 2] += q;
+          row[4 + ch * 2] += rev;
+          bills[ch].add(txt(r[col.inv]));
+        } else unknown.set(store, (unknown.get(store) || 0) + 1);
+        if (!products[sku]) products[sku] = [name, txt(r[col.group]) || 'Nhóm khác', txt(r[col.unit]), P.parentOf(sku)];
+      }
+      const dayRows = [...bySku.values()].map((r) => r.map((v, i) => (i === 2 || (i > 2 && i % 2 === 0) ? Math.round(v) : v)));
+      outDays[d] = { n: bills.map((s) => s.size), rows: dayRows.filter((r) => r[1] !== 0 || r[2] !== 0) };
       for (const r of dayRows) {
         const t = total.get(r[0]);
         if (!t) total.set(r[0], [...r]);
@@ -76,19 +88,19 @@
       }
     }
     const out = [...total.values()].filter((r) => r[1] !== 0 || r[2] !== 0);
-    const sumRev = out.reduce((a, r) => a + r[2], 0);
-    const warnings = [...unknown].map(([s, n]) => `Mã cửa hàng lạ "${s}" (${n} dòng): chưa tính vào kênh nào, vẫn nằm trong Tổng.`);
-    if (fileRev !== null && Math.abs(fileRev - sumRev) > 5) warnings.push(`Tổng doanh thu cộng lại (${sumRev}) lệch dòng tổng của file (${fileRev}).`);
 
-    /* hôm nay chưa hết ngày: số tháng tính đến hôm qua như file theo mặt hàng, số của hôm nay vẫn giữ */
+    /* khoảng xuất đã qua thì tính đủ đến cuối khoảng, kể cả ngày cuối không bán. Khoảng còn đang chạy thì đến ngày
+       bán cuối; hôm nay chưa hết ngày nên lùi về hôm qua, số của hôm nay vẫn giữ */
     let to = list[list.length - 1];
     let toSource = 'ngày bán cuối trong file';
-    if (opts.today && to >= opts.today && dayBefore(opts.today) >= period.from) { to = dayBefore(opts.today); toSource = 'hôm qua (hôm nay chưa hết ngày)'; }
+    if (today && span.to < today) { to = span.to; toSource = 'file'; }
+    else if (today && to >= today && dayBefore(today) >= span.from) { to = dayBefore(today); toSource = 'hôm qua (hôm nay chưa hết ngày)'; }
 
     return {
-      kind: 'sales', fileName, month, period, daysInMonth: P.daysInMonth(y, m),
-      cover: { from: period.from, to }, toSource, rows: out, days: outDays, products,
-      totals: { q: out.reduce((a, r) => a + r[1], 0), r: sumRev }, warnings,
+      kind: 'sales', fileName, month, period: span, daysInMonth: P.daysInMonth(y, m),
+      cover: { from: span.from, to }, toSource, rows: out, days: outDays, products,
+      totals: { q: out.reduce((s, r) => s + r[1], 0), r: out.reduce((s, r) => s + r[2], 0) },
+      warnings: [...unknown].map(([s, n]) => `Mã cửa hàng lạ "${s}" (${n} dòng): chưa tính vào kênh nào, vẫn nằm trong Tổng.`),
       channelsFound: P.CHANNELS.filter((_, i) => out.some((r) => r[3 + i * 2])).map((c) => c.id),
     };
   }

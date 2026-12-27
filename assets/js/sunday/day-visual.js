@@ -45,7 +45,8 @@
       return h('td', { class: 'num', style: { background: paint(v.r), cursor: 'pointer', fontWeight: d === o.day ? '800' : '' }, title: `${U.dateVN(d)}: ${U.vnd(v.r)} đ${v.x.partial ? ' (chưa hết ngày)' : ''}`, onclick: () => o.onDay(d) }, Math.round(v.r / 1e6) + (v.x.partial ? '*' : ''));
     };
     const nums = Array.from({ length: 31 }, (_, i) => i + 1);
-    return V.card('Bản đồ nhiệt theo ngày', 'Triệu đồng. Màu đậm là ngày bán nhiều. * là ngày chưa hết. Bấm ô để xem ngày đó', h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' },
+    const vat = months.some((m) => m < '2026') ? '. Trước 2026 số đã gồm VAT, từ 2026 chưa VAT' : '';
+    return V.card('Bản đồ nhiệt theo ngày', 'Triệu đồng. Màu đậm là ngày bán nhiều. * là ngày chưa hết. Bấm ô để xem ngày đó' + vat, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' },
       h('thead', null, h('tr', null, h('th', null, 'Tháng'), nums.map((n) => h('th', { class: 'num' }, n)))),
       h('tbody', null, months.map((m) => h('tr', null, h('td', null, U.monthVN(m)), nums.map((n) => cell(m, n))))))));
   };

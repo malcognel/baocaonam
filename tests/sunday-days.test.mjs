@@ -69,3 +69,12 @@ test('theo ngày: đủ mọi ngày, lọc kênh và nhóm, mốc so sánh', () 
   assert.equal(M.mean(M.baseDays(days, '2026-12-08', 'avg7').map((x) => M.sum(x, 7))).r, 50);
   assert.equal(M.mean([]), null);
 });
+
+test('file nhiều tháng: tách từng tháng, tháng đã qua tính đủ đến cuối tháng', () => {
+  const all = sheet(line('15/11/2026', 'H1', 'AA-1', 1, 100, '184TP'), line('01/12/2026', 'H2', 'AA-1', 2, 200, 'KYGOI'));
+  all[1] = ['Từ ngày: 01/11/2026 Đến ngày: 31/12/2026'];
+  const p = parseDetail(all, 'x.xlsx', { today: '2026-12-09' });
+  assert.equal(p.kind, 'sales-multi');
+  assert.deepEqual(p.items.map((x) => [x.month, x.cover.to, x.totals.r]), [['2026-11', '2026-11-30', 100], ['2026-12', '2026-12-01', 200]]);
+  assert.deepEqual(p.warnings, []);
+});

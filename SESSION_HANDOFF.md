@@ -39,7 +39,7 @@
 
 - Nhập được file "Chi tiết doanh thu theo hóa đơn và mặt hàng" (`parse-detail.js`); số tháng khớp cách cũ, lưu thêm số theo ngày, không lưu thông tin khách.
 - Trang mới SUNDAY · Theo ngày (`s-days`). Đã thử bằng file tháng 12 trên máy, chưa xem trên web thật.
-- Chưa biết mã cửa hàng ký gửi trong file này (tháng 12 chưa có dòng ký gửi): web đang đoán `KYGOI`, mã khác sẽ hiện cảnh báo khi nhập.
+- Nhận được file nhiều tháng (đã thử file 2023–2026: 48 tháng). Mã cửa hàng ký gửi trong file đúng là `KYGOI`. Chưa nhập file 4 năm vào web thật.
 
 ## Điểm tiếp nối (26/12)
 - Trang Đơn hàng còn đơn gắn kỳ sale ngoài ngày của kỳ: chủ dự án đã được báo, chưa sửa.
