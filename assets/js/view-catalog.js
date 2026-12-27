@@ -45,9 +45,17 @@
       return Object.assign(g, { p: p ? p.r : 0, dAbs: g.r - (p ? p.r : 0), nPar: parCnt[g.key] || 0 });
     });
     const root = h('div');
-    V.periodNotes(S).forEach((n) => root.append(n));
+    const lay = V.page(root);
+    V.periodNotes(S).forEach((n) => lay.alert(n));
     const top = [...rows].sort((a, b) => b.r - a.r).slice(0, 12);
-    root.append(h('div', { class: 'grid g2', style: { marginBottom: '14px' } },
+    const T0 = base ? C.totals(M, cf) : null;
+    const cmpText = base ? 'vs ' + S.cmpLabel() : '';
+    lay.kpi(V.kpiGrid({},
+      V.kpi({ hero: true, title: 'Doanh thu', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: base ? C.pct(T.r, T0.r) : undefined, cmpText }),
+      V.kpi({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: base ? C.pct(T.q, T0.q) : undefined, cmpText }),
+      V.kpi({ title: 'Nhóm có bán', value: U.int(rows.filter((g) => g.r > 0).length) }),
+      V.kpi({ title: 'Nhóm dẫn đầu', value: top[0] ? top[0].key : '–', sub: top[0] && T.r ? U.pct0(top[0].r / T.r) + ' doanh thu' : '' })));
+    lay.chart(h('div', { class: 'grid g2', style: { marginBottom: '14px' } },
       V.card('Doanh thu theo nhóm hàng', 'Top 12 nhóm — bấm vào cột để xem chi tiết nhóm', U.chart({
         type: 'bar', data: { labels: top.map((g) => g.key), datasets: [{ data: top.map((g) => g.r), backgroundColor: '#7a6cff', borderRadius: 4 }] },
         options: { indexAxis: 'y', onClick: (e, els) => { if (els.length) openGroup(S, top[els[0].index].key); }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + U.vnd(c.parsed.x) + ' đ' } } }, scales: { x: { ticks: { callback: U.shortAxis } } } },
@@ -57,7 +65,7 @@
         return U.chart({ type: 'bar', data: { labels: mv.map((g) => g.key), datasets: [{ data: mv.map((g) => g.dAbs), backgroundColor: mv.map((g) => (g.dAbs >= 0 ? '#34c27a' : '#f0527a')), borderRadius: 4 }] },
           options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ' ' + U.vnd(c.parsed.x) + ' đ' } } }, scales: { x: { ticks: { callback: U.shortAxis } } } } }, 'lg');
       })()) : V.card('Tỷ trọng nhóm hàng', null, U.chart({ type: 'doughnut', data: { labels: top.map((g) => g.key), datasets: [{ data: top.map((g) => g.r), backgroundColor: U.PAL }] }, options: { plugins: { legend: { position: 'right' } } } }, 'lg'))));
-    root.append(V.card('Bảng nhóm hàng', 'Bấm vào dòng để xem xu hướng và các mã cha trong nhóm', U.dataTable({
+    lay.table(V.card('Bảng nhóm hàng', 'Bấm vào dòng để xem xu hướng và các mã cha trong nhóm', U.dataTable({
       rows, sort: { k: 'r', dir: 'desc' }, pageSize: 20, onRow: (r) => openGroup(S, r.key), csv: 'nhom-hang', search: (r) => r.key,
       cols: [
         { k: 'key', label: 'Nhóm hàng', get: (r) => r.key },
@@ -85,7 +93,8 @@
     const root = h('div');
     const draw = () => {
       root.replaceChildren();
-      V.periodNotes(S).forEach((n) => root.append(n));
+      const lay = V.page(root);
+      V.periodNotes(S).forEach((n) => lay.alert(n));
       const R = S.inv.rows.length ? S.getR() : null;
       const rmap = R ? new Map(R.list.map((p) => [p.code, p])) : new Map();
       const kmap = new Map();
@@ -109,7 +118,7 @@
       const name = (k) => (pMode === 'parent' ? M.parents[k].name : M.prod[k].name);
       const grp = (k) => (pMode === 'parent' ? M.parents[k].group : M.prod[k].group);
 
-      root.append(h('div', { class: 'grid g3', style: { marginBottom: '14px' } }, ['A', 'B', 'C'].map((c) =>
+      lay.kpi(h('div', { class: 'grid g3', style: { marginBottom: '14px' } }, ['A', 'B', 'C'].map((c) =>
         h('div', { class: 'card kpi', style: { cursor: 'pointer', outline: pAbc === c ? '2px solid var(--brand)' : 'none' }, onclick: () => { pAbc = pAbc === c ? 'all' : c; draw(); } },
           h('div', { class: 't' }, 'Hạng ' + c + { A: ' · bán chạy (80% doanh thu)', B: ' · trung bình (15% tiếp)', C: ' · đuôi dài (5% cuối)' }[c]),
           h('div', { class: 'v' }, U.int(counts[c]), h('small', null, pMode === 'parent' ? 'mã cha' : 'mã hàng')),
@@ -174,7 +183,7 @@
           V.toggle('Hiện "Nhóm khác"', pOther, () => { pOther = !pOther; draw(); }, 'Phí giao hàng, "Hàng bán trên Shopee" gộp, phụ thu…'),
         ],
       });
-      root.append(V.card(pMode === 'parent' ? 'Danh sách mã cha' : 'Danh sách mã hàng', pMode === 'parent' ? 'Bấm + để xổ các biến thể (màu/size), bấm dòng để xem chi tiết' : 'Từng mã hàng (SKU) riêng lẻ', tbl.el));
+      lay.table(V.card(pMode === 'parent' ? 'Danh sách mã cha' : 'Danh sách mã hàng', pMode === 'parent' ? 'Bấm + để xổ các biến thể (màu/size), bấm dòng để xem chi tiết' : 'Từng mã hàng (SKU) riêng lẻ', tbl.el));
     };
     draw();
     return root;
@@ -184,9 +193,10 @@
   SD.views.movers = (S) => {
     const M = S.M, f = S.cur(), cf = S.cmpFlt();
     const root = h('div');
-    V.periodNotes(S).forEach((n) => root.append(n));
+    const lay = V.page(root);
+    V.periodNotes(S).forEach((n) => lay.alert(n));
     if (!hasCmp(S, cf)) {
-      root.append(V.banner('info', 'Cần chọn "So với: Kỳ trước" hoặc "Cùng kỳ năm trước" và kỳ so sánh phải có dữ liệu để xem biến động.'));
+      lay.alert(V.banner('info', 'Cần chọn "So với: Kỳ trước" hoặc "Cùng kỳ năm trước" và kỳ so sánh phải có dữ liệu để xem biến động.'));
       return root;
     }
     const cur = new Map(C.groupBy(M, f, (F) => F.parent).map((x) => [x.key, x]));
@@ -202,7 +212,7 @@
     const { up, down, nw, stop } = V.movers(all);
     const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
 
-    root.append(V.kpiGrid({ marginBottom: '14px' },
+    lay.kpi(V.kpiGrid({ marginBottom: '14px' },
       V.kpi({ title: 'Thay đổi doanh thu', value: U.short(T.r - T0.r), delta: C.pct(T.r, T0.r), cmpText: 'vs ' + S.cmpLabel() }),
       V.kpi({ title: 'Mã cha tăng', value: U.int(up.length), sub: '+' + U.short(sum(up, 'd')) }),
       V.kpi({ title: 'Mã cha giảm', value: U.int(down.length), sub: U.short(sum(down, 'd')) }),
@@ -221,7 +231,7 @@
         { k: 'ch', label: 'Kênh', title: kind === 'stop' ? 'Chia kênh ở kỳ so sánh' : 'Chia kênh ở kỳ này', nosort: true, noCsv: true, get: (r) => r.ch, fmt: V.chBar },
         V.sparkCol(S, (r) => r.key),
       ].filter(Boolean) }).el);
-    root.append(h('div', { class: 'grid g2' },
+    lay.table(h('div', { class: 'grid g2' },
       tbl('Tăng mạnh nhất', 'Đóng góp tăng doanh thu lớn nhất (mã có bán ở cả hai kỳ)', up, 'up'),
       tbl('Giảm mạnh nhất', 'Mất doanh thu nhiều nhất (mã còn bán)', down, 'down'),
       tbl('Hàng mới bán', 'Không có doanh thu ở kỳ so sánh, nay đã bán', nw, 'new'),
