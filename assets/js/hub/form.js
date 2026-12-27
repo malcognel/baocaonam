@@ -17,7 +17,9 @@
     const input = (k) => h('input', { class: 'inp', type: 'number', min: '0', inputmode: 'decimal', value: form[k] === undefined ? '' : form[k], oninput: (e) => { form[k] = e.target.value; modal.touch(); } });
 
     const save = () => {
-      const record = {};
+      /* giữ các khóa popup này không có ô (mục tiêu doanh thu SUNDAY, moments) */
+      const record = Object.assign({}, value);
+      FIELDS.forEach(([k]) => delete record[k]);
       for (const [k, label] of FIELDS) {
         if (form[k] === undefined || form[k] === '') continue;
         const n = Number(form[k]);

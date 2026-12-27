@@ -120,6 +120,7 @@ a{color:var(--brand)}
 .kpi.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 65%)}
 .kpi.hero .t,.kpi.hero .v small,.kpi.hero .d,.kpi.hero .mute{color:rgba(255,255,255,.88)}
 .kpi.hero .dl{background:rgba(255,255,255,.28);color:#fff}
+.kpi.hero .btn{color:#3b2f7a;background:rgba(255,255,255,.92)}
 .dl{display:inline-flex;align-items:center;gap:3px;font-weight:700;border-radius:var(--pill);padding:1px 9px;font-size:12px}
 .dl.up{background:var(--up-bg);color:var(--up)}.dl.down{background:var(--down-bg);color:var(--down)}.dl.flat{background:var(--glass3);color:var(--ink2);border:1px solid var(--line2)}
 .up-t{color:var(--up)}.down-t{color:var(--down)}.mute{color:var(--ink3)}

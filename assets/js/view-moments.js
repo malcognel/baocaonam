@@ -300,6 +300,7 @@
         V.kpi({ title: 'Ngày cao nhất', value: A.hi ? U.short(A.hi.r) : '–', sub: A.hi ? `${wdOf(A.hi.d)} ${U.dateVN(A.hi.d)}` : '' }),
         V.kpi({ title: 'Ngày thấp nhất', value: A.lo ? U.short(A.lo.r) : '–', sub: A.lo ? `${wdOf(A.lo.d)} ${U.dateVN(A.lo.d)}` : '' }),
         V.kpi({ title: 'Mặt hàng có bán', value: U.int(A.items.length), delta: cover ? C.pct(A.items.length, same.items.length) : undefined, cmpText: cmpR })));
+      if (selM === SD.target.latest(S, 'mo')) root.append(SD.target.card(S, ['mo'])); // mục tiêu chỉ hiện ở tháng mới nhất
 
       /* hàng 1: theo ngày + lũy kế */
       const labels = A.rows.map((x) => dom(x.d));

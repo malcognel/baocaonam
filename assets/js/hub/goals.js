@@ -22,6 +22,16 @@
 
   H.goals = {
     items: () => (doc ? doc.items : {}),
+    /* sửa vài khóa của bản ghi tháng, giữ các khóa khác; giá trị null là bỏ khóa. patches = { tháng: { khóa: giá trị } } */
+    save(patches, message, redraw) {
+      const changes = {};
+      for (const [month, patch] of Object.entries(patches)) {
+        const record = Object.assign({}, H.goals.items()[month], patch);
+        for (const k of Object.keys(record)) if (record[k] === null) delete record[k];
+        changes[month] = Object.keys(record).length ? record : null;
+      }
+      return commit(changes, message, redraw);
+    },
     /* lịch sử theo tháng kèm số Shopee Ads đã nhập ở Mục tiêu tháng */
     withShopee(history) {
       const out = Object.assign({}, history);
