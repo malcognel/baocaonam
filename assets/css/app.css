@@ -432,3 +432,11 @@ table.vt .inp{width:100%;min-width:100px}
   .daybar .ftoggle .ico,.daybar .ftoggle svg{width:18px;height:18px}
   .daybar .sfbody>.sfrow+.sfrow,.daybar .sfbody>.sfgrid+.sfsum{margin-top:10px}
 }
+/* thanh ngày ghim khi cuộn (V.dayCard) */
+.daypin{position:fixed;z-index:19;display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:var(--pill);box-shadow:var(--gshadow)}
+.daypin[hidden]{display:none}
+.daypin .daynav{display:flex;align-items:center;gap:6px;min-width:0}
+.daypin .daynav .datebox>.sel{font-weight:750}
+.daypin>.btn{margin-left:auto}
+@media(max-width:600px){.daypin{gap:4px;padding:5px 6px}.daypin .daynav{gap:2px;flex:none}.daypin .lbl,.daypin .txt{display:none}.daypin .btn,.daypin .sel{padding-left:9px;padding-right:9px;font-size:13px}.daypin>.sel,.daypin>select+*{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.daypin>.btn{flex:none;margin-left:0}}
+@media print{.daypin{display:none!important}}
