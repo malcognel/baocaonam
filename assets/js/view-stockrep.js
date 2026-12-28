@@ -198,7 +198,7 @@
     };
 
     function finish(y, hadQ) {
-      if (hadQ) { const el = document.getElementById('sr-q'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } } }
+      if (hadQ) { const el = document.getElementById('sr-q'); if (el) { el.focus({ preventScroll: true }); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { /* bỏ qua */ } } }
       window.scrollTo(0, y);
     }
 

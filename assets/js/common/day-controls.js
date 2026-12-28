@@ -24,58 +24,6 @@
 
   V.baseRow = (current, onPick) => V.chipRow('So với', SD.dayModel.BASES.map(([k, label]) => V.chip(label, { on: current === k, onClick: () => onPick(k) })));
 
-  /* thanh ghim: hiện khi thẻ ngày đã cuộn khuất, gồm ngày, mốc so sánh và các hàng lọc. Lọc và đổi ngày tại chỗ, không nhảy lên đầu trang.
-     Máy tính: mượn chính các hàng lọc của thẻ (giữ nguyên sự kiện), cuộn lại thì trả về. Điện thoại: nút Bộ lọc mở bảng trượt.
-     Gắn vào body vì thẻ có backdrop-filter, position: fixed bên trong sẽ lệch */
-  const pin = h('div', { class: 'daypin', hidden: true });
-  let watched = null, lent = [], route = null;
-  let hold = null; // chỗ đang xem khi bấm trên thanh ghim, để trang vẽ lại xong thì về đúng chỗ
-  const giveBack = () => {
-    lent.forEach(([node, mark]) => mark.replaceWith(node));
-    lent = [];
-    if (watched) watched.style.minHeight = '';
-  };
-  const lend = () => {
-    const rows = [...watched.querySelectorAll('.sfbody > .sfrow:not(.daybase)')]; // chỉ hàng chip lọc; nút tải dữ liệu ở lại thẻ
-    watched.style.minHeight = watched.offsetHeight + 'px'; // thẻ giữ chiều cao, trang không bị giật
-    lent = rows.map((node) => { const mark = document.createComment(''); node.replaceWith(mark); pin.append(node); return [node, mark]; });
-  };
-  const place = () => {
-    const head = [...document.querySelectorAll('.topbar, .mbar')].find((e) => e.offsetParent !== null && getComputedStyle(e).position === 'sticky');
-    const top = head ? head.getBoundingClientRect().bottom : 0;
-    const r = watched && watched.isConnected ? watched.getBoundingClientRect() : null;
-    pin.hidden = !r || r.bottom > top;
-    if (!r) return;
-    const phone = watched.querySelector('.ftoggle').offsetParent !== null;
-    const more = pin.querySelector('.daymore');
-    if (more) more.hidden = !phone;
-    if (pin.hidden || phone) { if (lent.length) giveBack(); } else if (!lent.length) lend();
-    if (pin.hidden) return;
-    Object.assign(pin.style, { top: top + 6 + 'px', left: r.left + 'px', width: r.width + 'px' });
-    if (hold !== null) hold = window.scrollY;
-  };
-  addEventListener('scroll', place, { passive: true });
-  addEventListener('resize', place);
-  /* bấm trên thanh ghim thì nhớ chỗ; bấm nơi khác (trừ hộp chọn đang mở) thì thôi */
-  addEventListener('click', (e) => {
-    if (pin.contains(e.target)) hold = window.scrollY;
-    else if (!e.target.closest('.pop')) hold = null;
-  }, true);
-
-  function pinFor(card, { dates, day, onDay, base, onBase }) {
-    const here = SD.state && SD.state.route;
-    const back = here === route ? hold : null;
-    route = here;
-    watched = card;
-    lent = []; // thẻ cũ đã bỏ, các hàng mượn của nó bỏ theo
-    pin.replaceChildren(V.dayNav({ dates, day, onDay }),
-      ...(base ? [V.lbl('So với'), V.select(SD.dayModel.BASES, base, onBase, { 'aria-label': 'So với' })] : []),
-      h('button', { type: 'button', class: 'btn daymore', hidden: true, title: 'Bộ lọc', 'aria-label': 'Bộ lọc', onclick: () => card.querySelector('.ftoggle').click() }, SD.u.ico('sliders'), h('span', { class: 'txt' }, ' Bộ lọc')));
-    if (!pin.isConnected) document.body.append(pin);
-    if (back === null) requestAnimationFrame(place);
-    else setTimeout(() => { window.scrollTo(0, back); place(); });
-  }
-
   /* một thẻ duy nhất đầu tab Theo ngày: ngày và mốc so sánh cùng hàng, bộ lọc ở hàng dưới.
      Trên điện thoại chỉ còn hàng ngày và nút bộ lọc. Bỏ dates khi không có ngày nào để chọn */
   V.dayCard = ({ dates, day, onDay, base, onBase }, ...rows) => {
@@ -86,7 +34,8 @@
     card.querySelector('.ftoggle').setAttribute('aria-label', 'Bộ lọc');
     if (dates) {
       card.prepend(V.dayNav({ dates, day, onDay }));
-      pinFor(card, { dates, day, onDay, base, onBase });
+      card.pinHead = () => [V.dayNav({ dates, day, onDay }), // thanh ghim (common/filter-pin.js) có ngày và mốc riêng
+        ...(base ? [V.lbl('So với'), V.select(SD.dayModel.BASES, base, onBase, { 'aria-label': 'So với' })] : [])];
     }
     return card;
   };

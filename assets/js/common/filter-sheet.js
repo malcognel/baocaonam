@@ -59,6 +59,7 @@
     queueMicrotask(() => {
       sum.textContent = summary(body);
       if (V.filterOpen && phone.matches) { body.scrollTop = scrolled; scrollTo(0, pageY); } // render() cuộn về 0
+      setTimeout(() => V.pinRefresh && V.pinRefresh()); // thanh ghim theo thẻ mới (common/filter-pin.js)
     });
     return card;
   };
