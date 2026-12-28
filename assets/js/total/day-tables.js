@@ -32,26 +32,58 @@
     return [...sd, ...mo];
   };
 
-  /* mỗi nguồn một bảng vì là mô hình bán khác nhau; bán nhiều nhất (SL, rồi doanh thu) đứng trên */
+  const byRevenue = (a, b) => b.r - a.r;
+  const total = (list, k) => (list.every((x) => x[k] === null) ? null : list.reduce((a, x) => a + (x[k] || 0), 0));
+
+  /* gộp mã hàng (màu, thuộc tính, size) về mã cha; kids giữ từng mã để bung ra */
+  NS.byParent = (S, rows) => {
+    const by = new Map();
+    for (const x of rows) {
+      const p = S.M.prod[x.code] ? S.M.prod[x.code].parent : SD.parse.parentOf(x.code);
+      if (!by.has(p)) by.set(p, []);
+      by.get(p).push(x);
+    }
+    return [...by].map(([code, list]) => {
+      const kids = list.sort(byRevenue), P = S.M.parents[code];
+      return { chain: kids[0].chain, code, name: P ? P.name : kids[0].name, group: P ? P.group : kids[0].group,
+        q: total(kids, 'q'), r: total(kids, 'r'), bq: total(kids, 'bq'), dr: total(kids, 'dr'), kids };
+    }).sort(byRevenue);
+  };
+
+  const hasKids = (x) => !!x.kids && (x.kids.length > 1 || x.kids[0].code !== x.code);
+  const one = (n) => (n === null ? '–' : Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+  const signed = (v) => (v === null ? '–' : (v > 0 ? '+' : '') + U.vnd(Math.round(v)));
+  const kidTable = (x) => {
+    const { h } = SD.u;
+    const head = ['Mã hàng', 'Tên (màu, thuộc tính, size)', 'SL', 'Doanh thu', 'SL mốc', 'Chênh doanh thu'];
+    return h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
+      h('thead', null, h('tr', null, head.map((t, i) => h('th', { class: i > 1 ? 'num' : '' }, t)))),
+      h('tbody', null, x.kids.map((k) => h('tr', null, h('td', null, k.code), h('td', { class: 'wrap' }, k.name),
+        [U.int(k.q), U.vnd(k.r), one(k.bq), signed(k.dr)].map((v) => h('td', { class: 'num' }, v)))))));
+  };
+
+  /* mỗi nguồn một bảng vì là mô hình bán khác nhau; doanh thu cao nhất đứng trên */
   const SOLD = ['onl', 'off', 'kg', 'mo'];
   NS.soldBySource = ({ S, days, day, base, baseName, got, keep }) => {
     const baseDays = base.map((b) => days.find((x) => x.d === b.d));
     return SOLD.filter((k) => got.has(k)).map((k) => {
       const one = (x) => SD.totalDay.pick(x, new Set([k]), keep);
-      const rows = NS.items(S, one(day), baseDays.map(one)).sort((a, b) => b.r - a.r);
+      const items = NS.items(S, one(day), baseDays.map(one));
+      const rows = k === 'mo' ? items.sort(byRevenue) : NS.byParent(S, items); // món moments không có mã cha
       const name = SOURCES.find((c) => c.k === k).name;
       const none = k === 'mo' && !(day.mo.items && day.mo.items.size);
       if (!rows.length && !none) return null;
       return SD.u.h('div', { style: { marginTop: '14px' } }, none ? V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.')
-        : NS.itemTable(day.d, rows, baseName, { title: name + ' · bán gì', sort: 'q', pageSize: 10, hide: k === 'mo' ? ['chain', 'group'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d }));
+        : NS.itemTable(day.d, rows, baseName, { title: name + ' · bán gì', pageSize: 10, hide: k === 'mo' ? ['chain', 'group'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d }));
     });
   };
 
-  /* opt: title (mặc định "Bán gì"), sort, pageSize, hide (khóa cột không dùng), csv (null = không cho xuất) */
+  /* opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất) */
   NS.itemTable = (day, rows, baseName, opt = {}) => {
-    const one = (n) => (n === null ? '–' : Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+    const tree = rows.some(hasKids);
     return V.card((opt.title || 'Bán gì') + ' ' + U.dateVN(day), baseName ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
-      rows, sort: { k: opt.sort || 'r', dir: 'desc' }, pageSize: opt.pageSize || 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => x.code + ' ' + x.name + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
+      rows, sort: { k: 'r', dir: 'desc' }, pageSize: opt.pageSize || 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => [x, ...(x.kids || [])].map((k) => k.code + ' ' + k.name).join(' ') + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
+      rowId: (x) => x.chain + ' ' + x.code, expand: tree ? kidTable : null, canExpand: hasKids,
       cols: [
         { k: 'chain', label: 'Chuỗi', get: (x) => x.chain },
         { k: 'code', label: 'Mã', get: (x) => x.code },
@@ -60,7 +92,7 @@
         { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
         { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
         { k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one },
-        { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v === null ? '–' : (v > 0 ? '+' : '') + U.vnd(Math.round(v))) },
+        { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: signed },
       ].filter((c) => !(opt.hide || []).includes(c.k)) }).el);
   };
 
