@@ -15,12 +15,12 @@
   const goals = () => SD.hub.goals;
 
   /* mục tiêu đã lưu; chưa đặt thì mức Cân bằng của đề xuất */
-  function targetOf(S, src, m, plan) {
+  function targetOf(S, src, m, plan, ser) { // ser: TG.series đã tính sẵn, khi hỏi nhiều tháng một lúc
     const v = (goals().items()[m] || {})[src];
     if (v > 0) return { value: v, set: true };
     const year = plan && plan.value(src, m);
     if (year > 0) return { value: year, set: false, from: plan.name };
-    const mid = TG.suggest(TG.series(S, src), m).levels.find((x) => x.key === 'mid');
+    const mid = TG.suggest(ser || TG.series(S, src), m).levels.find((x) => x.key === 'mid');
     return mid ? { value: mid.value, set: false } : null;
   }
 

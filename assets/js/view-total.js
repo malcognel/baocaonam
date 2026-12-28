@@ -158,6 +158,8 @@
           { k: 'key', label: unit.name, get: (r) => r.key, fmt: (k, r) => [unit.label(k), r.notes.length ? small(r.notes.join(' · ')) : null] },
           ...cols.map((c) => ({ k: c.k, label: c.name, num: true, get: (r) => (r[c.k] ? r[c.k].x : null), fmt: (x, r) => tint(c.k, cell(r[c.k], c.strong)) })),
         ];
+        const more = SD.total.moreCols({ S, flt, unit, rows: all, periodRow, monthsOf });
+        tcols.splice(2, 0, ...more.cols);
         if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
           fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgNote ? small(r.chgNote) : null]) });
 
@@ -171,7 +173,7 @@
           return tcols.map((c, i) => {
             if (i === 0) return ['Tổng cộng', small('tỷ trọng')];
             const v = sum[c.k];
-            if (c.k === 'chg') return '';
+            if (c.k === 'chg' || c.k === 'yoy' || c.k === 'goal') return '';
             if (c.k === 'mix') return SD.compare.mixBar(mixOf((k) => sum[k]));
             return v ? tint(c.k, [cell(v, true), small(sum.all && sum.all.x ? U.pct0(v.x / sum.all.x) : '–')]) : '–';
           });
@@ -184,9 +186,9 @@
         });
 
         const csv = () => {
-          const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), ...(step ? [chgName] : []), 'Ghi chú'];
+          const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), ...(step ? [chgName] : []), ...more.head, 'Ghi chú'];
           const body = shown().map((r) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])),
-            ...(step ? [r.chg === null || r.chg === undefined ? '' : U.pctF(r.chg)] : []), r.notes.join('; ')]);
+            ...(step ? [r.chg === null || r.chg === undefined ? '' : U.pctF(r.chg)] : []), ...more.csv(r), r.notes.join('; ')]);
           U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
         };
 

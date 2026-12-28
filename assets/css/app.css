@@ -185,10 +185,11 @@ table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filt
 .kbar{position:relative;height:8px;margin:4px 0 5px;border-radius:var(--pill);background:var(--line2)}
 .kbar>i{display:block;height:100%;border-radius:inherit;background:var(--brand)}
 .kbar>s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
-.kgoal.behind .kbar>i{background:#c2410c}
+.kbar.behind>i{background:#c2410c}
+.kcell{min-width:130px}
 .kpi.hero .kgoal,.kpi.hero .kgoal b{color:#fff}
 .kpi.hero .kbar{background:rgba(255,255,255,.35)}
-.kpi.hero .kbar>i{background:#fff}
+.kpi.hero .kbar>i,.kpi.hero .kbar.behind>i{background:#fff}
 .kpi.hero .kbar>s{background:#3b2f7a}
 .exp-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--gborder);background:var(--glass2);cursor:pointer;margin-right:6px;font-size:12px;color:var(--ink2)}
 .exp-btn:hover{background:var(--brand-soft);border-color:var(--brand)}
