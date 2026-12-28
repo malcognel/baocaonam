@@ -52,44 +52,7 @@
     const H = V.trendHover(ser, { metric, noteOf: o.noteOf, gross: o.gross });
     const guide = (...lines) => V.trendGuide(lines.concat(o.guide || []));
 
-    /* bản đồ nhiệt */
-    let mx = 0;
-    ser.forEach((s) => { if (!s.partial) mx = Math.max(mx, mval(s, metric)); });
-    const heatBg = V.heatBg(mx);
-    const head = V.heatHead(metric);
-    const bold = { fontWeight: 700 };
-    const body = years.map((y, yi) => {
-      let tot = 0, days = 0, qq = 0;
-      const tds = MON.map((_, mi) => {
-        const s = at(y, mi);
-        if (!s) return h('td', { class: 'h mute' }, '–');
-        const v = mval(s, metric);
-        tot += s.r; days += s.days; qq += s.q;
-        return H.cell(h('td', { class: 'h', style: { background: heatBg(v) } }, money ? U.short(v) : U.int(v), s.partial ? '*' : ''), s);
-      });
-      const prev = years[yi - 1];
-      let yoy = null;
-      if (prev) {
-        // so cùng các tháng đã có dữ liệu; tháng đang dở thì quy tháng năm trước về cùng số ngày
-        let a = 0, b = 0;
-        MON.forEach((_, mi) => {
-          const s = at(y, mi), p = at(prev, mi);
-          if (!s || (p && !same(s, p))) return;
-          a += s.r;
-          if (p) b += s.partial ? p.perDay * s.days : p.r;
-        });
-        yoy = b ? C.pct(a, b) : null;
-      }
-      const totShow = metric === 'r' ? tot : metric === 'q' ? qq : days ? tot / days : 0;
-      return h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, y), tds, h('td', { class: 'h', style: bold }, money ? U.short(totShow) : U.int(totShow)), h('td', { class: 'h' }, yoy === null ? '' : U.delta(yoy)));
-    });
-    const agg = V.heatAgg(metric);
-    const fm = (v) => (money ? U.short(v) : U.int(v));
-    const foot = h('tfoot', null, h('tr', null, h('td', { class: 'h', style: { textAlign: 'left', fontWeight: 700 } }, 'Tổng cộng'),
-      MON.map((_, mi) => { const l = years.map((y) => at(y, mi)).filter(Boolean); return h('td', { class: 'h', style: bold }, l.length ? fm(agg(l)) : '–'); }),
-      h('td', { class: 'h', style: bold }, fm(agg(ser))), h('td', { class: 'h' })));
-    root.append(V.card('Bản đồ nhiệt theo tháng × năm', `${mt[0]} — màu đậm = cao. Cột cuối so cùng số tháng đã có dữ liệu.`, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' }, h('thead', null, head), h('tbody', null, body), foot)),
-      guide('Màu càng đậm thì số càng cao.', 'Ô có dấu * là tháng chưa đủ ngày: tổng thấp hơn thực tế cả tháng.', 'Rê chuột hoặc chạm vào ô để xem so tháng trước, cùng kỳ, lũy kế.')));
+    root.append(V.monthHeat(ser, { metric, H, label: mt[0], guide: o.guide }));
 
     /* so sánh các năm + lũy kế */
     const line = (y, data, extra) => Object.assign({ label: y, data, borderColor: yColor(y), backgroundColor: yColor(y), borderWidth: y === years[years.length - 1] ? 3 : 2 }, extra);

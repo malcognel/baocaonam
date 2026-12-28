@@ -191,7 +191,7 @@
         let prog = progRows();
         const progData = () => ({ labels: prog.map((r) => unit.short(r.key)), datasets: series.map((c) => ({ label: c.name,
           data: prog.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: prog.map((r) => c.color + (r.partial ? '80' : '')) })) });
-        const progBox = series.length ? U.chart({
+        const progBox = !main && series.length ? U.chart({ // trang chính đang ẩn (12/2026), chỉ popup chi tiết còn vẽ
           type: 'bar',
           data: progData(),
           options: {
@@ -227,7 +227,12 @@
         const chartFrom = flt.unit === 'year' ? periods[0] : unit.key((endYear - (flt.unit === 'quarter' ? 1 : 0)) + '-01');
         const lo = flt.from < chartFrom ? flt.from : chartFrom;
         const histRows = () => all.filter((r) => (flt.year !== 'all' ? r.key.slice(0, 4) === flt.year : r.key >= lo && r.key <= flt.to)).reverse();
-        if (!parts.length || !histRows().length) return;
+        /* bản đồ nhiệt tháng × năm: nằm dưới Cơ cấu theo nguồn; mọi năm, theo nguồn đang chọn (không theo ô Kỳ) */
+        const monthMap = () => {
+          const ms = main ? SD.total.monthSeries(S, flt) : null;
+          if (ms && ms.months.length) lay.chart(h('div', { style: { marginTop: '14px' } }, V.monthHeat(ms.months, { H: V.trendHover(ms.months, { metric: 'r', noteOf: ms.noteOf, gross: true }), guide: ms.guide })));
+        };
+        if (!parts.length || !histRows().length) return monthMap();
         histData = () => {
           const rows = histRows();
           return { labels: rows.map((r) => unit.short(r.key)), datasets: parts.map((c) => ({ label: c.name, data: rows.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: c.color })) };
@@ -240,6 +245,7 @@
         });
         histCard = V.card('Cơ cấu theo nguồn', histHint(), histBox);
         lay.chart(h('div', { style: { marginTop: '14px' } }, histCard));
+        monthMap();
       }
     };
 
