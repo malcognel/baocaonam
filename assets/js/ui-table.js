@@ -17,14 +17,15 @@
     let page = st.page || 0;
     /* bảng báo cáo (không phải sheet): cuộn trong khung, quá 50 dòng mới sang trang */
     let pageSize = st.size || (opt.sheet ? opt.pageSize || 25 : Math.max(opt.pageSize || 0, 50));
-    const quick = U.quickTable(opt, rows); // bảng báo cáo: thêm ô tìm và nút Lọc cột
+    const quick = U.quickTable(opt, rows); // bảng báo cáo: thêm ô tìm, ô lọc theo cột và nút ẩn hiện
     const cols = quick ? quick.cols : opt.cols;
     const find = opt.search || (quick && quick.search);
     const sel = opt.selected || null;
     const extra = (opt.expand ? 1 : 0) + (sel ? 1 : 0);
     const colF = (st.f = st.f || {});
     const hasFilter = cols.some((c) => c.filter);
-    const filterShown = () => hasFilter && (!quick || !!st.showF);
+    const quickOn = () => st.showF !== false; // ô lọc dưới tiêu đề hiện sẵn, bấm Lọc cột để ẩn
+    const filterShown = () => hasFilter && (!quick || quickOn());
     const open = new Set();
     const wrap = h('div');
     const view = U.columns({ id: opt.id || [root.SD.state && root.SD.state.route, cols[0].k, cols[1] && cols[1].k, opt.csv].join('|'), cols, keep: opt.openKey,
@@ -34,8 +35,8 @@
       ? h('input', { class: 'inp', placeholder: opt.searchPh || 'Tìm…', value: st.text || '', style: { minWidth: '220px' }, oninput: (e) => { st.text = e.target.value; q = st.text.trim().toLowerCase(); page = 0; draw(true); } })
       : null;
     const colBtn = h('button', { class: 'btn', onclick: () => view.panel(colBtn) }, ico('sliders'), ' Cột');
-    const filterBtn = quick ? h('button', { class: 'btn' + (st.showF ? ' pri' : ''), 'aria-pressed': String(!!st.showF), onclick: () => {
-      st.showF = !st.showF;
+    const filterBtn = quick ? h('button', { class: 'btn' + (quickOn() ? ' pri' : ''), 'aria-pressed': String(quickOn()), onclick: () => {
+      st.showF = !quickOn();
       if (!st.showF) Object.keys(colF).forEach((k) => delete colF[k]); // ẩn ô lọc thì bỏ lọc, khỏi lọc ngầm
       filterBtn.classList.toggle('pri', st.showF);
       filterBtn.setAttribute('aria-pressed', String(st.showF));
