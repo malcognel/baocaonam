@@ -1,4 +1,4 @@
-/* Trang Tổng quan chung · Mục tiêu: tháng đang chạy (thẻ TG.card), đánh giá cả năm, bảng 12 tháng, đề xuất năm.
+/* Trang Tổng quan chung · Mục tiêu: mở ở năm nay, tháng đang chạy (thẻ TG.card) đứng đầu, rồi đánh giá cả năm, bảng 12 tháng, đề xuất năm.
    Tháng chưa lưu mục tiêu hiện số đề xuất và ghi rõ là đề xuất. Năm đang chạy và năm cũ: đề xuất là số lập hồi cứu,
    chỉ dùng doanh thu đến 31/12 năm trước, nên so với thực đạt được cả 12 tháng. */
 (function () {
@@ -20,7 +20,7 @@
     const today = SD.periods.today();
     const now = today.slice(0, 7);
     const year0 = Number(today.slice(0, 4));
-    if (!flt.year) flt.year = Number(today.slice(5, 7)) <= 2 ? year0 : year0 + 1; // đầu năm còn nhìn năm đang chạy
+    if (!flt.year) flt.year = year0; // mở đúng tháng đang chạy; đặt cho năm sau thì bấm chip Năm
     let failed = null;
 
     /* 12 tháng của một nguồn: mục tiêu đã lưu, hoặc đề xuất (từ tháng này trở đi), và số đã đạt */
@@ -126,7 +126,7 @@
         const r = p && p.rows.find((x) => x.m === m);
         return r ? r.target : null;
       } };
-      lay.kpi(kpis, flt.year === year0 ? TG.card(S, picked, planMonth) : '');
+      lay.kpi(flt.year === year0 ? TG.card(S, picked, planMonth) : '', kpis);
       const view = TG.yearView({ year: flt.year, rows, plans, level: flt.level, canEdit, edit, report: TG.report({ year: flt.year, every, merge, log: goals.log() }),
         visual: TG.visual({ year: flt.year, parts: every.filter((p) => picked.includes(p.src)), rows }) });
       lay.chart(view.charts);

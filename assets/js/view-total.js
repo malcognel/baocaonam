@@ -97,11 +97,18 @@
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
       const ctx = { S, flt, months: sel, tot, prev, cmpName, cmp };
+      /* thẻ chưa VAT kèm: so cùng kỳ năm trước (khi đang so kỳ trước) và tiến độ mục tiêu (khi xem một tháng) */
+      const goal = SD.total.goalLine(S, flt, flt.unit === 'month' && sel.length === 1 ? sel[0] : null);
+      const extra = (k) => {
+        const d = flt.cmp === 'prev' && cmp && cmp.ly ? change(cmp.ly.cur, cmp.ly.base, k, 'x') : null;
+        const g = goal(k);
+        return d === null && !g ? null : h('div', null, d === null ? null : h('div', { class: 'd' }, U.delta(d), h('span', { class: 'mute' }, 'so cùng kỳ năm trước')), g);
+      };
       const kpiRow = (f, vat) => {
         const kpi = (title, k, hero) => {
           const v = tot[k], d = moved(k, f);
           const only = k === 'all' ? null : k === 'sd' ? CHAN.map((c) => c.k) : [MOM.k];
-          return SD.drill.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu' }, () => Object.assign(SD.totalDrill.period(ctx, k, f), { reports: (l) => reports(l, only) }));
+          return SD.drill.kpi({ hero, title: title + ' ' + vat, value: v ? U.short(v[f]) : '–', delta: d === null ? undefined : d, cmpText, sub: v ? undefined : 'không có dữ liệu', extra: f === 'x' ? extra(k) : null }, () => Object.assign(SD.totalDrill.period(ctx, k, f), { reports: (l) => reports(l, only) }));
         };
         const dayNow = daily(tot, 'all', f);
         const dayCmp = moved('all', f) !== null ? C.pct(daily(cmp.cur, 'all', f), daily(cmp.base, 'all', f)) : null;
@@ -109,7 +116,7 @@
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
           SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: vs }, () => Object.assign(SD.totalDrill.perDay(ctx, f), { reports: (l) => reports(l, null) })));
       };
-      lay.kpi(SD.total.board(S, flt), kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
+      lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
       tables(lay, true);
 
@@ -250,6 +257,7 @@
     };
 
     draw();
+    SD.total.loadGoals(S, () => { if (root.isConnected) draw(); }).catch((e) => U.toast('Chưa lấy được mục tiêu tháng: ' + e.message, 5000));
     if (!S.mom) {
       SD.loadMoments(S).then(() => { if (root.isConnected) draw(); })
         .catch((e) => { failed = D.getSettings().cloudKey ? e.message : 'chưa đăng nhập Drive'; if (root.isConnected) draw(); });

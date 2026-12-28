@@ -31,6 +31,7 @@
       h('div', { class: 't' }, o.title),
       h('div', { class: 'v' }, o.value, o.unit ? h('small', null, o.unit) : null),
       h('div', { class: 'd' }, o.delta !== undefined ? [U.delta(o.delta, { invert: o.invert }), o.cmpText ? h('span', { class: 'mute' }, o.cmpText) : null] : null, o.sub ? h('span', { class: 'mute' }, o.sub) : null),
+      o.extra || null,
       o.spark ? h('div', { class: 'spark' }, o.spark) : null);
 
   /* hàng thẻ KPI: chia cột theo số thẻ để không rớt một thẻ lẻ */
