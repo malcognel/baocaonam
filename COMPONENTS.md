@@ -56,7 +56,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 - Đổi tab: `S.showTab(id, 'period' | 'day', ngày?)`. Link cũ `#total-days`, `#s-days` vẫn mở được.
 - Tab Theo ngày mở ở **hôm nay** (`SD.dayStats.current`); hôm nay chưa có số thì ngày gần nhất có số, kèm cảnh báo `V.staleDay`. Ngày người dùng chọn nằm ở `S.dayPick[id]`, đổi trang hay đổi tab thì về hôm nay. Ngày chưa hết thì không tính phần trăm tăng giảm.
 - `common/day-controls.js`: `V.viewTabs(mode, onPick)` (class `.viewtabs`), `V.dayCard({ dates, day, onDay, base, onBase }, ...hàng lọc)` thẻ điều khiển duy nhất của tab (class `.daybar`: ngày và mốc cùng hàng; điện thoại chỉ còn ngày và nút bộ lọc), bên trong dùng `V.dayNav` (‹ ngày ›) và `V.baseRow` (So với), `V.staleDay(day, today, picked)`.
-- `total/day-visual.js` (`SD.tday`), dùng chung bốn tab: `recent` (có `stack` khi nguồn không phải cửa hàng), `season`, `week`, `movers`, `baseName`, `weekKpis`, `levelKpi`, `hourGrid`. `total/day-tables.js`: `itemTable(day, rows, baseName, { hide, csv })`, `dayTable(month, rows, src, onDay, { cols, hint, csv })`, `merge`.
+- `total/day-visual.js` (`SD.tday`), dùng chung bốn tab: `recent` (có `stack` khi nguồn không phải cửa hàng), `season`, `week`, `movers`, `baseName`, `weekKpis`, `levelKpi`, `hourGrid`. `total/day-tables.js`: `itemTable(day, rows, baseName, { title, sort, pageSize, hide, csv })`, `soldBySource({ S, days, day, base, baseName, got, keep })` (Tổng quan chung: mỗi nguồn Online, Offline, Ký gửi, moments một bảng, bán nhiều đứng trên), `dayTable(month, rows, src, onDay, { cols, hint, csv })`, `merge`.
 
 ## Số bán theo ngày của SUNDAY
 
@@ -66,7 +66,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 - Giờ bán: `days[ngày].h = { 'HH': [hóa đơn off, DT off, hóa đơn ký gửi, DT ký gửi, hóa đơn online, DT online] }`. Tháng nhập trước khi có giờ thì không có `h`; nhập lại file chi tiết để thêm.
 - `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
 - `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.
-- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày).
+- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày). Hiện sẵn 12 tháng gần nhất, tháng cũ hơn bấm nút mới bung.
 - `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (tab Theo ngày), `SD.vc.hourHeat` thứ × giờ (tab Theo ngày).
 - `total/day-strip.js`: thẻ ngày hiện hành ở đầu tab Theo kỳ của `total`. **Đang ẩn** (đã có tab Theo ngày): không nạp trong `index.html`. Muốn hiện lại thì thêm thẻ script và gọi `SD.total.dayStrip(S)` trong `view-total.js`.
 
@@ -280,6 +280,7 @@ Xác nhận trong popup: việc xóa hoặc xuất từ popup phải hỏi. Thê
 | `SD.vc.trendReport` (`common/trends.js`) | Xu hướng & mùa vụ: bản đồ nhiệt, so sánh năm, lũy kế, mùa vụ, thứ trong tuần, bảng từng tháng | `trendReport(root, {days hoặc months, metric, onMetric, note, count, countShort, perCount, gross, csv, extraCols, metrics, noteOf, guide})`. Có `days` thì thêm biểu đồ thứ trong tuần và xem từng ngày | Tổng quan chung, SUNDAY, moments, Doanh số Online |
 | `SD.vc.trendHover`, `trendGuide` (`common/trend-hover.js`), `SD.trendNotes` (`common/trend-notes.js`, có test) | Hộp rê chuột hoặc chạm trên ô nhiệt và đường theo tháng: so tháng trước, cùng kỳ, lũy kế, bình quân 12 tháng, lưu ý. Nút ⓘ Cách đọc trên từng thẻ | `trendHover(ser, {metric, noteOf, gross}).cell(ô, tháng)` hoặc `.chart('line' | 'cum')`; `trendGuide([câu])`; dùng hộp `.tipbox` | Gọi từ `trendReport` |
 | `SD.total` (`total/model.js`) | Gộp doanh thu SUNDAY + moments theo tháng, so kỳ giữa hai nhóm tháng | `monthRow(S, m, {src, groups})`, `sumRows(rows)`, `daily(t, k, f)`, `change(cur, prev, k, f)` | Tổng quan chung và trang Xu hướng & mùa vụ của nó |
+| `SD.total.shareCard` (`total/share-card.js`) | Thẻ tỷ trọng doanh thu kỳ đang chọn, mỗi chi nhánh một thanh, xếp từ lớn đến nhỏ; điện thoại thì thanh xuống dòng | `shareCard(tiêu đề, [{ name, value, color }])` | `.share`, `.share-row`, `.share-track`, `.share-val` (`app.css`) | Tổng quan chung (không hiện trong popup chi tiết) |
 | `SD.total.sourceRow`, `sourceName`, `hasChan` (`total/filter.js`) | Hàng chip Nguồn và nút Nhóm hàng của Tổng quan chung | `sourceRow(S, { src, groups }, redraw, nútCuối)` | Tổng quan chung, Xu hướng & mùa vụ chung |
 | `SD.target.suggest`, `pace`, `weekday` (`common/target-model.js`, có test) | Đề xuất mục tiêu tháng từ lịch sử (thử ngược 12 tháng), nhịp tháng, so cùng thứ; ngưỡng cảnh báo ở `LIMITS` | `suggest({"YYYY-MM": chưaVAT}, tháng)` | Thẻ và popup mục tiêu |
 | `SD.target.series`, `progress`, `latest`, `momChecks` (`total/target-data.js`) | Lấy số cho mục tiêu từ SUNDAY và moments | `series(S, "sd" \| "off" \| "kg" \| "onl" \| "mo")` | Thẻ và popup mục tiêu |

@@ -1,4 +1,4 @@
-/* Bảng của trang Tổng quan chung · Theo ngày: bán gì trong ngày (hai chuỗi) và từng ngày trong tháng */
+/* Bảng của trang Tổng quan chung · Theo ngày: bán gì trong ngày (mỗi nguồn một bảng) và từng ngày trong tháng */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -32,11 +32,26 @@
     return [...sd, ...mo];
   };
 
-  /* opt: hide (khóa cột không dùng), csv (null = không cho xuất) */
+  /* mỗi nguồn một bảng vì là mô hình bán khác nhau; bán nhiều nhất (SL, rồi doanh thu) đứng trên */
+  const SOLD = ['onl', 'off', 'kg', 'mo'];
+  NS.soldBySource = ({ S, days, day, base, baseName, got, keep }) => {
+    const baseDays = base.map((b) => days.find((x) => x.d === b.d));
+    return SOLD.filter((k) => got.has(k)).map((k) => {
+      const one = (x) => SD.totalDay.pick(x, new Set([k]), keep);
+      const rows = NS.items(S, one(day), baseDays.map(one)).sort((a, b) => b.r - a.r);
+      const name = SOURCES.find((c) => c.k === k).name;
+      const none = k === 'mo' && !(day.mo.items && day.mo.items.size);
+      if (!rows.length && !none) return null;
+      return SD.u.h('div', { style: { marginTop: '14px' } }, none ? V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.')
+        : NS.itemTable(day.d, rows, baseName, { title: name + ' · bán gì', sort: 'q', pageSize: 10, hide: k === 'mo' ? ['chain', 'group'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d }));
+    });
+  };
+
+  /* opt: title (mặc định "Bán gì"), sort, pageSize, hide (khóa cột không dùng), csv (null = không cho xuất) */
   NS.itemTable = (day, rows, baseName, opt = {}) => {
     const one = (n) => (n === null ? '–' : Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
-    return V.card('Bán gì ' + U.dateVN(day), baseName ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
-      rows, sort: { k: 'r', dir: 'desc' }, pageSize: 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => x.code + ' ' + x.name + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
+    return V.card((opt.title || 'Bán gì') + ' ' + U.dateVN(day), baseName ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
+      rows, sort: { k: opt.sort || 'r', dir: 'desc' }, pageSize: opt.pageSize || 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => x.code + ' ' + x.name + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
       cols: [
         { k: 'chain', label: 'Chuỗi', get: (x) => x.chain },
         { k: 'code', label: 'Mã', get: (x) => x.code },

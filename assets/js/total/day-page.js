@@ -89,9 +89,15 @@
         const base = DM.baseDays(series, day.d, flt.base);
         const baseName = NS.baseName(base, flt.base);
         const o = { all, series, day: day.d, src: got, onDay: go };
-        lay.chart(NS.recent(o), h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));
-
         const items = NS.items(S, cur, base);
+        /* thứ tự khối: từng ngày trong tháng, 30 ngày, bán gì từng nguồn, bản đồ nhiệt, rồi các báo cáo còn lại.
+           Bảng cũng xếp vào chart vì khung trang luôn đặt lay.table sau biểu đồ */
+        const rows = all.filter((x) => x.d.slice(0, 7) === day.d.slice(0, 7) && (x.sd !== null || x.mo !== null)).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
+        lay.chart(h('div', { style: gap }, NS.dayTable(day.d.slice(0, 7), rows, got, (d) => { go(d); root.scrollIntoView(); })));
+        lay.chart(h('div', { style: gap }, NS.recent(o)));
+        lay.chart(NS.soldBySource({ S, days, day, base, baseName, got, keep }));
+        lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Chưa VAT: ' + join(got) })));
+        lay.chart(h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));
         const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);
         const hourCards = [];
         const cm = T.maskOf(got);
@@ -102,12 +108,6 @@
         if (heat) lay.chart(h('div', { style: gap }, heat));
         const movers = base.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;
         if (movers) lay.chart(h('div', { style: gap }, movers));
-        lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Chưa VAT: ' + join(got) })));
-
-        if (got.has('mo') && !(cur.moItems && cur.moItems.size)) lay.table(V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.'));
-        lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, baseName)));
-        const rows = all.filter((x) => x.d.slice(0, 7) === day.d.slice(0, 7) && (x.sd !== null || x.mo !== null)).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
-        lay.table(h('div', { style: gap }, NS.dayTable(day.d.slice(0, 7), rows, got, (d) => { go(d); root.scrollIntoView(); })));
       }
     };
     draw();
