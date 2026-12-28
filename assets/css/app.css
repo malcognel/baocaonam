@@ -172,6 +172,13 @@ table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filt
 [data-theme=dark] .st-part{color:#9cc8f2}
 .abc-A{background:var(--tag-gr-bg);color:var(--tag-gr)}.abc-B{background:var(--tag-ye-bg);color:var(--tag-ye)}.abc-C{background:var(--tag-gy-bg);color:var(--tag-gy)}
 .bar{display:flex;height:9px;border-radius:var(--pill);overflow:hidden;min-width:90px;background:var(--line2)}
+.share{display:grid;gap:10px}
+.share-row{display:grid;grid-template-columns:130px minmax(0,1fr) 150px;gap:12px;align-items:center}
+.share-track{display:block;height:16px;border-radius:var(--pill);overflow:hidden;background:var(--line2)}
+.share-track>span{display:block;height:100%}
+.share-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.share-val b{color:var(--ink)}
+@media(max-width:600px){.share-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.share-track{grid-column:1/-1;order:1}}
 .exp-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--gborder);background:var(--glass2);cursor:pointer;margin-right:6px;font-size:12px;color:var(--ink2)}
 .exp-btn:hover{background:var(--brand-soft);border-color:var(--brand)}
 .kid{margin:0;width:100%}

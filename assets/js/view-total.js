@@ -111,7 +111,7 @@
       };
       lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
-      tables(lay);
+      tables(lay, true);
 
       /* popup chi tiết gọi lại với một nguồn: đổi tạm nguồn đang chọn, số trong bảng và biểu đồ tính ngay lúc dựng */
       function reports(box, keys) {
@@ -119,7 +119,7 @@
         if (keys) flt.src = new Set(keys.filter((k) => was.has(k)));
         try { tables(box); } finally { flt.src = was; }
       }
-      function tables(lay) {
+      function tables(lay, main) {
         /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
         /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
         const step = flt.cmp === 'prev' ? -unit.len : flt.cmp === 'yoy' ? -12 : 0;
@@ -214,6 +214,9 @@
         }
         if (progBox) lay.chart(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
           'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
+        /* tỷ trọng từng chi nhánh của kỳ đang chọn; popup chi tiết không có */
+        if (main && tot.all) lay.chart(h('div', { style: { marginTop: '14px' } }, SD.total.shareCard('Tỷ trọng doanh thu ' + span(flt.from, flt.to),
+          parts.map((c) => ({ name: c.name, value: (tot[c.k] || { x: 0 }).x, color: c.color })))));
 
         lay.table(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
           h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
