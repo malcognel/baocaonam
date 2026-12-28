@@ -14,7 +14,7 @@
     const base = DM.mean(baseSums);
     const codes = new Set([...cur.keys(), ...(base ? base.bySku.keys() : [])]);
     return [...codes].map((code) => {
-      const v = cur.get(code) || { q: 0, r: 0, km: 0 };
+      const v = cur.get(code) || { q: 0, r: 0 }; // không bán hôm đó: km để trống, đừng thành 0 khi chưa có số khuyến mãi
       const b = base && base.bySku.get(code);
       return Object.assign({ chain, code, q: v.q, r: v.r, km: v.km === undefined ? null : v.km, bq: base ? (b ? b.q : 0) : null, dr: base ? v.r - (b ? b.r : 0) : null }, info(code, v, b));
     });
@@ -69,7 +69,7 @@
     const lyR = then ? then.r : 0;
     return SD.u.h('span', null, `Doanh thu ${U.short(now.r)} `,
       opt.partial ? '· ngày chưa hết, chưa so' : lyR ? [U.delta(SD.calc.pct(now.r, lyR)), ` so ${lyDay} (${U.short(lyR)})`] : `· chưa có số ngày ${lyDay}`,
-      now.km === null ? ' · chưa có số khuyến mãi (nhập lại file chi tiết hóa đơn)' : ` · Khuyến mãi ${U.short(now.km)} (${kmShare(now.km, now.r)})`,
+      now.km === null ? (rows.length ? ' · chưa có số khuyến mãi (nhập lại file chi tiết hóa đơn)' : '') : ` · Khuyến mãi ${U.short(now.km)} (${kmShare(now.km, now.r)})`,
       now.km === null || !lyR ? '' : then.km === null ? ', năm trước chưa có số' : `, năm trước ${U.short(then.km)} (${kmShare(then.km, lyR)})`);
   };
 
