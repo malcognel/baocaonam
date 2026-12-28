@@ -25,7 +25,9 @@
   };
 
   /* thứ × giờ: trung bình mỗi ngày cùng thứ, để thấy khung giờ đông */
+  const SHOW_HEAT = false; // đang ẩn theo yêu cầu (12/2026): số trong ô khó hiểu; đổi thành true để hiện lại
   V.hourHeat = (days) => {
+    if (!SHOW_HEAT) return null;
     const WEEK = [1, 2, 3, 4, 5, 6, 0];
     const NAME = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const list = days.filter((x) => x.hours && Object.keys(x.hours).length);
