@@ -8,16 +8,24 @@
   const U = root.SD.u;
   const { h, ico, toCsv, download } = U;
 
+  const kept = {}; // bảng báo cáo nhớ từ khóa, ô lọc, thứ tự, chỗ cuộn khi trang vẽ lại (đổi ngày, đổi nguồn)
+  /* tên bảng để nhớ; bỏ ngày tháng trong tên file CSV để đổi ngày vẫn là bảng đó */
+  const nameOf = (opt) => opt.id || [root.SD.state && root.SD.state.route, opt.cols[0].k, opt.cols[1] && opt.cols[1].k,
+    opt.csv && String(opt.csv).replace(/\d{4}-\d{2}(-\d{2})?/g, '')].join('|');
+
   U.dataTable = function dataTable(opt) {
     let rows = opt.rows || [];
-    const st = opt.state || {}; // truyền cùng một object để bảng vẽ lại vẫn giữ từ khóa, bộ lọc, thứ tự, trang
+    const name = nameOf(opt);
+    // truyền cùng một object (opt.state) để tự giữ trạng thái; bảng báo cáo không truyền thì nhớ theo tên
+    const st = opt.state || (opt.sheet ? {} : (kept[name] = kept[name] || {}));
+    if (!opt.state) st.page = 0;
     let sortK = st.k !== undefined ? st.k : opt.sort ? opt.sort.k : null;
     let sortDir = st.dir || (opt.sort ? opt.sort.dir : 'desc');
     let q = (st.text || '').trim().toLowerCase();
     let page = st.page || 0;
     /* bảng báo cáo (không phải sheet): cuộn trong khung, quá 50 dòng mới sang trang */
     let pageSize = st.size || (opt.sheet ? opt.pageSize || 25 : Math.max(opt.pageSize || 0, 50));
-    const quick = U.quickTable(opt, rows); // bảng báo cáo: thêm ô tìm, ô lọc theo cột và nút ẩn hiện
+    const quick = U.quickTable(opt, rows, st); // bảng báo cáo: thêm ô tìm, ô lọc theo cột và nút ẩn hiện
     const cols = quick ? quick.cols : opt.cols;
     const find = opt.search || (quick && quick.search);
     const sel = opt.selected || null;
@@ -28,7 +36,7 @@
     const filterShown = () => hasFilter && (!quick || quickOn());
     const open = new Set();
     const wrap = h('div');
-    const view = U.columns({ id: opt.id || [root.SD.state && root.SD.state.route, cols[0].k, cols[1] && cols[1].k, opt.csv].join('|'), cols, keep: opt.openKey,
+    const view = U.columns({ id: name, cols, keep: opt.openKey,
       onChange: (hidden) => { if (hidden) delete colF[hidden]; page = 0; draw(); } }); // cột ẩn thì bỏ luôn ô lọc của nó
     const info = h('span', { class: 'mute' });
     const search = find

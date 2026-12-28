@@ -24,8 +24,10 @@
     } catch (e) { return 1; }
   }
 
-  U.quickTable = (opt, rows) => {
-    if (opt.sheet || opt.quick === false || rows.length < MIN_ROWS || opt.cols.some((c) => c.filter)) return null;
+  U.quickTable = (opt, rows, st) => {
+    /* bảng ngắn thì không cần ô lọc, trừ khi đang lọc dở: ô lọc phải còn để thấy và xóa */
+    const filtering = !!(st && st.f && Object.values(st.f).some(Boolean));
+    if (opt.sheet || opt.quick === false || !rows.length || (rows.length < MIN_ROWS && !filtering) || opt.cols.some((c) => c.filter)) return null;
     const cols = opt.cols.map((c) => {
       const raw = rawOf(c, rows[0]);
       if (!c.label || c.k === 'mix' || (raw !== null && typeof raw === 'object')) return c; // cột biểu đồ, cơ cấu, nút
