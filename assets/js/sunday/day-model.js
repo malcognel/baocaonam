@@ -1,5 +1,6 @@
 /* Số bán theo ngày của SUNDAY (không dùng DOM, có test). Nguồn: sales.months[tháng].days từ file chi tiết hóa đơn.
-   Dòng: [mã, SL, doanh thu, SL off, DT off, SL ký gửi, DT ký gửi, SL online, DT online]. cm: mặt nạ kênh, 7 = tất cả */
+   Dòng: [mã, SL, doanh thu, SL off, DT off, SL ký gửi, DT ký gửi, SL online, DT online], file có Tiền KM thì thêm [KM, KM off, KM ký gửi, KM online]. cm: mặt nạ kênh, 7 = tất cả.
+   km = null nghĩa là tháng đó nhập trước khi web đọc Tiền KM */
 (function (root) {
   'use strict';
   const SD = (root.SD = root.SD || {});
@@ -12,7 +13,7 @@
   };
 
   /* trước 01/2026 số trong file đã gồm VAT 8%: quy về chưa VAT như calc.js */
-  const net = (m, rows) => (m < '2026-01' ? rows.map((r) => r.map((v, i) => (i && i % 2 === 0 ? v / 1.08 : v))) : rows);
+  const net = (m, rows) => (m < '2026-01' ? rows.map((r) => r.map((v, i) => (i && (i >= 9 || i % 2 === 0) ? v / 1.08 : v))) : rows);
 
   const netHours = (m, h) => (h && m < '2026-01' ? Object.fromEntries(Object.entries(h).map(([k, a]) => [k, a.map((v, i) => (i % 2 ? v / 1.08 : v))])) : h || null);
 
@@ -51,6 +52,14 @@
     return [q, r];
   };
 
+  const pickKm = (row, cm) => {
+    if (row.length < 13) return null;
+    if (cm === 7) return row[9];
+    let km = 0;
+    for (let i = 0; i < 3; i++) if (cm & (1 << i)) km += row[10 + i];
+    return km;
+  };
+
   /* keep(mã): lọc theo nhóm hàng. Lọc nhóm thì không đếm được hóa đơn (file cộng hóa đơn theo ngày, không theo nhóm) */
   function sum(day, cm, keep) {
     const bySku = new Map();
@@ -61,7 +70,7 @@
       if (!rq && !rr) continue;
       q += rq;
       r += rr;
-      bySku.set(row[0], { q: rq, r: rr });
+      bySku.set(row[0], { q: rq, r: rr, km: pickKm(row, cm) });
     }
     const n = keep ? null : day.n.reduce((a, x, i) => a + (cm & (1 << i) ? x : 0), 0);
     return { d: day.d, q, r, n, bySku };

@@ -97,3 +97,16 @@ test('mã bán ở kênh này, trả ở kênh kia: tổng 0 vẫn giữ số t�
   const p = parseDetail(sheet(line('01/12/2026', 'H1', 'ZZ-1', 1, 100, '184TP'), line('01/12/2026', 'H2', 'ZZ-1', -1, -100, 'KYGOI')), 'x.xlsx', {});
   assert.deepEqual(p.rows, [['ZZ-1', 0, 0, 1, 100, -1, -100, 0, 0]]);
 });
+
+test('Tiền KM: dòng thêm 4 số theo kênh, số ngày mang theo khuyến mãi; tháng nhập kiểu cũ thì null', () => {
+  const head = ['Ngày', 'Giờ', 'Số HĐ', 'Mã SKU', 'Tên hàng hóa', 'Nhóm hàng hóa', 'Đơn vị tính', 'Số lượng', 'Doanh thu', 'Mã cửa hàng', 'Tiền KM'];
+  const line = (inv, store, q, rev, km) => ['01/12/2026', '10:00', inv, 'AA-1', 'Áo', 'Áo', 'cái', q, rev, store, km];
+  const p = parseDetail([head, line('1', '184TP', 2, 200, 50), line('2', 'online', 1, 90, 10)], 'x.xlsx', {});
+  const row = p.days['2026-12-01'].rows[0];
+  assert.deepEqual(row.slice(9), [60, 50, 0, 10]);
+  assert.equal(p.rows[0][9], 60);
+  const day = M.list({ months: { '2026-12': { cover: p.cover, days: p.days } } })[0];
+  assert.equal(M.sum(day, 7).bySku.get('AA-1').km, 60);
+  assert.equal(M.sum(day, 4).bySku.get('AA-1').km, 10);
+  assert.equal(M.sum({ d: day.d, n: day.n, rows: [row.slice(0, 9)] }, 7).bySku.get('AA-1').km, null);
+});

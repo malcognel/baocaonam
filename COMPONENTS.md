@@ -60,11 +60,12 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 
 ## Số bán theo ngày của SUNDAY
 
-- `parse-detail.js`: đọc file "Chi tiết doanh thu theo hóa đơn và mặt hàng", trả số tháng như file theo mặt hàng và thêm `days`. Không lấy tên, số điện thoại, ghi chú của khách.
+- `parse-detail.js`: đọc file "Chi tiết doanh thu theo hóa đơn và mặt hàng", trả số tháng như file theo mặt hàng và thêm `days`. Không lấy tên, số điện thoại, ghi chú của khách. File có cột "Tiền KM" thì mỗi dòng mã thêm 4 số ở cuối: khuyến mãi tất cả, offline, ký gửi, online. Chỗ 0–8 giữ nguyên; tháng nhập trước đó chỉ có 9 số, khuyến mãi là `null` và hiện "–".
 - `sales.months[tháng].days['YYYY-MM-DD'] = { n: [hóa đơn off, ký gửi, online], rows }`, `rows` cùng dạng dòng tháng.
 - `sunday/day-model.js` (có test): `SD.dayModel.list`, `sum`, `mean`, `baseDays`, `byWeekday`, `hours`, `lastImport`. Trang trống vì chưa có số theo ngày thì dùng `SD.sday.whyNoDays(sales)` (`sunday/day-visual.js`) để nói lần nhập gần nhất dùng file nào. Trang khác cần số theo ngày thì gọi ở đây.
 - Giờ bán: `days[ngày].h = { 'HH': [hóa đơn off, DT off, hóa đơn ký gửi, DT ký gửi, hóa đơn online, DT online] }`. Tháng nhập trước khi có giờ thì không có `h`; nhập lại file chi tiết để thêm.
 - `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
+- `total/day-tables.js`: bảng "bán gì" (`NS.itemTable(day, rows, ly, opt)`, dùng ở Tổng quan chung và Doanh số Online; SUNDAY · Theo ngày dùng chung `NS.versus` và `NS.kmCol`). Không so từng món với mốc. Cột "Khuyến mãi" kèm % trên tiền hàng; dòng đầu bảng so cả bảng với đúng ngày này năm trước, ngày chưa hết thì không báo tăng giảm. moments: CukCuk ghi giảm giá ở hóa đơn nên ẩn cột, chỉ ghi số của cả ngày ở dòng đầu (`opt.bill`). Doanh số Online lấy giảm giá dòng cộng giảm giá phiếu.
 - `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.
 - `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày). Hiện sẵn 12 tháng gần nhất, tháng cũ hơn bấm nút mới bung.
 - `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (tab Theo ngày), `SD.vc.hourHeat` thứ × giờ (tab Theo ngày; đang ẩn bằng `SHOW_HEAT = false`, hàm trả `null`).

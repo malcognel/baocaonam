@@ -12,10 +12,10 @@
 
   /* một ngày moments: gộp chi nhánh, giờ quy về chưa VAT theo tỷ lệ của cả ngày */
   function momDay(e) {
-    let n = 0, x = 0, g = 0, q = 0;
+    let n = 0, x = 0, g = 0, q = 0, disc = 0;
     const items = new Map();
     for (const b of Object.values(e.b || {})) {
-      n += b.n; x += b.amt - b.disc; g += b.tot || 0;
+      n += b.n; x += b.amt - b.disc; g += b.tot || 0; disc += b.disc || 0;
       for (const [code, it] of Object.entries(b.it || {})) {
         /* món không có mã: CukCuk gộp nhiều món khác nhau vào một dòng */
         const o = items.get(code) || { name: code === 'undefined' ? 'Món không có mã (gộp nhiều món)' : it[0], q: 0, r: 0 };
@@ -26,7 +26,7 @@
     }
     const k = g ? x / g : 0;
     const hours = e.h ? Object.fromEntries(Object.entries(e.h).map(([hh, [c, a]]) => [hh, [c, a * k]])) : null;
-    return { n, x, g, q, items, hours };
+    return { n, x, g, q, disc, items, hours };
   }
 
   /* mom: { days, updatedAt } hoặc null. Ngày không nguồn nào có số thì không có trong danh sách */

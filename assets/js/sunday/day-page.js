@@ -93,13 +93,15 @@
         const items = [...skus].map((sku) => {
           const v = cur.bySku.get(sku) || { q: 0, r: 0 };
           const b = base && base.bySku.get(sku);
-          return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
+          return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, km: cur.bySku.has(sku) ? v.km : 0, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
         });
-        const one = (n) => (Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
+        const last = days.find((x) => x.d === SD.tday.lastYear(day.d));
+        const ly = last ? [...DM.sum(last, cm, keep).bySku.values()] : null;
+        const soldRows = items.filter((x) => x.q || x.r || x.km);
         const movers = base ? SD.tday.movers(items, baseName) : null;
         if (movers) lay.chart(h('div', { style: gap }, movers));
-        lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), base ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
-          rows: items, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
+        lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), SD.tday.versus(day.d, soldRows, ly, { partial: day.partial }), U.dataTable({
+          rows: soldRows, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
           search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
           cols: [
             { k: 'sku', label: 'Mã', get: (x) => x.sku },
@@ -107,7 +109,7 @@
             { k: 'group', label: 'Nhóm', get: (x) => x.group },
             { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
             { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
-            ...(base ? [{ k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one }, { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: (v) => (v > 0 ? '+' : '') + U.vnd(Math.round(v)) }] : []),
+            SD.tday.kmCol,
           ] }).el)));
 
         const rows = days.filter((x) => x.m === day.m && (x.rows.length || x.d === day.d)).map((x) => Object.assign(DM.sum(x, cm, keep), { partial: x.partial }));

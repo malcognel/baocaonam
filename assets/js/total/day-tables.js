@@ -14,9 +14,9 @@
     const base = DM.mean(baseSums);
     const codes = new Set([...cur.keys(), ...(base ? base.bySku.keys() : [])]);
     return [...codes].map((code) => {
-      const v = cur.get(code) || { q: 0, r: 0 };
+      const v = cur.get(code) || { q: 0, r: 0, km: 0 };
       const b = base && base.bySku.get(code);
-      return Object.assign({ chain, code, q: v.q, r: v.r, bq: base ? (b ? b.q : 0) : null, dr: base ? v.r - (b ? b.r : 0) : null }, info(code, v, b));
+      return Object.assign({ chain, code, q: v.q, r: v.r, km: v.km === undefined ? null : v.km, bq: base ? (b ? b.q : 0) : null, dr: base ? v.r - (b ? b.r : 0) : null }, info(code, v, b));
     });
   }
 
@@ -46,42 +46,67 @@
     return [...by].map(([code, list]) => {
       const kids = list.sort(byRevenue), P = S.M.parents[code];
       return { chain: kids[0].chain, code, name: P ? P.name : kids[0].name, group: P ? P.group : kids[0].group,
-        q: total(kids, 'q'), r: total(kids, 'r'), bq: total(kids, 'bq'), dr: total(kids, 'dr'), kids };
+        q: total(kids, 'q'), r: total(kids, 'r'), km: total(kids, 'km'), bq: total(kids, 'bq'), dr: total(kids, 'dr'), kids };
     }).sort(byRevenue);
   };
 
   const hasKids = (x) => !!x.kids && (x.kids.length > 1 || x.kids[0].code !== x.code);
-  const one = (n) => (n === null ? '–' : Number.isInteger(n) ? U.int(n) : n.toFixed(1).replace('.', ','));
-  const signed = (v) => (v === null ? '–' : (v > 0 ? '+' : '') + U.vnd(Math.round(v)));
+  /* khuyến mãi kèm tỷ lệ trên tiền hàng (doanh thu + khuyến mãi); chưa có số thì gạch */
+  const kmShare = (km, r) => (km + r > 0 ? U.pct0(km / (km + r)) : '–');
+  const kmCell = (km, x) => (km === null || km === undefined ? '–' : km ? [U.vnd(Math.round(km)), x.r === undefined ? null : SD.u.h('small', { class: 'mute', style: { display: 'block' } }, kmShare(km, x.r))] : '0'); // dòng tổng cộng không có r nên không kèm tỷ lệ
+  NS.kmCol = { k: 'km', label: 'Khuyến mãi', num: true, title: 'Tiền giảm giá, khuyến mãi; phần trăm tính trên tiền hàng', get: (x) => x.km, fmt: kmCell };
+
+  /* dòng đầu bảng: cả bảng so đúng ngày này năm trước (từng món mỗi năm một khác nên không so từng món).
+     rows, ly: các dòng { r, km } của hai ngày; ly null = năm trước chưa có số theo món */
+  NS.lastYear = (day) => (Number(day.slice(0, 4)) - 1) + day.slice(4);
+  /* opt.partial: ngày chưa hết thì không báo tăng giảm. opt.bill = { now, then }: { r, km } tính theo hóa đơn, dùng cho moments
+     vì CukCuk ghi giảm giá ở hóa đơn, không ghi ở món */
+  NS.versus = (day, rows, ly, opt = {}) => {
+    const lyDay = U.dateVN(NS.lastYear(day));
+    const sum = (list) => ({ r: list.reduce((a, x) => a + (x.r || 0), 0), km: total(list, 'km') });
+    const now = opt.bill ? opt.bill.now : sum(rows);
+    const then = opt.bill ? opt.bill.then : ly && ly.length ? sum(ly) : null;
+    const lyR = then ? then.r : 0;
+    return SD.u.h('span', null, `Doanh thu ${U.short(now.r)} `,
+      opt.partial ? '· ngày chưa hết, chưa so' : lyR ? [U.delta(SD.calc.pct(now.r, lyR)), ` so ${lyDay} (${U.short(lyR)})`] : `· chưa có số ngày ${lyDay}`,
+      now.km === null ? ' · chưa có số khuyến mãi (nhập lại file chi tiết hóa đơn)' : ` · Khuyến mãi ${U.short(now.km)} (${kmShare(now.km, now.r)})`,
+      now.km === null || !lyR ? '' : then.km === null ? ', năm trước chưa có số' : `, năm trước ${U.short(then.km)} (${kmShare(then.km, lyR)})`);
+  };
+
   const kidTable = (x) => {
     const { h } = SD.u;
-    const head = ['Mã hàng', 'Tên (màu, thuộc tính, size)', 'SL', 'Doanh thu', 'SL mốc', 'Chênh doanh thu'];
+    const head = ['Mã hàng', 'Tên (màu, thuộc tính, size)', 'SL', 'Doanh thu', 'Khuyến mãi'];
     return h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
       h('thead', null, h('tr', null, head.map((t, i) => h('th', { class: i > 1 ? 'num' : '' }, t)))),
       h('tbody', null, x.kids.map((k) => h('tr', null, h('td', null, k.code), h('td', { class: 'wrap' }, k.name),
-        [U.int(k.q), U.vnd(k.r), one(k.bq), signed(k.dr)].map((v) => h('td', { class: 'num' }, v)))))));
+        [U.int(k.q), U.vnd(k.r), kmCell(k.km, k)].map((v) => h('td', { class: 'num' }, v)))))));
   };
 
   /* mỗi nguồn một bảng vì là mô hình bán khác nhau; doanh thu cao nhất đứng trên */
   const SOLD = ['onl', 'off', 'kg', 'mo'];
   NS.soldBySource = ({ S, days, day, base, baseName, got, keep }) => {
     const baseDays = base.map((b) => days.find((x) => x.d === b.d));
+    const last = days.find((x) => x.d === NS.lastYear(day.d));
     return SOLD.filter((k) => got.has(k)).map((k) => {
       const one = (x) => SD.totalDay.pick(x, new Set([k]), keep);
       const items = NS.items(S, one(day), baseDays.map(one));
       const rows = k === 'mo' ? items.sort(byRevenue) : NS.byParent(S, items); // món moments không có mã cha
       const name = SOURCES.find((c) => c.k === k).name;
+      const ly = last ? NS.items(S, one(last), []) : null;
+      const bill = (x) => (x && x.mo ? { r: x.mo.x, km: x.mo.disc } : null);
       const none = k === 'mo' && !(day.mo.items && day.mo.items.size);
       if (!rows.length && !none) return null;
       return SD.u.h('div', { style: { marginTop: '14px' } }, none ? V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.')
-        : NS.itemTable(day.d, rows, baseName, { title: name + ' · bán gì', pageSize: 10, hide: k === 'mo' ? ['chain', 'group'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d }));
+        : NS.itemTable(day.d, rows, ly, { title: name + ' · bán gì', pageSize: 10, partial: day.partial, bill: k === 'mo' ? { now: bill(day), then: bill(last) } : null, hide: k === 'mo' ? ['chain', 'group', 'km'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d }));
     });
   };
 
-  /* opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất) */
-  NS.itemTable = (day, rows, baseName, opt = {}) => {
+  /* ly: các dòng của đúng ngày này năm trước (null = chưa có). opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất), partial, bill (xem versus) */
+  NS.itemTable = (day, all, ly, opt = {}) => {
+    const sold = (x) => x.q || x.r || x.km; // món chỉ bán ở ngày mốc không thành dòng
+    const rows = all.filter(sold).map((x) => (x.kids ? Object.assign({}, x, { kids: x.kids.filter(sold) }) : x));
     const tree = rows.some(hasKids);
-    return V.card((opt.title || 'Bán gì') + ' ' + U.dateVN(day), baseName ? 'So với ' + baseName : 'Chưa có ngày làm mốc', U.dataTable({
+    return V.card((opt.title || 'Bán gì') + ' ' + U.dateVN(day), NS.versus(day, rows, ly, opt), U.dataTable({
       rows, sort: { k: 'r', dir: 'desc' }, pageSize: opt.pageSize || 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => [x, ...(x.kids || [])].map((k) => k.code + ' ' + k.name).join(' ') + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
       rowId: (x) => x.chain + ' ' + x.code, expand: tree ? kidTable : null, canExpand: hasKids,
       cols: [
@@ -91,8 +116,7 @@
         { k: 'group', label: 'Nhóm', get: (x) => x.group },
         { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
         { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
-        { k: 'bq', label: 'SL mốc', num: true, get: (x) => x.bq, fmt: one },
-        { k: 'dr', label: 'Chênh doanh thu', num: true, get: (x) => x.dr, fmt: signed },
+        NS.kmCol,
       ].filter((c) => !(opt.hide || []).includes(c.k)) }).el);
   };
 

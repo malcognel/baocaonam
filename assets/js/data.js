@@ -50,6 +50,8 @@
           level: 'error',
           text: `File mới chỉ đến ${fmtD(parsed.cover.to)}, cũ hơn dữ liệu đang có (đến ${fmtD(old.cover.to)}). Nhiều khả năng chọn nhầm file.`,
         });
+      else if (parsed.rows[0]?.length > 9 && !hasKm(old))
+        issues.push({ level: 'info', text: 'File này bổ sung số khuyến mãi từng món.' });
       else if (parsed.cover.to === old.cover.to && Math.abs(info.dRev) < 1 && info.newRows === info.oldRows)
         issues.push({ level: 'info', text: 'Giống hệt dữ liệu đang có — không có gì thay đổi.' });
       if (info.newRev < info.oldRev * 0.97 && parsed.cover.to >= old.cover.to)
@@ -73,6 +75,9 @@
 
   /* file nhiều tháng là file bù lịch sử: tháng đã đủ ngày thì chỉ thêm số theo ngày. File chi tiết dùng mã hàng lúc bán,
      file theo mặt hàng dùng mã hiện tại, thay cả tháng sẽ tách lịch sử một mã thành hai */
+  /* tháng đã có khuyến mãi từng món chưa: dòng theo ngày (nếu có) hoặc dòng tháng dài hơn 9 số */
+  const hasKm = (mo) => [mo.rows[0], ...Object.values(mo.days || {}).slice(0, 1).map((d) => d.rows[0])].some((r) => r && r.length > 9);
+
   const daysOnly = (sales, parsed) => {
     const old = sales.months[parsed.month];
     return !!(parsed.days && old && old.cover.to >= monthEnd(parsed.month));

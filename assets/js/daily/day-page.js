@@ -84,7 +84,9 @@
         if (heat) lay.chart(h('div', { style: gap }, heat));
         lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Sau giảm giá' })));
 
-        lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, baseName, { hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
+        const last = days.find((x) => x.d === NS.lastYear(day.d));
+        const ly = last ? [...last.items.values()] : null;
+        lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, ly, { partial: day.partial, hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
         const month = day.d.slice(0, 7);
         const rows = days.filter((x) => x.d.slice(0, 7) === month).map((x) => ({ d: x.d, v: x.v, n: x.n, q: x.q, ch: x.ch, lv: S_.LEVEL[S_.level(series, x.d)] || '' }));
         lay.table(h('div', { style: gap }, NS.dayTable(month, rows, new Set(), (d) => { go(d); root.scrollIntoView(); }, {

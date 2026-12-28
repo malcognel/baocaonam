@@ -26,9 +26,10 @@
         t[1] += l.net;
         if (order && !timed.has(l.key)) { t[0]++; timed.add(l.key); }
       }
-      const it = x.items.get(l.sku) || { name: l.name, q: 0, r: 0 };
+      const it = x.items.get(l.sku) || { name: l.name, q: 0, r: 0, km: 0 };
       it.q += l.q;
       it.r += l.net;
+      it.km += l.disc + l.voucher;
       x.items.set(l.sku, it);
     }
     /* ngày không có đơn trong tháng đã có đơn là bán 0 đồng; tháng không có đơn nào là chưa nhập, không điền */
