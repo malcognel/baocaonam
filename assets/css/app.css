@@ -179,6 +179,10 @@ table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filt
 .share-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .share-val b{color:var(--ink)}
 @media(max-width:600px){.share-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.share-track{grid-column:1/-1;order:1}}
+.board-row{display:grid;grid-template-columns:150px repeat(6,minmax(0,1fr));gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line2)}
+.board-name .btn{min-height:44px}.board-cell{min-width:0;font-variant-numeric:tabular-nums}.board-cell>b{display:block;font-size:18px}.board-cell>small{display:block;color:var(--ink2)}
+@media(max-width:1100px){.board-row{grid-template-columns:repeat(3,minmax(0,1fr))}.board-name{grid-column:1/-1}}
+@media(max-width:480px){.board-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .exp-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--gborder);background:var(--glass2);cursor:pointer;margin-right:6px;font-size:12px;color:var(--ink2)}
 .exp-btn:hover{background:var(--brand-soft);border-color:var(--brand)}
 .kid{margin:0;width:100%}

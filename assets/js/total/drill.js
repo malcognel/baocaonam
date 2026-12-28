@@ -10,7 +10,7 @@
   const M = SD.drillModel;
   const NS = (SD.totalDrill = SD.totalDrill || {});
 
-  const NAMES = { sd: 'SUNDAY', mo: 'moments', oth: 'Khác', off: V.CH_NAME[0], kg: V.CH_NAME[1], onl: V.CH_NAME[2] };
+  const NAMES = { all: 'Tổng', sd: 'SUNDAY', mo: 'moments', oth: 'Khác', off: V.CH_NAME[0], kg: V.CH_NAME[1], onl: V.CH_NAME[2] };
   const CH = ['off', 'kg', 'onl'];
   const vatName = (f) => (f === 'x' ? 'chưa VAT' : 'gồm VAT');
 

@@ -109,7 +109,7 @@
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
           SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: vs }, () => Object.assign(SD.totalDrill.perDay(ctx, f), { reports: (l) => reports(l, null) })));
       };
-      lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
+      lay.kpi(SD.total.board(S, flt), kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
       tables(lay, true);
 

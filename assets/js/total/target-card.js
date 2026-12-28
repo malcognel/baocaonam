@@ -63,6 +63,8 @@
     return true;
   }
 
+  TG.targetOf = targetOf;
+
   TG.card = (S, sources, plan) => {
     if (!sources.length || !SD.perms.canSee(S.perms, 'd-hub')) return ''; // máy chủ chỉ cho quyền d-hub đọc mục tiêu
     const box = h('div', { style: { marginTop: '14px' } });
