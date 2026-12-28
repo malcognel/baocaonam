@@ -34,10 +34,11 @@
   }
 
   function totalRow(rows) {
-    const days = rows.map((r) => r.day).filter(Boolean);
+    const have = rows.filter((r) => r.day); // nguồn chưa có số (moments còn đang tải) không quyết số ngày còn lại
+    const days = have.map((r) => r.day);
     return {
       k: 'all', name: 'Tổng', actual: rows.reduce((a, r) => a + r.actual, 0), day: days.length ? Math.min(...days) : 0,
-      daysLeft: Math.max(...rows.map((r) => r.daysLeft)),
+      daysLeft: Math.max(...(have.length ? have : rows).map((r) => r.daysLeft)),
       forecast: sum(rows.map((r) => r.forecast)), lyFull: sum(rows.map((r) => r.lyFull)),
       target: sum(rows.map((r) => r.target)), set: rows.every((r) => r.set), expected: sum(rows.map((r) => r.expected)),
       perDay: sum(rows.map((r) => r.perDay)),
