@@ -107,7 +107,7 @@
     rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: opt.csv === undefined ? 'tung-ngay-' + month : opt.csv, onRow: (x) => onDay(x.d),
     cols: [
       { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
-      { k: 'lv', label: 'Mức', get: (x) => x.lv },
+      { k: 'lv', label: 'Mức', get: (x) => x.lv, fmt: (v) => NS.levelTag(v) },
       { k: 'v', label: 'Tổng', num: true, get: (x) => x.v, fmt: U.vnd },
       ...SOURCES.filter((c) => src.has(c.k)).map((c) => ({ k: c.k, label: c.name, num: true, get: (x) => x.ch[c.k], fmt: (v) => (v === null ? '–' : U.vnd(v)) })),
       ...(opt.cols || BILLS),

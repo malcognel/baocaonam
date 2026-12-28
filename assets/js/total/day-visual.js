@@ -42,9 +42,15 @@
   };
 
   /* ngày đông, bình thường hay vắng so với 28 ngày trước đó */
+  /* chữ Đông / Vắng tô màu (.lv-high xanh lá, .lv-low cam đậm), Bình thường giữ màu chữ thường */
+  NS.levelTag = (text) => {
+    const key = Object.keys(S.LEVEL).find((k) => S.LEVEL[k] === text);
+    return key ? SD.u.h('span', { class: 'lv-' + key }, text) : text;
+  };
+
   NS.levelKpi = (series, day, partial, opt) => {
     const lv = S.level(series, day);
-    return SD.drill.kpi({ title: 'Ngày này', value: lv ? S.LEVEL[lv] : '–', sub: lv ? 'so với 28 ngày trước: Đông là 25% cao nhất, Vắng là 25% thấp nhất' : partial ? 'ngày chưa hết' : 'chưa đủ 14 ngày để xếp' }, () => SD.drill.level(series, day, opt));
+    return SD.drill.kpi({ title: 'Ngày này', value: lv ? NS.levelTag(S.LEVEL[lv]) : '–', sub: lv ? 'so với 28 ngày trước: Đông là 25% cao nhất, Vắng là 25% thấp nhất' : partial ? 'ngày chưa hết' : 'chưa đủ 14 ngày để xếp' }, () => SD.drill.level(series, day, opt));
   };
 
   /* thứ × giờ của 8 tuần đến ngày đang xem, cộng các chuỗi đang chọn (days: SD.totalDay.build) */

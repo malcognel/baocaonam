@@ -432,6 +432,9 @@ table.vt .inp{width:100%;min-width:100px}
   .daybar .ftoggle .ico,.daybar .ftoggle svg{width:18px;height:18px}
   .daybar .sfbody>.sfrow+.sfrow,.daybar .sfbody>.sfgrid+.sfsum{margin-top:10px}
 }
+/* mức ngày (SD.tday.levelTag) */
+.lv-high{color:var(--up);font-weight:700}.lv-low{color:#c2410c;font-weight:700}
+[data-theme=dark] .lv-low{color:#fb923c}
 /* thanh ngày ghim khi cuộn (V.dayCard) */
 .daypin{position:fixed;z-index:19;display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:var(--pill);box-shadow:var(--gshadow)}
 .daypin[hidden]{display:none}
