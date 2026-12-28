@@ -436,10 +436,14 @@ table.vt .inp{width:100%;min-width:100px}
 .lv-high{color:var(--up);font-weight:700}.lv-low{color:#c2410c;font-weight:700}
 [data-theme=dark] .lv-low{color:#fb923c}
 /* thanh ngày ghim khi cuộn (V.dayCard) */
-.daypin{position:fixed;z-index:19;display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:var(--pill);box-shadow:var(--gshadow)}
+.daypin{position:fixed;z-index:19;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 12px;background:var(--glass2);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:26px;box-shadow:var(--gshadow)}
 .daypin[hidden]{display:none}
 .daypin .daynav{display:flex;align-items:center;gap:6px;min-width:0}
 .daypin .daynav .datebox>.sel{font-weight:750}
-.daypin>.btn{margin-left:auto}
-@media(max-width:600px){.daypin{gap:4px;padding:5px 6px}.daypin .daynav{gap:2px;flex:none}.daypin .lbl,.daypin .txt{display:none}.daypin .btn,.daypin .sel{padding-left:9px;padding-right:9px;font-size:13px}.daypin>.sel,.daypin>select+*{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.daypin>.btn{flex:none;margin-left:0}}
+.daypin>.daymore{margin-left:auto}
+.daypin>.daymore[hidden]{display:none}
+.daypin>.sfrow{display:contents} /* chip chảy tiếp sau ô So với, tận dụng chỗ trống */
+.daypin>.sfrow>.lbl{display:none}
+.daypin>.sfrow .chip,.daypin>.sfrow .btn{padding:4px 11px;min-height:32px;font-size:13px}
+@media(max-width:600px){.daypin{gap:4px;padding:5px 6px}.daypin .daynav{gap:2px;flex:none}.daypin .lbl,.daypin .txt{display:none}.daypin .btn,.daypin .sel{padding-left:9px;padding-right:9px;font-size:13px}.daypin>.sel,.daypin>select+*{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.daypin>.daymore{flex:none;margin-left:0}}
 @media print{.daypin{display:none!important}}
