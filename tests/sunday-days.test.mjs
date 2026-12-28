@@ -65,6 +65,9 @@ test('theo ngày: đủ mọi ngày, lọc kênh và nhóm, mốc so sánh', () 
   assert.equal(M.sum(days[0], 7, (sku) => sku === 'BB-1').n, null);
   assert.deepEqual(M.baseDays(days, '2026-12-08', 'week').map((x) => x.d), ['2026-12-01']);
   assert.equal(M.baseDays(days, '2026-12-08', 'avg7').length, 7);
+  const two = [{ d: '2025-12-08' }, { d: '2026-12-08' }];
+  assert.deepEqual(M.baseDays(two, '2026-12-08', 'date').map((x) => x.d), ['2025-12-08']);
+  assert.equal(M.baseDays(two, '2028-02-29', 'date').length, 0);
   assert.equal(M.mean(M.baseDays(days, '2026-12-08', 'avg7').map((x) => M.sum(x, 7))).r, 50);
   assert.equal(M.mean([]), null);
 });

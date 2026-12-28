@@ -86,10 +86,14 @@
     return e ? { at: e.at, file: e.file, daily: !!(sales.months[e.month] && sales.months[e.month].days) } : null;
   }
 
-  const BASES = [['week', 'Cùng thứ tuần trước'], ['prev', 'Hôm trước'], ['avg7', 'TB 7 ngày trước'], ['year', 'Cùng thứ năm trước']];
+  const BASES = [['week', 'Cùng thứ tuần trước'], ['prev', 'Hôm trước'], ['avg7', 'TB 7 ngày trước'], ['year', 'Cùng thứ năm trước'], ['date', 'Cùng kỳ năm trước']];
   /* các ngày làm mốc so với ngày d; chỉ lấy ngày đã có số và đã hết ngày */
   function baseDays(days, d, mode) {
     const by = new Map(days.map((x) => [x.d, x]));
+    if (mode === 'date') { // đúng ngày tháng đó của năm trước; 29/2 không có ngày tương ứng
+      const same = by.get((Number(d.slice(0, 4)) - 1) + d.slice(4));
+      return same && !same.partial ? [same] : [];
+    }
     const offsets = mode === 'prev' ? [1] : mode === 'week' ? [7] : mode === 'year' ? [364] : [1, 2, 3, 4, 5, 6, 7];
     return offsets.map((n) => by.get(shift(d, -n))).filter((x) => x && !x.partial);
   }

@@ -27,7 +27,7 @@
     }));
   };
 
-  NS.baseName = (list, mode) => (!list.length ? '' : mode === 'avg7' ? `TB ${list.length} ngày trước` : mode === 'year' ? U.dateVN(list[0].d) : U.dateS(list[0].d));
+  NS.baseName = (list, mode) => (!list.length ? '' : mode === 'avg7' ? `TB ${list.length} ngày trước` : mode === 'year' || mode === 'date' ? U.dateVN(list[0].d) : U.dateS(list[0].d));
 
   /* hai thẻ: 7 ngày đến ngày đang xem (ngày chưa hết thì đến hôm trước) so 7 ngày trước và so năm trước */
   /* opt: note (nguồn số), onDay(ngày) cho popup chi tiết */
