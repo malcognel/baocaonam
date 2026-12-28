@@ -114,7 +114,10 @@
   /* cửa hàng theo thứ tự doanh thu hiện tại; moments đứng sau vì không thuộc SUNDAY */
   const ranked = () => SD.vc.CH_ORDER.map((i) => CHAN.find((c) => c.k === SD.parse.CHANNELS[i].id));
   const sources = () => [...ranked(), MOM];
-  function rankStores(S, months, groups) {
+  /* không truyền tháng thì lấy kỳ đang lọc ở thanh chung; trang có kỳ riêng truyền kỳ của nó */
+  function rankStores(S, months, groups = S.flt.groups) {
+    if (!S.M || !S.M.months.length) return;
+    if (!months) months = C.monthsBetween(S.flt.from, S.flt.to);
     const t = sumRows(months.map((m) => monthRow(S, m, { src: new Set(CHAN.map((c) => c.k)), groups })));
     SD.vc.setChOrder((i) => (t[SD.parse.CHANNELS[i].id] || { x: 0 }).x);
   }

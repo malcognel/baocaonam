@@ -1,18 +1,19 @@
-# Bàn giao phiên (cập nhật 26/12/2026)
+# Bàn giao phiên (cập nhật 28/12/2026)
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
-## Đã làm (27/12, đợt 15: cửa hàng xếp theo doanh thu)
+## Điểm tiếp nối (28/12)
 
-- Thay thứ tự cố định bằng doanh thu giảm dần (`V.setChOrder`, `V.rank`).
+- Hồ sơ Shopee Open Platform hẹn duyệt 28/12/2026: kiểm kết quả.
+- Chưa tìm nguyên nhân: cùng khoảng ngày, % tăng giảm Online ở Tổng quan chung (file doanh thu) và ở trang Doanh số Online (file đơn hàng) trái chiều nhau.
+- Chờ người dùng: bấm lưu mục tiêu lên Drive; deploy Apps Script (`Rules.gs`, `MarketingAds.gs`); cấp quyền Meta `pages_read_engagement`.
+- Thử trên máy: `node tools/serve-api.mjs` (chỉ đọc; chưa commit, cách dùng ghi đầu file). Chưa thử trên điện thoại thật.
 
-## Đã làm (27/12, đợt 14: thứ tự cửa hàng)
-
-- Mọi danh sách cửa hàng SUNDAY xếp Online, Offline Hội An, Ký gửi (`SD.parse.ORDER`).
-
-## Đã làm (27/12, đợt 13: tương phản popup)
+## Đã làm (27–28/12, đợt 13: popup, thứ tự cửa hàng)
 
 - Mọi popup nền đặc (sáng và tối), khối trắng, chữ phụ đậm hơn (token `--pop-*` trong `app.css`).
+- Cửa hàng SUNDAY xếp theo doanh thu giảm dần của kỳ hoặc ngày đang xem (`V.CH_ORDER`, `V.rank`, `SD.total.rankStores`). Người dùng đã bỏ phương án thứ tự cố định.
+- Kiểm cuối phiên: rút `app.js` về 200 dòng; thử mọi trang (máy tính sáng, điện thoại tối) và popup của bốn dashboard, không NaN, không tràn, không lỗi. Trang Tài khoản chưa thử (máy chủ thử không có).
 
 ## Đã làm (27/12, đợt 12: so cùng số ngày)
 
@@ -82,7 +83,7 @@
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
 
 ## Trạng thái
-- Bản đang chạy: `20261227072340`, đã đẩy `main`. 245/245 test đạt.
+- Bản đang chạy: `20261228030114`, đã đẩy `main`. 245/245 test đạt.
 - 26/12: trang Marketing, bảng chiến dịch, ô "Bài đang chạy" bằng 0 ghi "Không chạy" thay "Đã tắt" (bài còn bật mà ngừng tiêu không phải đã tắt).
 - 26/12: Doanh số Online có trang Khuyến mãi (`#d-promo`): kỳ sale từng tháng, nhiều chương trình mỗi kỳ (tên, loại, mức, điều kiện), số đơn và doanh thu. Đơn chọn tay một kỳ và nhiều chương trình (cột ở trang Đơn hàng, popup sửa đơn); trang Đơn hàng thêm nhanh được kỳ. Khối "Theo kỳ sale" vẫn ở Tổng quan. Lưu trong store.edits (`sale:`, `promo:`, `saleof:`), quyền xem theo trang Đơn hàng, không cần deploy Apps Script. Chưa gắn được nhiều đơn một lượt; chưa thử ghi và đồng bộ trên dữ liệu thật.
 - 26/12: trang Khuyến mãi là danh sách kỳ sale có bộ lọc như trang Đơn hàng, bấm tên kỳ mở popup chương trình.
