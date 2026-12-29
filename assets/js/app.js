@@ -101,9 +101,9 @@
       root.replaceChildren(h('div', { class: 'app' }, SD.sidebarPlain(), h('div', { class: 'main' }, h('div', { class: 'content' }, body))));
       return;
     }
-    const top = h('div', { class: 'topbar' },
+    const fresh = SD.freshness.badge(S, route.id), top = h('div', { class: 'topbar' },
       h('div', { class: 'row1' },
-        h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)),
+        h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)), fresh.el,
         h('span', { class: 'sp' }),
         S.perms.data && (route.parent || route.id) !== 'daily' && hasData() && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
         S.perms.data && h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
@@ -121,7 +121,7 @@
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
     appEl.append(mbar, scrim, SD.sidebar(S), SD.sideGrip(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, tabs, bar.filters ? filterBar(bar) : null, content)));
-    root.replaceChildren(appEl);
+    root.replaceChildren(appEl); fresh.watch(appEl.querySelector('.content'));
     window.scrollTo(0, 0);
   }
   S.render = render;
