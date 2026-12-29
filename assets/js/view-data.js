@@ -148,7 +148,7 @@
   async function apply(S) {
     const now = new Date().toISOString();
     const done = [];
-    if (SD.cloud.cfg()) { try { await SD.cloud.freshen(S); } catch (e) { U.toast('Chưa kiểm được Drive: ' + e.message, 5000); } }
+    if (SD.cloud.cfg()) { try { await SD.cloud.freshen(S); } catch (e) { return U.toast('Chưa kiểm được Drive nên chưa ghi gì, để tránh đè số mới hơn. Bấm ghi lại sau: ' + e.message, 7000); } }
     const bad = (preview) => preview.issues.find((i) => i.level === 'error');
     for (const it of pending) {
       if (!it.include) continue;

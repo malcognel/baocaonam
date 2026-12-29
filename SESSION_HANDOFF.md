@@ -2,6 +2,11 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Audit và sửa lỗi (29/12)
+- Web: ghi đơn đọc lại bản trên máy trước khi vá (tab cũ không xóa đơn trên Drive); ghi chú popup Online; tự vẽ lại moments không mất số khi đang bận; mục tiêu SUNDAY cũ; ngày 1 đầu tháng không so %; dự báo moments chỉ tính ngày đã hết; không ghi file Excel khi chưa kiểm được Drive.
+- Apps Script: `CukCuk.gs`, `Code.gs` trong repo ĐÃ SỬA nhưng CHƯA dán vào dự án thật. Dán xong phải Deploy. Trước khi dán, so với `Untitled.gs` đang chạy và thử CukCuk trả gì khi một ngày chưa có hóa đơn (nếu `Success: false` thì `cukcukBody_` sẽ ném lỗi).
+- Chưa làm: hai cách đề xuất mục tiêu cho cùng tháng (chờ chọn); % Online còn tính cả hôm nay chưa hết; sửa cùng một bản ghi ở hai máy thì máy sau đè; nhịp Ký gửi; bộ lọc Tồn kho chưa áp mọi bảng.
+
 ## Điểm tiếp nối (28/12)
 
 - Hồ sơ Shopee Open Platform hẹn duyệt 28/12/2026: kiểm kết quả.

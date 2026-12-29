@@ -68,3 +68,10 @@ test('tháng nào cũng tăng ít nhất nửa mức chung; tháng đang yếu �
   const mid = plan.levels[1].months;
   assert.ok(mid[5] - now[5] > mid[0] - now[0]);
 });
+
+test('bỏ mục tiêu một cửa hàng thì tổng SUNDAY cũ cũng bỏ', () => {
+  const old = { off: 1, kg: 2, onl: 3, sd: 6 };
+  assert.equal(TG.deriveSd({ off: 1, kg: null, onl: 3, sd: 6 }, old).sd, undefined);
+  assert.equal(TG.deriveSd({ off: 1, sd: 9 }, { off: 1, sd: 9 }).sd, 9);
+});
+

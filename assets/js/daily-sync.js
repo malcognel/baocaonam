@@ -80,12 +80,15 @@
   let running = null, again = false, watcher = null;
   let waiting = false; // bỏ lượt vì đang mở popup: lần dò sau phải đồng bộ lại
 
+  /* đọc lỗi phải dừng đồng bộ: coi là trống thì mọi đơn bị hiểu là đã xóa và xóa luôn trên Drive */
+  const read = () => D.kvGet('orders').then((o) => o || { orders: {}, files: [], updatedAt: null });
+
   async function once() {
     if (!SD.cloud.cfg()) return false;
     waiting = !!document.querySelector('.mask'); // đang mở popup sửa thì chờ
     if (waiting) return false;
     const cloud = SD.cloudStore.store('orders');
-    const local = toItems(await D.loadOrders());
+    const local = toItems(await read());
     const base = await D.kvGet(BASE);
     let doc = await cloud.pull();
     const may = SD.state.perms.orders;
@@ -98,7 +101,7 @@
     }
     // máy chủ bỏ thay đổi vai này không được làm: bản trên máy quay về đúng Drive
     if (doc.skipped) SD.u.toast(`${doc.skipped} thay đổi không được phép nên đã bỏ.`, 6000);
-    const now = toItems(await D.loadOrders());
+    const now = toItems(await read());
     const late = canWrite ? rebase(diff(local, now), local, doc.items) : {}; // thay đổi xảy ra trong lúc đang đồng bộ
     const next = fromItems(patch(doc.items, late), doc.updatedAt);
     await D.saveOrders(next);

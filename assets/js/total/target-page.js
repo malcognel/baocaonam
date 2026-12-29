@@ -138,6 +138,7 @@
     }
 
     const start = async () => {
+      if (Object.keys(goals.items()).length) draw(); // đã có sẵn: vẽ ngay để giữ được chỗ cuộn
       await goals.cached();
       draw();
       if (Date.now() - pulledAt > 60000) { pulledAt = Date.now(); await goals.pull(); draw(); }

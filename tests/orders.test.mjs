@@ -80,3 +80,12 @@ test('ghi lỗi: báo lỗi và dữ liệu giữ nguyên, với mọi hành đ�
     assert.deepEqual(d.cached(), start());
   }
 });
+
+test('ghi đơn vá lên bản đọc lại từ máy, không đè đơn tab khác vừa thêm', async () => {
+  const disk = { orders: { 'manual:A': { id: 'A' }, 'manual:B': { id: 'B' } }, edits: {} };
+  const stale = { orders: { 'manual:A': { id: 'A' } }, edits: {} };
+  let saved = null;
+  await actions.commit({ cached: () => stale, fresh: async () => disk, save: async (n) => { saved = n; } }, { orders: { 'manual:C': { id: 'C' } } });
+  assert.deepStrictEqual(Object.keys(saved.orders), ['manual:A', 'manual:B', 'manual:C']);
+});
+

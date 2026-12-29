@@ -62,9 +62,13 @@
 
   const picked = () => waiting.filter((x) => (x.res || x.list) && x.include);
 
-  function apply(store, redraw) {
+  const fresh = () => Y.fresh().catch((e) => { U.toast('Không đọc được đơn trên máy này: ' + e.message, 6000); return null; });
+
+  async function apply(redraw) {
     const chosen = picked();
     if (!chosen.length) { U.toast('Chưa chọn file nào để ghi.'); return; }
+    const store = await fresh(); // tab khác có thể vừa ghi đơn
+    if (!store || !picked().length) return;
     const p = Y.plan(store.orders, chosen.filter((x) => x.res), store.edits); // ghi đơn trước, bảng kê điền sau
     const at = new Date().toISOString();
     const log = chosen.filter((x) => x.res).map((x) => ({ name: x.name, src: x.res.src, orders: Object.keys(x.res.orders).length, lines: x.res.nLines, at }));
@@ -93,7 +97,7 @@
       const lines = Y.flatten(store.orders, store.edits);
 
       if (result) {
-        root.append(V.undoBanner(result, undo ? () => { const { before, after } = undo; undo = null; result = null; write(Y.revert(Y.cached(), before, after), draw); } : null));
+        root.append(V.undoBanner(result, undo ? async () => { const now = await fresh(); if (!now || !undo) return; const { before, after } = undo; undo = null; result = null; write(Y.revert(now, before, after), draw); } : null));
       }
 
       const src = (name) => {
@@ -133,7 +137,7 @@
             if (it.include) edits = SD.invoiceList.apply(edits, f.changes);
           } else box.append(previewCard(info.find((i) => i.item === it), draw));
         }
-        box.append(...SD.orders.reimportNotes(rec, take, table), V.applyBar(picked().length, () => apply(store, draw), () => { reset(); draw(); }));
+        box.append(...SD.orders.reimportNotes(rec, take, table), V.applyBar(picked().length, () => apply(draw), () => { reset(); draw(); }));
         root.append(box);
       }
       if (!orders.length) return;

@@ -57,9 +57,10 @@
     return changes;
   }
 
-  /* data: { cached(), save(next) }. Trả phần cũ để hoàn tác; lỗi ghi thì ném ra, dữ liệu giữ nguyên */
+  /* data: { cached(), save(next), fresh() }. Trả phần cũ để hoàn tác; lỗi ghi thì ném ra, dữ liệu giữ nguyên.
+     Vá lên bản đọc lại từ máy, không vá lên bản trong bộ nhớ của tab: ghi bản cũ thì đồng bộ sẽ xóa đơn của tab khác trên Drive */
   async function commit(data, changes) {
-    const { next, back } = patch(data.cached(), changes);
+    const { next, back } = patch(data.fresh ? await data.fresh() : data.cached(), changes);
     await data.save(next);
     return back;
   }

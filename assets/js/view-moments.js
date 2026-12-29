@@ -269,7 +269,7 @@
       const cmp = P ? 'vs ' + U.monthVN(pm) : '';
       const ids = branchIds(j);
 
-      if (partial) lay.alert(V.banner('warn', h('b', null, `${U.monthVN(selM)} chưa đủ tháng: `), `có ${A.days}/${A.dim} ngày, mới đến ${last ? U.dateVN(last) : '–'}. Ô doanh thu so với cùng kỳ tháng trước (cùng số ngày); các chỉ số bình quân so cả tháng trước.`));
+      if (partial) lay.alert(V.banner('warn', h('b', null, `${U.monthVN(selM)} chưa đủ tháng: `), `có ${A.days}/${A.dim} ngày, mới đến ${last ? U.dateVN(last) : '–'}. Ô doanh thu so với cùng kỳ tháng trước (cùng số ngày); các chỉ số bình quân cũng so cùng số ngày.`));
       if (A.cov < A.days) lay.alert(V.banner('info', h('b', null, 'Chi tiết món: '), `chỉ có ${A.cov}/${A.days} ngày của tháng này (ngày còn lại mới kéo tổng doanh thu). Top mặt hàng và bảng món chỉ tính trên các ngày có chi tiết.`));
 
       /* tháng chưa đủ: hai tháng cắt cùng số ngày, bỏ ngày chưa hết (common/same-days.js). Số trên thẻ vẫn là cả tháng, chỉ % và bảng so dùng phần đã cắt */
@@ -277,11 +277,15 @@
       const cut = P && partial ? SD.sameDays.build({ sales: S.sales, mom: j, today: SD.tday.today() }, [selM], [pm], { mo: true }) : null;
       const stop = cut ? dom(cut.to) : last ? dom(last) : 0;
       const Ac = cut ? agg(j, A.rows.filter((x) => dom(x.d) <= stop).map((x) => x.d)) : A;
-      const Pc = !P ? null : full ? P : agg(j, P.rows.filter((x) => dom(x.d) <= stop).map((x) => x.d));
+      const day1 = partial && !cut && SD.tday.today() === selM + '-01'; // mới có ngày đầu chưa hết: không so
+      const Pc = !P || day1 ? null : full ? P : agg(j, P.rows.filter((x) => dom(x.d) <= stop).map((x) => x.d));
       const vs = (now, old) => (Pc ? C.pct(now, old) : undefined);
       const dR = vs(Ac.r, Pc && Pc.r), dX = vs(Ac.x, Pc && Pc.x), dN = vs(Ac.n, Pc && Pc.n);
       const cmpR = !P ? '' : full ? cmp : cut ? `${cut.label} so ${cut.baseLabel}` : `cùng kỳ ${U.monthVN(pm)}`;
-      const forecast = partial && A.days ? A.perDay * A.dim : null;
+      /* dự báo chỉ tính trên các ngày đã hết */
+      const over = A.rows.filter((x) => x.d < SD.tday.today());
+      const pace = over.length ? over.reduce((a, x) => a + x.r, 0) / over.length : 0;
+      const forecast = partial && over.length ? pace * A.dim : null;
       const T = SD.momentsTrend(j, dayOf);
       const own = A.rows.map((x) => x.d);
       const sp = (f, color) => T.spark(own, f, color);
@@ -295,7 +299,7 @@
         card(seen, { hero: true, title: 'Doanh thu (gồm VAT)', value: U.short(A.r), sub: U.vnd(A.r) + ' đ', delta: dR, cmpText: dR !== undefined ? cmpR : '' }, 'r', reports),
         card(seen, { title: 'Doanh thu chưa VAT', value: U.short(A.x), sub: U.vnd(A.x) + ' đ', delta: dX, cmpText: dX !== undefined ? cmpR : '' }, 'x', reports),
         forecast !== null
-          ? SD.drill.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(A.perDay)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp }, () => Object.assign(SD.momDrill.forecast(A.perDay, A.days, A.dim), { reports }))
+          ? SD.drill.kpi({ title: 'Dự báo cả tháng', value: U.short(forecast), sub: `bình quân ${U.short(pace)}/ngày × ${A.dim} ngày`, delta: P ? C.pct(forecast, P.r) : undefined, cmpText: cmp }, () => Object.assign(SD.momDrill.forecast(pace, over.length, A.dim), { reports }))
           : null,
         card(seen, { title: 'Doanh thu bình quân / ngày', value: U.short(A.perDay), sub: `${A.days} ngày có dữ liệu`, delta: vs(Ac.perDay, Pc && Pc.perDay), cmpText: cmpR }, 'perDay', reports),
         card(seen, { title: 'Số hóa đơn', value: U.int(A.n), sub: `${U.int(A.days ? A.n / A.days : 0)} hóa đơn/ngày`, delta: dN, cmpText: dN !== undefined ? cmpR : '', spark: sp((x) => x.n) }, 'n', reports),

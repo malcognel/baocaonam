@@ -18,6 +18,35 @@ function cukcukSign_(json, secret) {
   return bytes.map(function (b) { return ('0' + (b < 0 ? b + 256 : b).toString(16)).slice(-2); }).join('');
 }
 
+const CUKCUK_TOKEN_KEY = 'cukcuk_token';
+
+/** Token dùng chung cho mọi lần chạy (6 giờ): các trigger không đăng nhập chồng nhau làm hỏng token của nhau. */
+function cukcukToken_() {
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  try {
+    const kept = cache.get(CUKCUK_TOKEN_KEY);
+    if (kept) return JSON.parse(kept);
+    const d = cukcukLogin_();
+    const out = { AccessToken: d.AccessToken, CompanyCode: d.CompanyCode };
+    cache.put(CUKCUK_TOKEN_KEY, JSON.stringify(out), 21600);
+    return out;
+  } finally { lock.releaseLock(); }
+}
+
+/** Đọc trả lời của CukCuk. Lỗi thì ném ra (và bỏ token đã lưu) để không ghi số rỗng đè lên số đúng. */
+function cukcukBody_(res) {
+  let body = null;
+  try { body = JSON.parse(res.getContentText()); } catch (e) { body = null; }
+  const code = res.getResponseCode();
+  if (code !== 200 || !body || body.Success === false) {
+    if (code === 401 || code === 403) CacheService.getScriptCache().remove(CUKCUK_TOKEN_KEY);
+    throw new Error('CukCuk lỗi: HTTP ' + code + ', ' + ((body && body.ErrorMessage) || 'trả lời không đọc được'));
+  }
+  return body;
+}
+
 /** Đăng nhập, trả ServiceResult.Data { AccessToken, CompanyCode, Environment, ... }. Ném lỗi nếu thất bại. */
 function cukcukLogin_() {
   const domain = prop_('CUKCUK_DOMAIN'), appId = prop_('CUKCUK_APPID'), secret = prop_('CUKCUK_SECRET');
@@ -45,6 +74,7 @@ function testCukcukLogin() {
 
 /* ---------- Đồng bộ doanh thu moments về Drive (moments-sales.json) ---------- */
 const MOM_FILE = 'moments-sales.json';
+const MOM_PREV = 'moments-sales.prev.json';
 const MOM_BUDGET_MS = 5 * 60 * 1000;
 const MOM_TZ = 'Asia/Ho_Chi_Minh';
 
@@ -53,8 +83,10 @@ function momPrev_(day, n) { return new Date(new Date(day + 'T12:00:00Z').getTime
 
 function momLoad_() {
   const f = file_(MOM_FILE, true);
+  const text = f.getBlob().getDataAsString();
   let j = {};
-  try { j = JSON.parse(f.getBlob().getDataAsString()); } catch (e) { j = {}; }
+  // file có nội dung mà đọc không được: dừng, vì ghi tiếp sẽ mất cả lịch sử
+  if (text.trim()) { try { j = JSON.parse(text); } catch (e) { throw new Error('moments-sales.json đọc không được, không ghi đè. Khôi phục từ moments-sales.prev.json'); } }
   if (!j.days) j = { v: 1, days: {}, cursor: null, branches: {} };
   return { f: f, j: j };
 }
@@ -76,7 +108,7 @@ let MOM_CALLS = 0; // đếm số lượt gọi phân trang trong một lần ch
 function momDay_(hdr, day) {
   const inv = [];
   for (let page = 1; page < 60; page++) {
-    const r = JSON.parse(UrlFetchApp.fetch('https://graphapi.cukcuk.vn/api/v1/sainvoices/paging', { method: 'post', muteHttpExceptions: true, headers: hdr, contentType: 'application/json', payload: JSON.stringify({ Page: page, Limit: 100, LastSyncDate: day + 'T00:00:00' }) }).getContentText());
+    const r = cukcukBody_(UrlFetchApp.fetch('https://graphapi.cukcuk.vn/api/v1/sainvoices/paging', { method: 'post', muteHttpExceptions: true, headers: hdr, contentType: 'application/json', payload: JSON.stringify({ Page: page, Limit: 100, LastSyncDate: day + 'T00:00:00' }) }));
     const arr = r.Data || [];
     let past = false;
     arr.forEach(function (x) {
@@ -110,7 +142,7 @@ function momDay_(hdr, day) {
 function momDayLite_(hdr, day) {
   const out = { n: 0, b: {}, lite: true };
   for (let page = 1; page < 60; page++) {
-    const r = JSON.parse(UrlFetchApp.fetch('https://graphapi.cukcuk.vn/api/v1/sainvoices/paging', { method: 'post', muteHttpExceptions: true, headers: hdr, contentType: 'application/json', payload: JSON.stringify({ Page: page, Limit: 100, LastSyncDate: day + 'T00:00:00' }) }).getContentText());
+    const r = cukcukBody_(UrlFetchApp.fetch('https://graphapi.cukcuk.vn/api/v1/sainvoices/paging', { method: 'post', muteHttpExceptions: true, headers: hdr, contentType: 'application/json', payload: JSON.stringify({ Page: page, Limit: 100, LastSyncDate: day + 'T00:00:00' }) }));
     const arr = r.Data || [];
     MOM_CALLS++;
     let past = false;
@@ -129,23 +161,46 @@ function momDayLite_(hdr, day) {
   return out;
 }
 
-/** Ghi một ngày vào file (đọc lại file mới nhất trong khóa, tránh hai lần chạy ghi đè nhau). */
+/** Số hóa đơn lỗi (không lấy được món) của một ngày. */
+function momErr_(d) { return Object.keys(d.b || {}).reduce(function (a, k) { return a + (d.b[k].err || 0); }, 0); }
+/** Lý do không nên ghi data đè lên old; không có lý do thì trả ''. */
+function momWorse_(old, data) {
+  if (!old || !old.n) return '';
+  if (data.n < old.n * 0.5) return 'ít hơn hẳn (' + data.n + ' < ' + old.n + ' hóa đơn)';
+  if (momErr_(data) > momErr_(old)) return 'thiếu món của ' + momErr_(data) + ' hóa đơn';
+  return '';
+}
+
+/** Mỗi ngày một bản lùi trước lần ghi đầu tiên. */
+function momBackup_(f) {
+  const props = PropertiesService.getScriptProperties();
+  const today = Utilities.formatDate(new Date(), MOM_TZ, 'yyyy-MM-dd');
+  if (props.getProperty('MOM_BAK_DAY') === today) return;
+  file_(MOM_PREV, true).setContent(f.getBlob().getDataAsString());
+  props.setProperty('MOM_BAK_DAY', today);
+}
+
+/** Ghi một ngày vào file (đọc lại file mới nhất trong khóa, tránh hai lần chạy ghi đè nhau).
+ *  Số mới tệ hơn số đang có thì giữ số cũ. Trả '' hoặc lý do bỏ qua. */
 function momPut_(day, data, cursorKey, cursorVal) {
   const lock = LockService.getScriptLock();
   lock.waitLock(60000);
   try {
     const S = momLoad_();
-    S.j.days[day] = data;
+    const why = momWorse_(S.j.days[day], data);
+    momBackup_(S.f);
+    if (!why) S.j.days[day] = data;
     if (cursorKey) S.j[cursorKey] = cursorVal;
     S.j.updatedAt = new Date().toISOString();
     S.f.setContent(JSON.stringify(S.j));
+    return why;
   } finally { lock.releaseLock(); }
 }
 
 /** Chạy hằng ngày bằng trigger. Xử lý theo ngày, tối đa ~5 phút, lưu mốc. Luôn nạp lại 3 ngày gần nhất. */
 function syncCukcuk() {
   const t0 = Date.now();
-  const d = cukcukLogin_();
+  const d = cukcukToken_();
   const hdr = { Authorization: 'Bearer ' + d.AccessToken, CompanyCode: d.CompanyCode };
   const S = momLoad_();
   const today = Utilities.formatDate(new Date(), MOM_TZ, 'yyyy-MM-dd');
@@ -186,7 +241,7 @@ function backfillCukcuk() {
   const t0 = Date.now();
   let done = 0;
   try {
-    const d = cukcukLogin_();
+    const d = cukcukToken_();
     const hdr = { Authorization: 'Bearer ' + d.AccessToken, CompanyCode: d.CompanyCode };
     while (day >= MOM_BF_START && Date.now() - t0 < MOM_BUDGET_MS && used < MOM_BF_CAP) {
       if (!S0.j.days[day]) { MOM_CALLS = 0; momPut_(day, momDayLite_(hdr, day), 'bfBack', momPrev_(day, 1)); used += MOM_CALLS; done++; }
@@ -197,24 +252,23 @@ function backfillCukcuk() {
   Logger.log('Backfill lùi: %s ngày mới, mốc tiếp theo=%s, đích=%s, mất %s giây', done, day, MOM_BF_START, Math.round((Date.now() - t0) / 1000));
 }
 
-/** Cập nhật hôm nay (khoảng 10 giây; hôm qua do trigger hằng đêm lo). Trả { ok, done } hoặc { ok:false, error }. Dùng cho nút "Cập nhật ngay" trên web. Bỏ qua nếu backfill đang chạy (tránh đăng nhập song song). */
+/** Số hóa đơn và tổng tiền theo chi nhánh, để so nhanh xem ngày có gì mới. */
+function momSig_(d) { return Object.keys(d.b || {}).sort().map(function (k) { return k + ':' + d.b[k].n + ':' + Math.round(d.b[k].tot); }).join('|'); }
+
+/** Cập nhật hôm nay (khoảng 10 giây; hôm qua do trigger hằng đêm lo). Trả { ok, done }. Dùng cho trigger 15 phút và nút "Cập nhật ngay" trên web. */
 function syncToday_() {
-  const props = PropertiesService.getScriptProperties();
-  const bf = Number(props.getProperty('BF_RUN') || 0);
-  if (bf && Date.now() - bf < 6 * 60 * 1000) return { ok: false, error: 'Đang kéo lịch sử, thử lại sau vài phút' };
-  const d = cukcukLogin_();
+  const d = cukcukToken_();
   const hdr = { Authorization: 'Bearer ' + d.AccessToken, CompanyCode: d.CompanyCode };
   const today = Utilities.formatDate(new Date(), MOM_TZ, 'yyyy-MM-dd');
-  const done = [];
-  [today].forEach(function (day) {
-    const data = momDay_(hdr, day);
-    const old = momLoad_().j.days[day];
-    // lỡ đăng nhập bị chồng làm kết quả rỗng: không ghi đè số đang có
-    if (old && old.n > 0 && data.n < old.n * 0.5) { done.push(day + ': bỏ qua (' + data.n + ' < ' + old.n + ' hóa đơn)'); return; }
-    momPut_(day, data);
-    done.push(day + ': ' + data.n + ' hóa đơn');
-  });
-  return { ok: true, done: done };
+  const old = momLoad_().j.days[today];
+  // xem tổng trước (1-2 lượt gọi); không đổi thì khỏi tải lại chi tiết từng hóa đơn
+  if (old && !old.lite && !momErr_(old) && momSig_(momDayLite_(hdr, today)) === momSig_(old)) {
+    momSetCursor_('updatedAt', new Date().toISOString());
+    return { ok: true, done: [today + ': không đổi (' + old.n + ' hóa đơn)'] };
+  }
+  const data = momDay_(hdr, today);
+  const why = momPut_(today, data);
+  return { ok: true, done: [today + ': ' + (why ? 'giữ số cũ, số mới ' + why : data.n + ' hóa đơn')] };
 }
 
 /** Chạy tay trong editor. */

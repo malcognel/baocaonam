@@ -43,3 +43,13 @@ test('chưa đủ 5 phút, trang không dùng moments, hoặc đang mở popup t
   doc.popup = null;
   assert.deepStrictEqual([early.reads(), other.reads(), data.reads(), open.reads()], [0, 0, 0, 0]);
 });
+
+test('có số mới lúc đang mở popup thì vẽ khi đóng popup', async () => {
+  const t = setup('total', 'b');
+  SD.loadMoments = async () => { t.S.mom = { updatedAt: 'b', readAt: 1e9 }; doc.popup = {}; };
+  await SD.momAuto.tick(t.S, 1e9);
+  assert.equal(t.S.renders, 0);
+  doc.popup = null;
+  await SD.momAuto.tick(t.S, 1e9 + 30000);
+  assert.equal(t.S.renders, 1);
+});

@@ -33,12 +33,17 @@
 
   function goalOf(S, flt, month, key, memo) {
     if (!month || flt.groups || !SD.perms.canSee(S.perms, 'd-hub')) return null; // máy chủ chỉ cho quyền d-hub đọc mục tiêu
-    const rows = sourcesOf(flt, key).map((src) => rowOf(S, src, month, memo));
+    let rows = sourcesOf(flt, key).map((src) => rowOf(S, src, month, memo));
+    const at = sourcesOf(flt, key).indexOf('sd');
+    if (at >= 0 && rows[at] && !rows[at].set) { // chưa lưu tổng SUNDAY mà đã đặt vài cửa hàng: cộng từng cửa hàng
+      const each = SD.total.CHAN.map((c) => rowOf(S, c.k, month, memo));
+      if (each.every(Boolean) && each.some((r) => r.set)) rows = [...rows.slice(0, at), ...each, ...rows.slice(at + 1)];
+    }
     if (!rows.length || !rows.every(Boolean)) return null; // thiếu một nguồn (moments đang tải) thì không cộng nửa vời
     const total = (k) => sum(rows.map((r) => r[k]));
     const target = total('target');
     return target ? {
-      actual: total('actual'), target, expected: total('expected'), forecast: total('forecast'), perDay: total('perDay'),
+      actual: total('actual'), target, expected: total('expected'), forecast: total('forecast'), perDay: sum(rows.map((r) => (r.daysLeft === 0 ? 0 : r.perDay))),
       daysLeft: Math.max(...rows.map((r) => r.daysLeft)), set: rows.every((r) => r.set),
     } : null;
   }

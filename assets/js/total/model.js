@@ -77,7 +77,7 @@
   }
   /* so với kỳ so sánh. Kỳ chưa đủ ngày hoặc khác số tháng thì so bình quân/ngày. Hai kỳ phải đủ cùng nguồn. */
   function change(cur, prev, k, f = 'x') {
-    if (!prev || !cur[k] || !prev[k]) return null;
+    if (!prev || !cur[k] || !prev[k] || cur.noCmp) return null;
     const need = k === 'all' ? ['sdMonths', 'moMonths'] : k === 'mo' ? ['moMonths'] : ['sdMonths'];
     if (need.some((f) => !!cur[f] !== !!prev[f] || (cur[f] && (cur[f] !== cur.n || prev[f] !== prev.n)))) return null;
     /* cur.same: hai bên đã cắt cùng số ngày (SD.total.compare) thì so thẳng tổng */
@@ -98,6 +98,8 @@
     };
     const names = (ms) => (ms.length === 1 ? U.monthVN(ms[0]) : U.monthS(ms[0]) + '–' + U.monthS(ms[ms.length - 1]));
     const main = side(base);
+    const today = SD.periods.today();
+    if (!main.cut && today.slice(8) === '01' && sel[sel.length - 1] === today.slice(0, 7)) main.cur.noCmp = true;
     const year = sel.map((m) => C.addMonths(m, -12));
     let ly = null;
     if (base.join() !== year.join()) {

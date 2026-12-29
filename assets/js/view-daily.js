@@ -21,6 +21,8 @@
   SD.daily.set = (next) => { store = next; };
   SD.daily.load = () => (store ? Promise.resolve(store) : D.loadOrders().then((x) => (store = x)));
   SD.daily.save = async (next) => { await D.saveOrders(next); store = next; };
+  /* bản trên máy ngay lúc này (tab khác có thể vừa thêm đơn): đọc lỗi thì ném ra, không coi là trống */
+  SD.daily.fresh = () => D.kvGet('orders').then((o) => o || store);
 
   const sum = (list, k) => list.reduce((a, x) => a + x[k], 0);
 
@@ -100,7 +102,7 @@
         pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
       const picks = { lines: list, base: prev, baseName: prev ? SD.sameDays.span(range.from, range.to) : '', curName: prev ? SD.sameDays.span(flt.from, end) : '', open: (title, keys) => open(title, keys),
-        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch === 'all' ? 'mọi kênh' : 'kênh ' + ch}, trạng thái: ${STATUS[flt.st][0]}.` };
+        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch.length ? 'kênh ' + ch.join(' + ') : 'mọi kênh'}, trạng thái: ${STATUS[flt.st][0]}.` };
       const card = (o, key, more) => SD.drill.kpi(o, () => Object.assign(SD.dailyDrill.build(Object.assign({}, picks, more), key), { reports: more ? null : reports }));
       lay.kpi(V.kpiGrid(gap,
         card(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net)), 'net'),

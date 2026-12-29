@@ -92,7 +92,12 @@
   const LOGGED = [...CHANNELS, 'sd', 'mo'];
 
   /* đủ mục tiêu cả 3 cửa hàng thì SUNDAY là tổng của chúng */
-  const deriveSd = (record) => (CHANNELS.every((k) => record[k] > 0) ? Object.assign(record, { sd: sum(CHANNELS.map((k) => record[k])) }) : record);
+  const full = (r) => CHANNELS.every((k) => r[k] > 0);
+  const deriveSd = (record, old) => {
+    if (full(record)) return Object.assign(record, { sd: sum(CHANNELS.map((k) => record[k])) });
+    if (old && full(old) && record.sd === old.sd) delete record.sd; // tổng của 3 cửa hàng cũ không còn đúng
+    return record;
+  };
 
   /* dòng nhật ký cho một lần lưu; null nếu không số mục tiêu nào đổi */
   function changeLog(items, changes, meta) {

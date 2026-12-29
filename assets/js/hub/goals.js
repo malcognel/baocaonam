@@ -31,7 +31,7 @@
       const changes = {};
       for (const [month, patch] of Object.entries(patches)) {
         const record = Object.assign({}, H.goals.items()[month], patch);
-        if (['off', 'kg', 'onl'].some((k) => k in patch)) SD.target.deriveSd(record);
+        if (['off', 'kg', 'onl'].some((k) => k in patch)) SD.target.deriveSd(record, H.goals.items()[month]);
         for (const k of Object.keys(record)) if (record[k] === null) delete record[k];
         changes[month] = Object.keys(record).length ? record : null;
       }

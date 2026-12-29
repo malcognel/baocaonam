@@ -10,18 +10,29 @@
   /* đang mở popup, bảng chọn hoặc đang gõ thì để lần sau */
   const busy = () => {
     const a = document.activeElement;
-    return !!document.querySelector('.mask,.dpick,.colpop') || (!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox');
+    return !!document.querySelector('.mask,.dpick,.colpop,.pop,.app.nav-open') || (!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox');
   };
 
-  async function tick(S, now = Date.now()) {
-    const was = S.mom;
-    if (!was || document.visibilityState !== 'visible' || !uses(S.route) || now - (was.readAt || 0) < EVERY || busy()) return;
-    was.readAt = now; // lỗi mạng cũng chờ đủ 5 phút mới thử lại
-    try { await SD.loadMoments(S); } catch (e) { console.warn('moments', e); return; }
-    if (S.mom.updatedAt === was.updatedAt || !uses(S.route) || busy()) return;
+  let owed = false; // có số mới mà đang bận: vẽ ở lượt rảnh đầu tiên
+  function paint(S) {
+    if (!owed || busy()) return;
+    owed = false;
     const y = window.scrollY;
     S.render();
     window.scrollTo(0, y);
+  }
+
+  async function tick(S, now = Date.now()) {
+    const was = S.mom;
+    if (!was || document.visibilityState !== 'visible') return;
+    if (!uses(S.route)) { owed = false; return; } // sang trang khác rồi quay lại là vẽ mới
+    if (owed) { paint(S); return; }
+    if (now - (was.readAt || 0) < EVERY || busy()) return;
+    was.readAt = now; // lỗi mạng cũng chờ đủ 5 phút mới thử lại
+    try { await SD.loadMoments(S); } catch (e) { console.warn('moments', e); return; }
+    if (S.mom.updatedAt === was.updatedAt || !uses(S.route)) return;
+    owed = true;
+    paint(S);
   }
 
   SD.momAuto = {

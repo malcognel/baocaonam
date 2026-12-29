@@ -90,14 +90,18 @@ function login_(code) {
   const sec = prop_('TOTP_SECRET');
   if (!sec) return { ok: false, error: 'Chưa bật Google Authenticator' };
   const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('login_fails') || 0);
-  if (fails >= 8) return { ok: false, error: 'Nhập sai quá nhiều lần, thử lại sau 10 phút' };
-  if (!totpOk_(sec, code)) {
-    cache.put('login_fails', String(fails + 1), 600);
-    return { ok: false, error: 'Mã xác thực không đúng' };
-  }
-  cache.remove('login_fails');
-  return { ok: true, token: viewToken_(), role: 'write' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000); // đọc và tăng số lần sai trong khóa: gửi nhiều mã cùng lúc không lách được giới hạn
+  try {
+    const fails = Number(cache.get('login_fails') || 0);
+    if (fails >= 8) return { ok: false, error: 'Nhập sai quá nhiều lần, thử lại sau 10 phút' };
+    if (!totpOk_(sec, code)) {
+      cache.put('login_fails', String(fails + 1), 600);
+      return { ok: false, error: 'Mã xác thực không đúng' };
+    }
+    cache.remove('login_fails');
+    return { ok: true, token: viewToken_(), role: 'write' };
+  } finally { lock.releaseLock(); }
 }
 
 function role_(k) {
