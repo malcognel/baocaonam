@@ -1,6 +1,6 @@
 /* Bản đồ nhiệt tháng × ngày (dùng chung trang Theo ngày của SUNDAY và Tổng quan chung).
    SD.vc.dayHeat({ rows: [{ d, r, partial }], day: ngày đang chọn, onDay, hint: ghi chú thêm }). Số trong ô tính bằng triệu đồng.
-   Chọn chip Tháng hoặc Năm để xếp cùng một tháng của các năm cạnh nhau, có cột Tổng. SD.vc.dayHeatMonths có test. */
+   Chọn chip Tháng hoặc Năm để chỉ xem các tháng đó, có cột Tổng. SD.vc.dayHeatMonths có test. */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -12,10 +12,8 @@
   let open = false; // giữ lựa chọn khi trang vẽ lại
   const pick = { m: new Set(), y: new Set() }; // tháng '01'–'12', năm 'YYYY' đang chọn để so
 
-  /** months 'YYYY-MM' mới trước. Không lọc thì giữ nguyên; có lọc thì gom theo tháng, trong tháng năm mới trước */
-  V.dayHeatMonths = (months, m, y) => (!m.size && !y.size ? months : months
-    .filter((k) => (!m.size || m.has(k.slice(5))) && (!y.size || y.has(k.slice(0, 4))))
-    .sort((a, b) => b.slice(5).localeCompare(a.slice(5)) || b.localeCompare(a)));
+  /** months 'YYYY-MM' mới trước; lọc theo tháng, năm và giữ thứ tự thời gian, để năm và các tháng liền kề đứng cạnh nhau */
+  V.dayHeatMonths = (months, m, y) => months.filter((k) => (!m.size || m.has(k.slice(5))) && (!y.size || y.has(k.slice(0, 4))));
 
   V.dayHeat = (o) => {
     const months = [...new Set(o.rows.map((x) => x.d.slice(0, 7)))].sort().reverse();
