@@ -12,7 +12,7 @@
   const COLORS = { Shopee: '#ffb26b', Facebook: '#7a6cff', Website: '#3fc1c9', Zalo: '#ec5fb4', Instagram: '#a78bfa', TikTok: '#34c27a' };
   const color = (c) => COLORS[c] || '#a3a8c7';
   const gap = { marginTop: '14px' };
-  const flt = { preset: 'last', from: null, to: null, ch: 'all', st: 'live' };
+  const flt = { preset: 'last', from: null, to: null, ch: [], st: 'live' };
   const STATUS = { live: ['Trừ đơn hủy', (l) => !dropped(l)], sure: ['Trừ đơn hủy và đơn tạm', (l) => !dropped(l) && !isDraft(l.st)], done: ['Chỉ đơn hoàn thành', (l) => !dropped(l) && (/hoàn thành/i.test(l.st) || isReturn(l.st))], draft: ['Chỉ đơn tạm', (l) => isDraft(l.st)], all: ['Tất cả', () => true] };
   Object.assign(SD.daily, { flt, STATUS, color }); // tab Theo ngày (daily/day-page.js) dùng chung
   let store = null;
@@ -50,15 +50,15 @@
       const quick = SD.periods.range(flt.preset);
       if (quick) { flt.from = quick.from; flt.to = quick.to; }
       const channels = SD.orders.analysis.group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
-      if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
-      const ch = goods ? 'all' : flt.ch; // hàng hóa dùng chung mọi kênh: trang Sản phẩm không lọc kênh
-      const inRange = all.filter((l) => l.d >= flt.from && l.d <= flt.to && (ch === 'all' || l.ch === ch));
+      flt.ch = flt.ch.filter((c) => channels.includes(c));
+      const ch = goods ? [] : flt.ch; // hàng hóa dùng chung mọi kênh: trang Sản phẩm không lọc kênh
+      const inRange = all.filter((l) => l.d >= flt.from && l.d <= flt.to && (!ch.length || ch.includes(l.ch)));
       const list = inRange.filter(STATUS[flt.st][1]);
 
       const dateInput = (key) => V.dateInput(flt[key], (v) => { flt.preset = 'custom'; flt[key] = v; if (flt.from > flt.to) flt[key === 'from' ? 'to' : 'from'] = v; draw(); });
-      const chip = (v, name) => V.chip(name, { on: flt.ch === v, dot: v === 'all' ? null : color(v), onClick: () => { flt.ch = v; draw(); } });
-      const dirty = flt.preset !== 'last' || ch !== 'all' || flt.st !== 'live';
-      const clear = dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.st = 'live'; if (!goods) flt.ch = 'all'; draw(); }) : null;
+      const chip = (v, name) => V.chip(name, { on: v === 'all' ? !flt.ch.length : flt.ch.includes(v), dot: v === 'all' ? null : color(v), onClick: () => { flt.ch = v === 'all' ? [] : SD.pickList(flt.ch, v, channels); draw(); } });
+      const dirty = flt.preset !== 'last' || ch.length > 0 || flt.st !== 'live';
+      const clear = dirty ? V.clearBtn(() => { flt.preset = 'last'; flt.st = 'live'; if (!goods) flt.ch = []; draw(); }) : null;
       lay.filter(V.filterCard(
         V.fields(
           V.field('Kỳ', V.periodSelect(['last', ...SD.periods.LIST.map(([k]) => k), 'day', 'd7', 'd14', 'all', 'custom'], flt.preset, (v) => { flt.preset = v; draw(); })),
@@ -84,7 +84,7 @@
       const disc = sum(list, 'disc') + sum(list, 'voucher'), gross = sum(list, 'gross');
       /* so kỳ: chỉ so khi dữ liệu phủ hết kỳ trước; kỳ đang xem cắt ở ngày có đơn mới nhất để không so lệch số ngày */
       const K = SD.compare;
-      const same = all.filter((l) => ch === 'all' || l.ch === ch);
+      const same = all.filter((l) => !ch.length || ch.includes(l.ch));
       const counted = same.filter(STATUS[flt.st][1]); // đúng kênh và trạng thái đang lọc, mọi ngày
       const end = flt.to < last ? flt.to : last;
       const range = flt.preset !== 'all' && flt.from <= end ? K.prevRange(flt.from, end) : null;

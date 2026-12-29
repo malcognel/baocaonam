@@ -150,7 +150,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
         V.filterSum(
           h('span', null, h('b', null, U.int(need.length)), fq ? ' mã cha khớp "' + fq + '" (tìm trong cả mã đủ hàng và tồn dư)' : ' mã cha cần nhập' + (isFilt() ? ' sau khi lọc' : '')),
           fq && need.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, fq, need) }, U.ico('chart'), ' Xem chung ' + U.int(need.length) + ' mã') : null,
-          fCh !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán chỉ tính từ kênh ${V.CH_NAME[Math.log2(fCh)]}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.CH_NAME[Math.log2(fCh)]} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, xem thêm chip kênh "Tất cả".`) : null)));
+          fCh !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán chỉ tính từ kênh ${V.chName(fCh)}. Tồn kho là tồn chung của các kênh, nên đây là hàng ${V.chName(fCh)} bán nhanh mà tồn đang thấp. Nếu kênh khác cũng bán mã đó, xem thêm chip kênh "Tất cả".`) : null)));
       lay.alert(V.banner('info', h('b', null, `Tồn kho đến ${U.dateVN(K.asOf)}. `),
         `Tốc độ bán lấy từ ${K.window.days} ngày gần nhất (${U.monthVN(K.window.from)} → ${U.monthVN(K.window.to)}, doanh thu đến ${U.dateVN(M.asOfSales)}). `,
         `Hàng về mất ${st.leadDays} ngày: mã nào còn bán được dưới ${st.leadDays} ngày là sẽ hết trước khi kịp về (nhập gấp), dưới ${st.leadDays + st.coverDays} ngày là sắp cần nhập.`));

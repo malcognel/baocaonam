@@ -5,7 +5,7 @@
   const U = SD.u;
   const h = U.h;
 
-  const brand = () => h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành')));
+  const brand = () => h('div', { class: 'brand' }, h('div', { class: 'logo' }, 'S'), h('div', null, h('b', null, 'SUNDAY'), h('small', null, 'Báo cáo điều hành')), SD.sideToggle());
   const who = (S) => {
     const user = S.settings.cloudUser;
     const role = SD.perms.roleName(S.role);
@@ -28,7 +28,7 @@
 
   function nav(S) {
     const box = h('div', { class: 'nav' });
-    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, onclick: (e) => reload(S, r.id, e) }, SD.icon(r.ic), r.label);
+    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, title: r.label, 'aria-label': r.label, onclick: (e) => reload(S, r.id, e) }, SD.icon(r.ic), r.label);
     const list = SD.perms.menu(S.perms, SD.ROUTES).filter((r) => !r.hidden); // trang tạm ẩn vẫn mở được bằng đường dẫn
     for (const r of list) {
       if (r.sep) { box.append(h('div', { class: 'sep' }, r.sep)); continue; }

@@ -57,7 +57,7 @@
       const all = flt.src.size === SD.total.SOURCES.length && !flt.groups;
       const clear = all ? null : V.clearBtn(() => { flt.src = new Set(SD.total.SOURCES.map((s) => s.k)); flt.groups = null; draw(); });
       root.append(V.filterCard(SD.total.sourceRow(S, flt, draw, clear),
-        V.filterSum(h('span', { class: 'mute' }, 'Chọn một cửa hàng hoặc kênh thì mọi biểu đồ và bảng bên dưới chỉ tính nguồn đó. moments không có nhóm hàng SUNDAY.'))));
+        V.filterSum(h('span', { class: 'mute' }, 'Bấm một cửa hàng hoặc kênh để xem riêng, bấm thêm để cộng gộp; mọi biểu đồ và bảng bên dưới tính theo đó. moments không có nhóm hàng SUNDAY.'))));
       const { months, scope, both, guide, noteOf: notes } = SD.total.monthSeries(S, flt);
       if (!months.length) { root.append(V.banner('info', 'Không có dữ liệu cho bộ lọc đang chọn.')); return; }
       V.trendReport(root, { months, metric: flt.metric, metrics: ['r', 'd'], onMetric: (k) => { flt.metric = k; draw(); },

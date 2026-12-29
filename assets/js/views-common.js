@@ -98,7 +98,9 @@
   /* kênh bán SUNDAY: thứ tự theo doanh thu, một tên, một màu cho mọi trang. cm là mặt nạ bit, 7 = tất cả */
   /** chọn kênh bằng chip. o: count(cm) hiện số mã; extra: nút đặt cuối hàng */
   V.channelRow = (current, onPick, o = {}) => V.chipRow('Kênh', [[7, 'Tất cả'], ...V.CH_ORDER.map((i) => [1 << i, CH_NAME[i]])].map(([cm, name]) =>
-    V.chip(o.count ? [name, h('span', { class: 'cnt' }, U.int(o.count(cm)))] : name, { on: current === cm, dot: cm === 7 ? null : CH_COL[Math.log2(cm)], onClick: () => onPick(cm) })), ...(o.extra || []));
+    V.chip(o.count ? [name, h('span', { class: 'cnt' }, U.int(o.count(cm)))] : name, { on: cm === 7 ? current === 7 : current !== 7 && (current & cm) > 0, dot: cm === 7 ? null : CH_COL[Math.log2(cm)], onClick: () => onPick(cm === 7 ? 7 : SD.toggleCm(current, cm)) })), ...(o.extra || []));
+  /** tên các kênh trong mặt nạ cm */
+  V.chName = (cm) => V.CH_ORDER.filter((i) => cm & (1 << i)).map((i) => CH_NAME[i]).join(' + ');
 
   /** nút chọn nhiều nhóm; chọn hết hoặc bỏ hết thì trả null (= tất cả) */
   V.groupBtn = (all, selected, onPick, text) => {

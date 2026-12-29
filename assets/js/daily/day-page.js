@@ -25,12 +25,12 @@
       const all = D.flatten(store.orders, store.edits);
       if (!all.length) { lay.alert(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', S.perms.orders.import ? h('a', { href: '#d-import' }, 'Nhập đơn hàng') : null))); return; }
       const channels = SD.orders.analysis.group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
-      if (flt.ch !== 'all' && !channels.includes(flt.ch)) flt.ch = 'all';
+      flt.ch = flt.ch.filter((c) => channels.includes(c));
       const today = NS.today();
-      const lines = all.filter((l) => flt.ch === 'all' || l.ch === flt.ch).filter(D.STATUS[flt.st][1]);
+      const lines = all.filter((l) => !flt.ch.length || flt.ch.includes(l.ch)).filter(D.STATUS[flt.st][1]);
       const days = SD.onlineDay.build(lines, today);
       const filters = (pick) => lay.filter(V.dayCard(Object.assign({ base: base_, onBase: (k) => { base_ = k; draw(); } }, pick),
-        V.chipRow('Kênh', ...['all', ...channels].map((c) => V.chip(c === 'all' ? 'Tất cả' : c, { on: flt.ch === c, dot: c === 'all' ? null : D.color(c), onClick: () => { flt.ch = c; draw(); } })),
+        V.chipRow('Kênh', ...['all', ...channels].map((c) => V.chip(c === 'all' ? 'Tất cả' : c, { on: c === 'all' ? !flt.ch.length : flt.ch.includes(c), dot: c === 'all' ? null : D.color(c), onClick: () => { flt.ch = c === 'all' ? [] : SD.pickList(flt.ch, c, channels); draw(); } })),
           h('span', { class: 'sfpair' }, V.lbl('Trạng thái'), V.select(Object.entries(D.STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); })))));
       if (!days.length) { filters(); lay.alert(V.banner('info', 'Không có đơn nào với kênh và trạng thái đang chọn.')); return; }
 
@@ -49,7 +49,7 @@
       const listOrders = (title, keys) => SD.orders.listPopup({ title, may: S.perms.orders, rows: D.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => keys.has(o.key)) });
       const before_ = new Set(list.map((x) => x.d));
       const picks = { lines: lines.filter((l) => l.d === day.d), base: list.length ? lines.filter((l) => before_.has(l.d)) : null, div: list.length, baseName, partial: day.partial, hours: day.hours, open: listOrders,
-        note: `Ngày ${U.dateVN(day.d)}, ${flt.ch === 'all' ? 'mọi kênh' : 'kênh ' + flt.ch}, trạng thái: ${D.STATUS[flt.st][0]}.` };
+        note: `Ngày ${U.dateVN(day.d)}, ${flt.ch.length ? 'kênh ' + flt.ch.join(' + ') : 'mọi kênh'}, trạng thái: ${D.STATUS[flt.st][0]}.` };
       const kpi = (title, get, fmt, key, more) => SD.drill.kpi(Object.assign({ title, value: fmt(get(day)) }, vs(get(day), avg(get)), more), () => Object.assign(SD.dailyDrill.build(picks, key), { reports: (l) => reports(l, (d) => { SD.drill.closeAll(); go(d); }) }));
       const series = days.map((x) => ({ d: x.d, v: x.v, partial: x.partial, ch: x.ch }));
       const open = () => listOrders('Đơn ' + U.dateVN(day.d), day.keys);
@@ -68,7 +68,7 @@
 
       /* mọi khối báo cáo của ngày; popup chi tiết gọi lại đúng hàm này */
       function reports(lay, go) {
-        const stack = (flt.ch === 'all' ? channels : [flt.ch]).map((c) => ({ k: c, name: c, color: D.color(c) }));
+        const stack = (flt.ch.length ? channels.filter((c) => flt.ch.includes(c)) : channels).map((c) => ({ k: c, name: c, color: D.color(c) }));
         lay.chart(h('div', { style: gap }, NS.recent({ all: series, series, day: day.d, stack, onDay: go })),
           h('div', { class: 'grid g21', style: gap }, NS.season({ series, day: day.d }), NS.week({ series, day: day.d })));
 

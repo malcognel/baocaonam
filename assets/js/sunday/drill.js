@@ -45,7 +45,7 @@
     const whole = key === 'online' ? T.ch[1] + T.ch[3] + T.ch[5] : m.get(T);
     const Tc = same ? C.totals(Sm, f) : T;
     const total = key === 'online' ? Tc.ch[1] + Tc.ch[3] + Tc.ch[5] : m.get(Tc);
-    const sections = [D.split('Theo kênh', M.split(total, V.rank(parts, (p) => p.v), { additive: !m.ratio && (f.cm === 7 || key === 'online') }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: same ? same.baseLabel : ctx.cmpName, curName: same ? same.label : '', hint: same ? same.note : '' })];
+    const sections = [D.split('Theo kênh', M.split(total, V.rank(parts, (p) => p.v), { additive: !m.ratio && (chans.length > 1 || key === 'online') }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: same ? same.baseLabel : ctx.cmpName, curName: same ? same.label : '', hint: same ? same.note : '' })];
 
     const months = C.monthsBetween(f.from, f.to).filter((x) => Mo.info[x]);
     const all = SD.dayModel.list(S.sales).filter((x) => x.m >= f.from && x.m <= f.to && x.rows.length);
@@ -100,7 +100,7 @@
       full: fmt(get(cur)) + (key === 'r' || key === 'bill' ? ' đ' : ''),
       note: SRC + 'Lấy từ file chi tiết hóa đơn, ngày ' + U.dateVN(day.d) + (ctx.baseName ? '; mốc là ' + ctx.baseName : '') + '.' + (key === 'bill' ? ' TB/hóa đơn = doanh thu chia số hóa đơn.' : ''),
       sections: [
-        D.split('Theo kênh', M.split(get(cur), parts, { partial: day.partial, additive: key !== 'bill' && cm === 7 }), { name: 'Kênh', label, fmt, baseName: ctx.baseName }),
+        D.split('Theo kênh', M.split(get(cur), parts, { partial: day.partial, additive: key !== 'bill' && parts.length > 1 }), { name: 'Kênh', label, fmt, baseName: ctx.baseName }),
         keep ? null : D.hours(DM.hours(day, cm)),
         NS.skuSection(S, cur.bySku),
       ],

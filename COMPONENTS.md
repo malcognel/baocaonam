@@ -67,11 +67,14 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 - `total/day-model.js` (có test): `SD.totalDay.build`, `pick`, `series`, `have` gộp SUNDAY và moments theo ngày, chưa VAT. Chỉ so các ngày có đủ nguồn đang chọn.
 - `total/day-tables.js`: bảng "bán gì" (`NS.itemTable(day, rows, ly, opt)`, dùng ở Tổng quan chung và Doanh số Online; SUNDAY · Theo ngày dùng chung `NS.versus` và `NS.kmCol`). Không so từng món với mốc. Cột "Khuyến mãi" kèm % trên tiền hàng; dòng đầu bảng so cả bảng với đúng ngày này năm trước, ngày chưa hết thì không báo tăng giảm. moments: CukCuk ghi giảm giá ở hóa đơn nên ẩn cột, chỉ ghi số của cả ngày ở dòng đầu (`opt.bill`). Doanh số Online lấy giảm giá dòng cộng giảm giá phiếu.
 - `common/day-stats.js` (có test): `SD.dayStats.rolling`, `level` (Đông/Bình thường/Vắng so 28 ngày trước), `total`, `meanHours`.
-- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày). Hiện sẵn 12 tháng gần nhất, tháng cũ hơn bấm nút mới bung.
+- `common/day-heat.js`: `SD.vc.dayHeat({ rows, day, onDay, hint })` bản đồ nhiệt tháng × ngày (bốn tab Theo ngày). Hiện sẵn 12 tháng gần nhất, tháng cũ hơn bấm nút mới bung. Chip Tháng và Năm (`.heatpick`, chọn nhiều) để so cùng tháng giữa các năm: các dòng gom theo tháng, thêm cột Tổng (triệu, * là chưa đủ tháng); lựa chọn giữ khi vẽ lại, chung cả bốn tab. `SD.vc.dayHeatMonths` có test.
 - `common/hour-chart.js`: `SD.vc.hourChart({ title, cur, base, color })` (tab Theo ngày), `SD.vc.hourHeat` thứ × giờ (tab Theo ngày; đang ẩn bằng `SHOW_HEAT = false`, hàm trả `null`).
 - `total/day-strip.js`: thẻ ngày hiện hành ở đầu tab Theo kỳ của `total`. **Đang ẩn** (đã có tab Theo ngày): không nạp trong `index.html`. Muốn hiện lại thì thêm thẻ script và gọi `SD.total.dayStrip(S)` trong `view-total.js`.
 
 ## Bộ lọc và chip
+
+Chip nguồn và kênh chọn được nhiều (`common/pick-many.js`: `SD.pickMany`, `SD.pickList`, `SD.toggleCm`, có test). Đang "Tất cả" thì bấm một mục là xem riêng; bấm thêm để cộng gộp, bấm lại để bỏ. Áp dụng cho `SD.total.sourceRow` (thêm nhóm "Hội An" = Offline Hội An + moments), Mục tiêu, `V.channelRow` và chip Kênh của Doanh số Online. Hàng chip nguồn, kênh mới phải dùng chung cách này.
+
 
 | Component | Dùng khi | Cách gọi | Biến thể, trạng thái | Class, token | Trang đang dùng |
 |---|---|---|---|---|---|
@@ -251,6 +254,7 @@ Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen N
 | `SD.session` (`accounts/session.js`) | Vào, ra, đổi người thì xóa bản lưu trên máy (có test) | `signIn`, `signOut`, `apply` | màn đăng nhập, menu, `app.js` |
 | `SD.views.gate` (`accounts/gate.js`) | Màn đăng nhập: ID và mật khẩu, hoặc mã Authenticator | `gate(S)` | khi chưa đăng nhập |
 | `SD.views.accounts`, `SD.accounts.form` (`accounts/page.js`, `form.js`) | Thêm, sửa, khóa tài khoản (không xóa) | route `accounts`, `form({ account, onSave })`; một tài khoản chọn nhiều vai (`V.toggle`, `SD.perms.toggleRole`), quyền gộp lại | Quản lý |
+| `SD.sideToggle`, `SD.sideGrip`, `SD.sideFit` (`shell/side-size.js`, có test) | Máy tính trên 1100 px: kéo tay nắm mép phải menu để đổi rộng (210–380 px, bấm đúp về 248), nút « » thu thành cột biểu tượng 72 px; nhớ theo máy (`bcn_side`) | trong `sidebar` và `app.js`; token `--side-w`, class `.side-mini` | mọi trang |
 | `SD.sidebar`, `SD.sidebarPlain` (`shell/sidebar.js`) | Menu trái theo quyền, tên người đăng nhập, Đăng xuất; bấm lại mục đang mở thì tải lại trang (bộ lọc về mặc định), còn `.undo-btn` hoặc `.applybar` thì phải bấm hai lần | `sidebar(S)` | mọi trang |
 | `SD.ROUTES`, `SD.icon` (`shell/routes.js`), `SD.checkVersion` (`shell/version.js`) | Danh sách trang, icon menu, báo có bản mới | | `app.js`, menu |
 

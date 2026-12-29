@@ -120,7 +120,7 @@
       S.perms.data && h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
-    appEl.append(mbar, scrim, SD.sidebar(S), h('div', { class: 'main' }, top, h('div', { class: 'content' }, tabs, bar.filters ? filterBar(bar) : null, content)));
+    appEl.append(mbar, scrim, SD.sidebar(S), SD.sideGrip(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, tabs, bar.filters ? filterBar(bar) : null, content)));
     root.replaceChildren(appEl);
     window.scrollTo(0, 0);
   }

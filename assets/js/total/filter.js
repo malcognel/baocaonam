@@ -7,22 +7,27 @@
   const V = SD.vc;
   const { CHAN, MOM, SOURCES } = SD.total;
 
-  /* bấm một lần là xem riêng nguồn đó; null là vạch ngăn */
-  const picks = () => [{ name: 'Tất cả', keys: SOURCES.map((x) => x.k) }, null,
-    { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...SD.total.ranked().map((c) => ({ name: c.name, color: c.color, keys: [c.k] })), null,
-    { name: MOM.name, color: MOM.color, keys: [MOM.k] }];
+  const ALL = SOURCES.map((x) => x.k);
+  /* mục có one = một nguồn, bấm thêm để cộng gộp; mục còn lại là nhóm chọn sẵn; null là vạch ngăn */
+  const picks = () => [{ name: 'Tất cả', keys: ALL }, null,
+    { name: 'SUNDAY', keys: CHAN.map((c) => c.k) }, ...SD.total.ranked().map((c) => ({ name: c.name, color: c.color, one: c.k })), null,
+    { name: MOM.name, color: MOM.color, one: MOM.k }, { name: 'Hội An', keys: ['off', MOM.k], title: 'Offline Hội An + moments' }];
 
   const hasChan = (f) => CHAN.some((c) => f.src.has(c.k));
+  const same = (f, keys) => keys.length === f.src.size && keys.every((k) => f.src.has(k));
 
   /* tên nguồn đang chọn, để ghi chú dưới bộ lọc */
-  const sourceName = (f) => (picks().find((p) => p && p.keys.length === f.src.size && p.keys.every((k) => f.src.has(k))) || {}).name || '';
+  const sourceName = (f) => {
+    const group = picks().find((p) => p && p.keys && same(f, p.keys));
+    return group ? group.name : picks().filter((p) => p && p.one && f.src.has(p.one)).map((p) => p.name).join(' + ');
+  };
 
   function sourceRow(S, f, redraw, extra) {
     const chips = picks().map((p) => {
       if (!p) return h('span', { style: { width: '1px', alignSelf: 'stretch', background: 'var(--ink3)', opacity: '.35' } });
-      const on = p.keys.length === f.src.size && p.keys.every((k) => f.src.has(k));
-      return V.chip(p.name, { on, dot: p.color, onClick: () => {
-        f.src = new Set(p.keys);
+      const on = p.one ? f.src.size < ALL.length && f.src.has(p.one) : same(f, p.keys);
+      return V.chip(p.name, { on, dot: p.color, title: p.one ? 'Bấm thêm nguồn khác để xem gộp' : p.title, onClick: () => {
+        f.src = p.one ? SD.pickMany(f.src, p.one, ALL) : new Set(p.keys);
         if (!hasChan(f)) f.groups = null; // moments không có nhóm hàng SUNDAY
         redraw();
       } });

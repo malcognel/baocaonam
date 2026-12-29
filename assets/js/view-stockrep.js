@@ -68,7 +68,7 @@
         V.channelRow(F.ch, (cm) => setF({ ch: cm }), { extra: [isFiltered() ? V.clearBtn(() => { F = F0(); draw(); }) : null] }),
         V.filterSum(
           h('span', null, h('b', null, U.int(L.length)), ` / ${U.int(all.length)} mã cha`, isFiltered() ? ` · ${U.short(sum(L, (p) => p.value))} / ${U.short(K.value)} giá trị tồn` : ''),
-          F.ch !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán tính riêng kênh ${V.CH_NAME[Math.log2(F.ch)]}; tồn kho là tồn chung.`) : null,
+          F.ch !== 7 ? h('span', { class: 'mute' }, `Tốc độ bán tính riêng kênh ${V.chName(F.ch)}; tồn kho là tồn chung.`) : null,
           F.q && L.length > 1 ? h('button', { class: 'btn', onclick: () => SD.search.pickKeyword(S, F.q, L) }, U.ico('chart'), ' Xem chung ' + U.int(L.length) + ' mã') : null)));
 
       if (!L.length) {

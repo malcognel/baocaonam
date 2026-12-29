@@ -6,8 +6,8 @@
   const SD = window.SD;
   const TG = SD.target;
   const SRC = ['off', 'kg', 'onl', 'mo']; // 3 cửa hàng SUNDAY và moments
-  const PICK = { all: SRC, sd: ['off', 'kg', 'onl'], off: ['off'], kg: ['kg'], onl: ['onl'], mo: ['mo'] };
-  const flt = { year: null, src: 'all', level: 'mid' };
+  const PRESET = { all: SRC, sd: ['off', 'kg', 'onl'], ha: ['off', 'mo'] };
+  const flt = { year: null, src: new Set(SRC), level: 'mid' };
   let pulledAt = 0;
 
   (SD.views = SD.views || {})['total-target'] = (S) => {
@@ -70,7 +70,7 @@
     }
 
     const edit = (m) => TG.form({
-      S, src: order().find((k) => PICK[flt.src].includes(k)), sources: order(), month: m, months: [m], saved: (x) => goals.items()[x], canEdit,
+      S, src: order().find((k) => flt.src.has(k)), sources: order(), month: m, months: [m], saved: (x) => goals.items()[x], canEdit,
       onSave: (changes) => goals.save(changes, 'Đã lưu mục tiêu doanh thu', draw),
     });
 
@@ -89,11 +89,14 @@
       if (!root.isConnected && root.childNodes.length) return;
       rankYear();
       const have = order().filter((k) => Object.keys(TG.series(S, k)).length);
-      const picked = have.filter((k) => PICK[flt.src].includes(k));
+      const picked = have.filter((k) => flt.src.has(k));
       const chip = (field, v, label) => V.chip(label, { on: flt[field] === v, onClick: () => { flt[field] = v; draw(); } });
+      /* nhóm chọn sẵn và từng nguồn (bấm thêm để cộng gộp) */
+      const preset = (k, label) => V.chip(label, { on: flt.src.size === PRESET[k].length && PRESET[k].every((x) => flt.src.has(x)), onClick: () => { flt.src = new Set(PRESET[k]); draw(); } });
+      const one = (k) => V.chip(TG.SOURCES[k].name, { on: flt.src.size < SRC.length && flt.src.has(k), title: 'Bấm thêm nguồn khác để xem gộp', onClick: () => { flt.src = SD.pickMany(flt.src, k, SRC); draw(); } });
       const filters = V.filterCard(
         V.chipRow('Năm', years().map((y) => chip('year', y, String(y)))),
-        V.chipRow('Nguồn', [chip('src', 'all', 'Tất cả'), chip('src', 'sd', 'SUNDAY (3 cửa hàng)'), ...order().map((k) => chip('src', k, TG.SOURCES[k].name))]),
+        V.chipRow('Nguồn', [preset('all', 'Tất cả'), preset('sd', 'SUNDAY (3 cửa hàng)'), preset('ha', 'Hội An'), ...order().map(one)]),
         V.chipRow('Mức đề xuất', [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']].map(([k, n]) => chip('level', k, n))));
       const loading = failed ? V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Số bên dưới chỉ có SUNDAY.')
         : S.mom ? '' : V.banner('info', 'Đang tải dữ liệu moments… Số bên dưới tạm thời chỉ có SUNDAY.');
