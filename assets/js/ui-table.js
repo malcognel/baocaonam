@@ -2,7 +2,7 @@
    opt: rows, cols, sort, pageSize, search, csv, onRow, expand, footer, state,
         selected (Set id) + rowId (hiện ô chọn) + onSelect() + canSelect(dòng), cols[].filter: 'text' | 'num' | 'date' | [[giá trị, nhãn]],
         toolbar (ô chọn đặt trên bảng), sheet (bảng quản lý: kẻ ô, phân trang đủ nút, không có nút CSV riêng vì thanh công cụ gọi exportCsv),
-        openKey (cột mang link mở chi tiết; có nó thì bấm dòng không mở), cols[].edit (sửa trong ô, xem common/cell-edit.js), id (tên để nhớ cách xếp cột) */
+        openKey (cột mang link mở chi tiết; có nó thì bấm dòng không mở), cols[].edit (sửa trong ô, xem common/cell-edit.js), id (tên để nhớ cách xếp cột). Cột nhận diện dòng (openKey, không có thì cột chữ đầu tiên, bỏ qua #, hạng, tình trạng, mức) ghim mép trái khi kéo ngang. */
 (function (root) {
   'use strict';
   const U = root.SD.u;
@@ -26,7 +26,8 @@
     /* bảng báo cáo (không phải sheet): cuộn trong khung, quá 50 dòng mới sang trang */
     let pageSize = st.size || (opt.sheet ? opt.pageSize || 25 : Math.max(opt.pageSize || 0, 50));
     const quick = U.quickTable(opt, rows, st); // bảng báo cáo: thêm ô tìm, ô lọc theo cột và nút ẩn hiện
-    const cols = quick ? quick.cols : opt.cols;
+    const cols = quick ? quick.cols : opt.cols,
+      pinK = opt.openKey || (cols.find((c) => !c.num && c.label && !/^(#|stt|hạng|tình trạng|trạng thái|mức)$/i.test(c.label)) || {}).k, pin = (c) => (c && c.k === pinK ? ' stick' : ''); // cột ghim
     const find = opt.search || (quick && quick.search);
     const sel = opt.selected || null;
     const extra = (opt.expand ? 1 : 0) + (sel ? 1 : 0);
@@ -109,11 +110,11 @@
       allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().filter(can).forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
       const top = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null, sel ? h('th', { class: 'pick' }, allBox) : null,
         list.map((c) => {
-          const th = h('th', { class: c.num ? 'num' : '', title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null);
+          const th = h('th', { class: (c.num ? 'num' : '') + pin(c), title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null);
           view.wire(th, c);
           return th;
         }));
-      return h('thead', null, top, filterShown() ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, list.map((c) => U.sheet.filterCell(c, colF, refilter))) : null);
+      return h('thead', null, top, filterShown() ? h('tr', { class: 'flt' }, opt.expand ? h('th') : null, sel ? h('th') : null, list.map((c) => { const td = U.sheet.filterCell(c, colF, refilter); if (pin(c)) td.classList.add('stick'); return td; })) : null);
     }
 
     function rowNodes(r) {
@@ -137,7 +138,7 @@
         if (c.k === opt.openKey) f = h('button', { type: 'button', class: long ? 'linkbtn clip' : 'linkbtn', title: tip, onclick: (e) => { e.stopPropagation(); opt.onRow(r); } }, f);
         else if (long) f = h('span', { class: 'clip', title: tip }, f);
         const can = c.edit && (!c.edit.can || c.edit.can(r));
-        const td = h('td', { class: (c.num ? 'num ' : '') + (can ? 'ed ' : '') + (c.cls || '') + tone(c), title: c.tip ? c.tip(r) : null }, f);
+        const td = h('td', { class: (c.num ? 'num ' : '') + (can ? 'ed ' : '') + (c.cls || '') + tone(c) + pin(c), title: c.tip ? c.tip(r) : null }, f);
         if (can) td.addEventListener('click', (e) => { if (!e.target.closest('button,a')) U.editCell(td, r, c.edit); });
         tr.append(td);
       }
@@ -159,8 +160,8 @@
       const box = body.querySelector('.tw');
       view.size(box.firstChild);
       const at = st.scroll;
-      box.addEventListener('scroll', () => { st.scroll = [box.scrollLeft, box.scrollTop]; });
-      if (at) requestAnimationFrame(() => { box.scrollLeft = at[0]; box.scrollTop = at[1]; });
+      box.addEventListener('scroll', () => { st.scroll = [box.scrollLeft, box.scrollTop]; box.classList.toggle('scx', box.scrollLeft > 0); }); // kéo ngang: cột ghim cần nền đặc
+      if (at) requestAnimationFrame(() => { box.scrollLeft = at[0]; box.scrollTop = at[1]; }); // đặt scrollLeft tự bắn sự kiện scroll
     }
 
     /* keepHead: giữ nguyên phần đầu bảng để ô lọc không mất con trỏ khi đang gõ */
@@ -176,7 +177,7 @@
       /* dòng tổng tự viết theo thứ tự cột gốc: xếp lại theo cột đang hiện */
       const own = opt.footer && rs.length ? opt.footer(rs) : null;
       const fcells = opt.footer === false || !rs.length ? null : own ? shownCols.map((c, i) => own[cols.indexOf(c)] || (i === 0 && !shownCols.includes(cols[0]) ? own[0] : '')) : autoFoot(rs, shownCols);
-      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, sel ? h('td') : null, fcells.map((x, i) => h('td', { class: (shownCols[i] && shownCols[i].num ? 'num' : '') + tone(shownCols[i]) }, x === null || x === undefined ? '' : x)))) : null;
+      const tfoot = fcells ? h('tfoot', null, h('tr', null, opt.expand ? h('td') : null, sel ? h('td') : null, fcells.map((x, i) => h('td', { class: (shownCols[i] && shownCols[i].num ? 'num' : '') + tone(shownCols[i]) + pin(shownCols[i]) }, x === null || x === undefined ? '' : x)))) : null;
       const old = body.querySelector('table');
       if (keepHead && old) {
         old.querySelectorAll(':scope > tbody, :scope > tfoot').forEach((el) => el.remove());

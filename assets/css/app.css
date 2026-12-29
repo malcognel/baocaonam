@@ -182,6 +182,12 @@ table.t td.rev{font-weight:700}
 .tong table.t tfoot td{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 table.t tr.click{cursor:pointer}
 table.t tr.exp>td{padding:0;background:var(--glass3);white-space:normal;max-width:none}
+/* cột nhận diện dòng ghim mép trái; chỉ đổi nền khi đang kéo ngang (.scx) */
+table.t .stick{position:sticky;left:0}
+table.t td.stick{z-index:1}
+table.t th.stick,table.t tfoot td.stick{z-index:3}
+.scx table.t .stick{background:var(--pop-card);box-shadow:1px 0 0 var(--line),6px 0 10px -6px rgba(30,20,80,.25)}
+.scx table.t tbody tr:hover td.stick,.scx table.t tbody tr.sel td.stick{background:linear-gradient(var(--brand-soft),var(--brand-soft)),var(--pop-card)}
 table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filter:blur(14px);font-weight:700;border-top:1px solid var(--line)}
 .tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .tb .sp{flex:1}
