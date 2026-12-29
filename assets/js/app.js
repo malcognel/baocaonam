@@ -189,7 +189,7 @@
     render();
     // luôn lấy bản mới nhất từ Drive nếu đã có mã; sau đó tự kiểm tra định kỳ và khi quay lại tab
     await refresh(true);
-    SD.live.start(S);
+    SD.live.start(S); SD.momAuto.start(S);
     setInterval(() => refresh(false), 5 * 60 * 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(false); SD.checkVersion(); } });
     setInterval(SD.checkVersion, 5 * 60 * 1000);

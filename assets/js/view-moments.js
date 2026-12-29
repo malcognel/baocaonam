@@ -99,6 +99,7 @@
     const limit = new Promise((_, rej) => setTimeout(() => rej(new Error('quá 40 giây không có phản hồi từ Apps Script')), 40000));
     inflight = Promise.race([call, limit]).then((r) => {
       S.mom = r.data && r.data.days ? r.data : { days: {}, updatedAt: null };
+      S.mom.readAt = Date.now(); // moments/auto.js đọc lại sau 5 phút
       console.info('moments: tải xong sau', Date.now() - t0, 'ms,', Object.keys(S.mom.days).length, 'ngày');
     }).finally(() => { inflight = null; });
     return inflight;
