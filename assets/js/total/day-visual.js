@@ -13,18 +13,31 @@
   const money = { callbacks: { label: (c) => ` ${c.dataset.label}: ${U.vnd(c.parsed.y)} đ` } };
   const back = (day, n) => Array.from({ length: n }, (_, i) => S.shift(day, i - n + 1));
 
+  /* cột chồng theo ngày, dùng chung cho hai biểu đồ dưới. o: src, onDay, stack. strong(ngày): cột đậm */
+  const bars = (o, by, dates, strong) => (o.stack || SD.total.sources().filter((c) => o.src.has(c.k))).filter(Boolean).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (strong(d) ? '' : '80')), stack: 's', order: 2 }));
+  const barCard = (title, hint, o, by, dates, datasets) => V.card(title, hint, U.chart({
+    type: 'bar',
+    data: { labels: dates.map((d) => U.dateS(d)), datasets },
+    options: { interaction: { mode: 'index', intersect: false }, onClick: (_, els) => { if (els.length && by.has(dates[els[0].index])) o.onDay(dates[els[0].index]); }, plugins: { legend: { position: 'bottom' }, tooltip: money }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
+  }));
+
   /* o: all (mọi ngày đã cộng theo nguồn chọn), series (ngày đủ nguồn), day, src, onDay.
      stack: [{ k, name, color }] khi nguồn không phải cửa hàng (vd. kênh của Doanh số Online), khóa khớp all[].ch */
   NS.recent = (o) => {
     const by = new Map(o.all.map((x) => [x.d, x]));
     const dates = back(o.day, 30);
-    const bars = (o.stack || SD.total.sources().filter((c) => o.src.has(c.k))).filter(Boolean).map((c) => ({ type: 'bar', label: c.name, data: dates.map((d) => (by.has(d) ? by.get(d).ch[c.k] : null)), backgroundColor: dates.map((d) => c.color + (d === o.day ? '' : '80')), stack: 's', order: 2 }));
     const line = { type: 'line', label: 'Trung bình 7 ngày', data: S.rolling(o.series, dates, 7), borderColor: '#e2b007', backgroundColor: '#e2b007', pointRadius: 0, tension: 0.3, stack: 'avg', order: 1 };
-    return V.card('30 ngày đến ngày đang xem', 'Cột đậm là ngày đang xem, đường vàng là trung bình 7 ngày. Bấm cột để chuyển ngày', U.chart({
-      type: 'bar',
-      data: { labels: dates.map((d) => U.dateS(d)), datasets: [...bars, line] },
-      options: { interaction: { mode: 'index', intersect: false }, onClick: (_, els) => { if (els.length && by.has(dates[els[0].index])) o.onDay(dates[els[0].index]); }, plugins: { legend: { position: 'bottom' }, tooltip: money }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },
-    }));
+    return barCard('30 ngày đến ngày đang xem', 'Cột đậm là ngày đang xem, đường vàng là trung bình 7 ngày. Bấm cột để chuyển ngày', o, by, dates, [...bars(o, by, dates, (d) => d === o.day), line]);
+  };
+
+  /* mọi ngày của kỳ đang chọn (Theo kỳ). o: list (ngày có số, thứ tự bất kỳ), src, title, onDay. Ngày không có số để trống */
+  NS.periodBars = (o) => {
+    const by = new Map(o.list.map((x) => [x.d, x]));
+    const sorted = [...by.keys()].sort();
+    const last = sorted[sorted.length - 1];
+    const dates = [];
+    for (let d = sorted[0]; d <= last; d = S.shift(d, 1)) dates.push(d);
+    return barCard(o.title, 'Chưa VAT, chia theo nguồn. Cột nhạt là ngày chưa hết. Bấm cột để mở ngày', o, by, dates, bars(o, by, dates, (d) => !(by.get(d) || {}).partial));
   };
 
   NS.baseName = (list, mode) => (!list.length ? '' : mode === 'avg7' ? `TB ${list.length} ngày trước` : mode === 'year' || mode === 'date' ? U.dateVN(list[0].d) : U.dateS(list[0].d));

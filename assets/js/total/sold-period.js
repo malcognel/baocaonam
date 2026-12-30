@@ -88,12 +88,22 @@
     return all.filter((o) => o.key && months.includes(o.day.d.slice(0, 7))).map((o) => Object.assign({}, o.x, { d1: vs(o, 1), w1: vs(o, 7) }));
   }
 
+  const keepOf = ({ S, groups }) => (groups ? (code) => groups.has((S.M.prod[code] || {}).group) : null);
+  const listOf = (ctx) => days(ctx.S.sales, ctx.S.mom, SD.tday.today(), ctx.months, ctx.src, keepOf(ctx));
+  const openDay = (S) => (d) => { S.showTab('total', 'day', d); window.scrollTo(0, 0); };
+
+  /* biểu đồ đứng ngay trên bảng từng ngày, cùng số với bảng. ctx: như card */
+  function dayChart(ctx) {
+    const list = listOf(ctx);
+    if (!list.length) return null;
+    return SD.tday.periodBars({ list, src: ctx.src, title: 'Doanh thu từng ngày · ' + ctx.label, onDay: openDay(ctx.S) });
+  }
+
   /* ctx: như card */
   function dayCard(ctx) {
-    const { S, months, src, groups } = ctx;
+    const { S, months, src } = ctx;
     const U = SD.u;
-    const keep = groups ? (code) => groups.has((S.M.prod[code] || {}).group) : null;
-    const list = days(S.sales, S.mom, SD.tday.today(), months, src, keep);
+    const list = listOf(ctx);
     if (!list.length) return null;
     const shown = SD.total.SOURCES.filter((c) => src.has(c.k));
     const sum = (rs, get) => rs.reduce((a, x) => a + (get(x) || 0), 0);
@@ -103,7 +113,7 @@
       const items = SD.tday.items(S, x, []);
       return SD.tday.soldList([...SD.tday.byParent(S, items.filter((i) => i.chain === 'SUNDAY')), ...items.filter((i) => i.chain !== 'SUNDAY')].sort((a, b) => b.r - a.r));
     };
-    return SD.tday.dayTable(months[0], list, src, (d) => { S.showTab('total', 'day', d); window.scrollTo(0, 0); }, {
+    return SD.tday.dayTable(months[0], list, src, openDay(S), {
       title: 'Bán hàng từng ngày · ' + ctx.label, level: false, expand: sold,
       hint: 'Số chưa VAT, mới nhất trên cùng. Bấm + xem ngày đó bán gì, bấm dòng để mở ngày.',
       csv: 'tung-ngay-' + months[0] + (months.length > 1 ? '-den-' + months[months.length - 1] : ''),
@@ -117,6 +127,6 @@
     });
   }
 
-  Object.assign((SD.soldPeriod = SD.soldPeriod || {}), { sunday, moments, days, card, dayCard });
+  Object.assign((SD.soldPeriod = SD.soldPeriod || {}), { sunday, moments, days, card, dayChart, dayCard });
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.soldPeriod;
 })(typeof window !== 'undefined' ? window : globalThis);
