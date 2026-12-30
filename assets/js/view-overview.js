@@ -134,25 +134,8 @@
           V.card('Top 10 nhóm hàng', 'Doanh thu trong kỳ', grpChart),
           V.card('Cơ cấu kênh bán', 'Doanh thu trong kỳ', chDonut)));
 
-      /* --- top mã cha --- */
-      const par0 = cf && cmpHasData ? new Map(C.groupBy(M, cf, (F) => F.parent).map((x) => [x.key, x])) : null;
-      const tot = par.reduce((a, p) => a + Math.max(0, p.r), 0) || 1;
-      const rows = par.slice(0, 15);
-      const sp = V.sparkMap(S, (F) => F.parent);
-      lay.table(V.card('Top 15 mã cha bán chạy', 'Bấm vào một dòng để xem chi tiết biến thể, tồn kho và xu hướng', U.dataTable({
-        rows, sort: { k: 'r', dir: 'desc' }, pageSize: 15, onRow: (r) => V.openProduct(S, r.key), csv: 'top-ma-cha',
-        cols: [
-          { k: 'i', label: '#', get: (r) => rows.indexOf(r) + 1, nosort: true },
-          { k: 'key', label: 'Mã cha', get: (r) => r.key },
-          { k: 'name', label: 'Tên', get: (r) => M.parents[r.key].name, cls: 'wrap' },
-          { k: 'g', label: 'Nhóm', get: (r) => M.parents[r.key].group },
-          { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.r, fmt: U.vnd },
-          { k: 'sh', label: '% Tổng', num: true, get: (r) => r.r / tot, fmt: (v) => U.pct0(v) },
-          { k: 'q', label: 'SL', num: true, get: (r) => r.q, fmt: U.int },
-          { k: 'chg', label: 'Δ DT', num: true, get: (r) => (par0 ? C.pct(r.r, (par0.get(r.key) || { r: 0 }).r) : null), fmt: (v) => (v === null ? '' : U.delta(v)) },
-          { k: 'ch', label: 'Kênh', nosort: true, get: (r) => r.ch, fmt: (v) => V.chBar(v), noCsv: true },
-          { k: 'sp', label: '12 tháng', nosort: true, get: (r) => r.key, fmt: (v) => U.spark(sp.get(v) || []), noCsv: true },
-        ] }).el));
+      /* --- cuối trang: chi tiết mặt hàng và doanh thu từng ngày, như trang moments --- */
+      lay.table(h('div', { class: 'grid g2' }, SD.sundayTables.cards({ S, f, cf: base ? cf : null, same, cmpText })));
     }
     return root;
   };

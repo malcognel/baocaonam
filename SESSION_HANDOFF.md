@@ -9,6 +9,9 @@
 - CukCuk trả `Success: true`, 0 hóa đơn khi chưa có dữ liệu (đã thử 29/12).
 - Có một việc ngoài web app (thẩm định kế hoạch quảng cáo): tài liệu nằm ở thư mục `Báo cáo năm`, ngoài repo này.
 
+## Bảng bán hàng ở hai trang Theo kỳ (30/12, đã đẩy)
+- Tổng quan chung: "Bán gì" và "Bán hàng từng ngày" ngay dưới bản đồ nhiệt (`total/sold-period.js`). SUNDAY: bỏ Top 15, thay bằng "Chi tiết mặt hàng" và "Doanh thu từng ngày" (`sunday/period-tables.js`). Bung ra mã cha rồi mã con. 280 test đạt, đã xem trên máy chủ thử.
+
 ## Chống ghi đè hai máy (30/12, đã đẩy, Deploy Version 24; lỗi thì chọn lại Version 23)
 - `Code.gs` gộp theo từng ô khi `patch` có `base`; web gửi `base` ở Sản phẩm, Khách, Mục tiêu, tag quảng cáo, đồng bộ đơn; đơn gõ tay gộp như đơn từ file. 274 test đạt, đã mô phỏng hai máy với Drive giả.
 - Chưa thử sửa đồng thời trên web thật bằng hai máy.

@@ -82,6 +82,23 @@
         [U.int(k.q), U.vnd(k.r), kmCell(k.km, k)].map((v) => h('td', { class: 'num' }, v)))))));
   };
 
+  /* mã bán trong một ngày, gọn để nằm trong dòng bung: mã cha (từ SD.tday.byParent), bấm + hiện mã con ngay dưới */
+  NS.soldList = soldList;
+  function soldList(rows) {
+    const h = U.h;
+    const small = (...c) => h('small', { class: 'mute' }, ...c);
+    const line = (x, btn, kid) => h('tr', null, h('td', null, btn), h('td', { class: kid ? 'name mute' : 'name' }, x.name, small(x.code)), h('td', { class: 'num' }, U.int(x.q)),
+      h('td', { class: 'num' }, U.vnd(x.r), x.km ? small('KM ' + U.vnd(Math.round(x.km))) : null));
+    const body = rows.flatMap((p) => {
+      const kids = SD.tday.hasKids(p) ? p.kids.map((k) => line(k, null, true)) : [];
+      kids.forEach((n) => { n.hidden = true; });
+      const btn = kids.length ? h('span', { class: 'exp-btn', onclick: (e) => { const open = kids[0].hidden; kids.forEach((n) => { n.hidden = !open; }); e.currentTarget.textContent = open ? '–' : '+'; } }, '+') : null;
+      return [line(p, btn), ...kids];
+    });
+    const head = ['', 'Tên hàng', 'SL', 'Doanh thu'];
+    return h('div', { class: 'kidwrap slim' }, h('table', { class: 't kid' }, h('thead', null, h('tr', null, head.map((c, i) => h('th', { class: i > 1 ? 'num' : '' }, c)))), h('tbody', null, body)));
+  }
+
   /* mỗi nguồn một bảng vì là mô hình bán khác nhau; doanh thu cao nhất đứng trên */
   const SOLD = ['onl', 'off', 'kg', 'mo'];
   NS.soldBySource = ({ S, days, day, base, baseName, got, keep }) => {
@@ -101,12 +118,14 @@
     });
   };
 
-  /* ly: các dòng của đúng ngày này năm trước (null = chưa có). opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất), partial, bill (xem versus) */
+  /* ly: các dòng của đúng ngày này năm trước (null = chưa có). opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất), partial, bill (xem versus). Bảng cả kỳ (sold-period.js): head, sub thay tiêu đề và dòng đầu, day và ly để null */
+  NS.kidTable = kidTable;
+  NS.hasKids = hasKids;
   NS.itemTable = (day, all, ly, opt = {}) => {
     const sold = (x) => x.q || x.r || x.km; // món chỉ bán ở ngày mốc không thành dòng
     const rows = all.filter(sold).map((x) => (x.kids ? Object.assign({}, x, { kids: x.kids.filter(sold) }) : x));
     const tree = rows.some(hasKids);
-    return V.card((opt.title || 'Bán gì') + ' ' + U.dateVN(day), NS.versus(day, rows, ly, opt), U.dataTable({
+    return V.card(opt.head || (opt.title || 'Bán gì') + ' ' + U.dateVN(day), opt.sub || NS.versus(day, rows, ly, opt), U.dataTable({
       rows, sort: { k: 'r', dir: 'desc' }, pageSize: opt.pageSize || 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => [x, ...(x.kids || [])].map((k) => k.code + ' ' + k.name).join(' ') + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
       rowId: (x) => x.chain + ' ' + x.code, expand: tree ? kidTable : null, canExpand: hasKids,
       cols: [
@@ -126,14 +145,14 @@
     { k: 'sdN', label: 'HĐ SUNDAY', num: true, get: (x) => x.sdN, fmt: (v) => (v === null ? '–' : U.int(v)) },
     { k: 'moN', label: 'HĐ moments', num: true, get: (x) => x.moN, fmt: (v) => (v === null ? '–' : U.int(v)) },
   ];
-  /* opt: cols, hint, csv (null = không cho xuất) */
-  NS.dayTable = (month, rows, src, onDay, opt = {}) => V.card('Từng ngày trong ' + U.monthVN(month), opt.hint || 'Số chưa VAT. Bấm một dòng để xem ngày đó', U.dataTable({
-    rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: opt.csv === undefined ? 'tung-ngay-' + month : opt.csv, onRow: (x) => onDay(x.d),
+  /* opt: cols, hint, csv (null = không cho xuất), title, level (false = không có cột Mức), expand, footer */
+  NS.dayTable = (month, rows, src, onDay, opt = {}) => V.card(opt.title || 'Từng ngày trong ' + U.monthVN(month), opt.hint || 'Số chưa VAT. Bấm một dòng để xem ngày đó', U.dataTable({
+    rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: opt.csv === undefined ? 'tung-ngay-' + month : opt.csv, onRow: (x) => onDay(x.d), rowId: (x) => x.d, expand: opt.expand, footer: opt.footer,
     cols: [
       { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },
       { k: 'lv', label: 'Mức', get: (x) => x.lv, fmt: (v) => NS.levelTag(v) },
       { k: 'v', label: 'Tổng', num: true, get: (x) => x.v, fmt: U.vnd },
       ...SOURCES.filter((c) => src.has(c.k)).map((c) => ({ k: c.k, label: c.name, num: true, get: (x) => x.ch[c.k], fmt: (v) => (v === null ? '–' : U.vnd(v)) })),
       ...(opt.cols || BILLS),
-    ] }).el);
+    ].filter((c) => opt.level !== false || c.k !== 'lv') }).el);
 })();

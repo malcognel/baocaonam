@@ -119,6 +119,9 @@
       lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
 
       tables(lay, true);
+      /* ngay dưới bản đồ nhiệt: bán gì trong kỳ, gộp các nguồn đang chọn; popup chi tiết không có */
+      const soldCtx = { S, months: sel, src: flt.src, groups: flt.groups, label: span(flt.from, flt.to), total: tot.all && tot.all.x, delta: moved('all', 'x'), cmpText };
+      for (const card of [SD.soldPeriod.card(soldCtx), SD.soldPeriod.dayCard(soldCtx)]) if (card) lay.chart(h('div', { style: { marginTop: '14px' } }, card));
 
       /* popup chi tiết gọi lại với một nguồn: đổi tạm nguồn đang chọn, số trong bảng và biểu đồ tính ngay lúc dựng */
       function reports(box, keys) {
