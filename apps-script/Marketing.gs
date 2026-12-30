@@ -33,7 +33,8 @@ function metaRows_(data) {
 function metaMerge_(doc, since, until, days, currency, now) {
   var next = {};
   var old = (doc && doc.days) || {};
-  Object.keys(old).forEach(function (d) { if (d < since || d > until) next[d] = old[d]; });
+  var empty = !Object.keys(days).length; // Meta trả rỗng mà không báo lỗi: giữ số đang có, không xóa cả khoảng
+  Object.keys(old).forEach(function (d) { if (empty || d < since || d > until) next[d] = old[d]; });
   Object.keys(days).forEach(function (d) { next[d] = days[d]; });
   var was = doc && doc.to ? doc.from || META_FIRST : since; // from: ngày sớm nhất đã kéo
   return { v: 1, from: since < was ? since : was, updatedAt: now, currency: currency || (doc && doc.currency) || null, to: until, days: next };
@@ -99,7 +100,10 @@ function syncMeta() {
     doc.ads = ads || cur.ads || null;
     metaKeepViews_(doc.ads, cur.ads);
     if (adsError) doc.adsError = adsError;
-    file_(FILES.marketing, true).setContent(JSON.stringify(doc));
+    var f = file_(FILES.marketing, true);
+    var was = f.getBlob().getDataAsString('UTF-8');
+    if (was && was !== '{}') file_('marketing.prev.json', true).setContent(was);
+    f.setContent(JSON.stringify(doc));
     stamp_('marketing', doc.updatedAt);
     return doc;
   } finally { lock.releaseLock(); }

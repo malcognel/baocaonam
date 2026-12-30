@@ -11,10 +11,13 @@
     const T = C.totals(M, f);
     const T0 = cf ? C.totals(M, cf) : null;
     const cmpHasData = T0 && C.monthsBetween(cf.from, cf.to).some((m) => M.info[m]);
-    const base = cmpHasData ? T0 : null;
+    let base = cmpHasData ? T0 : null;
     const ser = C.series(M, { cm: f.cm, groups: f.groups });
     const inPeriod = ser.filter((s) => s.m >= f.from && s.m <= f.to);
     const perDay = T.days ? T.r / T.days : 0;
+    /* tháng chưa hết: % và bảng so chỉ lấy cùng số ngày ở cả hai kỳ (A đang xem, B đối chiếu) */
+    const same = base ? SD.sameDays.of(S, C.monthsBetween(f.from, f.to), C.monthsBetween(cf.from, cf.to), { sd: true }) : null;
+    if (!same && M.info[f.to] && M.info[f.to].partial && f.to === SD.periods.today().slice(0, 7)) base = null; // tháng đang chạy chưa đủ một ngày: không so với cả tháng trước
     const perDay0 = base && base.days ? base.r / base.days : null;
     const online = T.r ? T.ch[5] / (T.ch[1] + T.ch[3] + T.ch[5]) : 0;
     /* biểu đồ nhỏ: các tháng trong kỳ; kỳ ngắn hơn 6 tháng thì lấy 12 tháng tính đến tháng cuối kỳ */
@@ -23,8 +26,6 @@
     const line = (get) => U.spark(per.map(get));
     const share = (t) => (t.r ? t.ch[5] / (t.ch[1] + t.ch[3] + t.ch[5]) : 0);
     const online0 = base && base.r ? base.ch[5] / (base.ch[1] + base.ch[3] + base.ch[5]) : null;
-    /* tháng chưa hết: % và bảng so chỉ lấy cùng số ngày ở cả hai kỳ (A đang xem, B đối chiếu) */
-    const same = base ? SD.sameDays.of(S, C.monthsBetween(f.from, f.to), C.monthsBetween(cf.from, cf.to), { sd: true }) : null;
     const cm = same ? same.M : M;
     const A = same ? C.totals(cm, f) : T, B = same ? C.totals(cm, cf) : base;
     const cmpText = !base ? '' : same ? `${same.label} so ${same.baseLabel}` : 'vs ' + S.cmpLabel();
@@ -68,7 +69,7 @@
       grp.sort((a, b) => b.r - a.r);
       const share = grp[0].r / T.r;
       add('info', U.ico('star'), 'Nhóm lớn nhất: ', h('b', null, grp[0].key), ` (${U.pct0(share)} doanh thu). Top 3 nhóm chiếm ${U.pct0(grp.slice(0, 3).reduce((a, g) => a + g.r, 0) / T.r)}.`);
-      if (cf && cmpHasData) {
+      if (base && cf) {
         const g0 = new Map(C.groupBy(cm, cf, (F) => F.group).map((x) => [x.key, x.r]));
         const g1 = same ? C.groupBy(cm, f, (F) => F.group).filter((g) => g.key !== C.OTHER_GROUP) : grp;
         const mv = g1.map((g) => ({ k: g.key, d: g.r - (g0.get(g.key) || 0) })).sort((a, b) => b.d - a.d);

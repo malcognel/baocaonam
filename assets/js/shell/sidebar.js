@@ -27,8 +27,8 @@
   }
 
   function nav(S) {
-    const box = h('div', { class: 'nav' });
-    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', href: '#' + r.id, title: r.label, 'aria-label': r.label, onclick: (e) => reload(S, r.id, e) }, SD.icon(r.ic), r.label);
+    const box = h('nav', { class: 'nav', 'aria-label': 'Trang' });
+    const link = (r) => h('a', { class: S.route === r.id ? 'on' : '', 'aria-current': S.route === r.id ? 'page' : null, href: '#' + r.id, title: r.label, 'aria-label': r.label, onclick: (e) => reload(S, r.id, e) }, SD.icon(r.ic), r.label);
     const list = SD.perms.menu(S.perms, SD.ROUTES).filter((r) => !r.hidden); // trang tạm ẩn vẫn mở được bằng đường dẫn
     for (const r of list) {
       if (r.sep) { box.append(h('div', { class: 'sep' }, r.sep)); continue; }
@@ -50,7 +50,11 @@
   function foot(S) {
     const signed = !!S.settings.cloudKey;
     const name = signed ? who(S) : null;
-    const logout = () => { if (confirm('Đăng xuất khỏi thiết bị này? Dữ liệu lưu tạm trên máy sẽ bị xóa.')) SD.session.signOut(); };
+    const logout = async () => {
+      const what = await SD.session.left();
+      const lost = what ? ` Còn ${what} chưa gửi lên Drive, sẽ mất.` : '';
+      if (confirm(`Đăng xuất khỏi thiết bị này? Dữ liệu lưu tạm trên máy sẽ bị xóa.${lost}`)) SD.session.signOut();
+    };
     return h('div', { class: 'foot' },
       S.perms.data ? [
         h('div', null, 'Doanh thu đến ', h('b', null, S.M.asOfSales ? U.dateVN(S.M.asOfSales) : '–')),

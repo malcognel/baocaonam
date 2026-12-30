@@ -94,7 +94,7 @@
       add: addSale,
       edit: () => { const s = rows.find((r) => selected.has(r.id)); if (!s) return; if (canEdit) S.editSale({ sale: s, edits, write }); else view(s); },
       remove: () => removeSales(rows.filter((r) => selected.has(r.id))),
-      reload: async () => { await SD.daily.sync(); draw(); },
+      reload: async () => { await SD.daily.reload(); draw(); },
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
     });

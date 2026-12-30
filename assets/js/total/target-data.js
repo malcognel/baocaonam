@@ -27,7 +27,8 @@
     for (const m of months(S, src)) {
       const r = row(S, src, m), v = r[src];
       const days = src === 'mo' ? r.moDays : r.sdDays;
-      const full = days >= TG.dim(m) || (src === 'mo' && m < today.slice(0, 7) && days >= TG.dim(m) - 3);
+      // moments có số cả hôm nay: tháng đang chạy chưa hết dù đã đủ số ngày
+      const full = src !== 'mo' ? days >= TG.dim(m) : m < today.slice(0, 7) && days >= TG.dim(m) - 3;
       if (!full) continue;
       if (v && v.x > 0) out[m] = v.x;
       else if (src !== 'mo' && Object.keys(out).length) out[m] = 0;

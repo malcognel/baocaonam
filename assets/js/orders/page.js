@@ -31,9 +31,10 @@
       return { channels: uniq([...Y.CHANNELS, ...all.map((o) => o.ch)]), statuses: uniq([...Y.STATUSES, ...all.map((o) => o.st)]) };
     };
 
-    async function write(changes, message) {
+    let drawn = null; // bản đang hiện trên bảng: gốc để biết người dùng đã đổi ô nào
+    async function write(changes, message, seen) {
       let back;
-      try { back = await NS.actions.commit(Y, changes); } catch (e) { U.toast('Không lưu được trên máy này: ' + e.message, 6000); return false; }
+      try { back = await NS.actions.commit(Y, changes, seen); } catch (e) { U.toast('Không lưu được trên máy này: ' + e.message, 6000); return false; }
       undo = message ? Object.assign({ message }, back) : null;
       redraw();
       return true;
@@ -45,6 +46,7 @@
     /* key = null: đơn mới nhập tay */
     function openForm(order, key, title, tagIds = key ? NS.tags.idsOf(store().edits, key) : [], sale = key ? NS.sales.pickOf(store().edits, key) : { id: '', p: [] }) {
       const listTags = () => NS.tags.list(store().edits);
+      const seen = drawn || store(); // chụp lúc mở popup
       const pickTags = (ids, onDone, refresh) => NS.tags.popup({ row: { id: key ? store().orders[key].id : '', key }, edits: () => store().edits, write: after(refresh), draft: { ids, onDone } });
       // vai không xóa được thì đơn mới không có Hoàn tác (Hoàn tác = xóa), nói rõ ngay ở hộp xác nhận
       const keep = !key && !may.remove;
@@ -58,7 +60,7 @@
           if (String(had) !== String(ids)) changes.edits = Object.assign({}, changes.edits, NS.tags.assignChanges(at, ids).edits);
           const was = NS.sales.pickOf(store().edits, at);
           if (camp.id !== was.id || camp.p.join() !== was.p.join()) changes.edits = Object.assign({}, changes.edits, NS.sales.assignChanges(at, camp.id, camp.p).edits);
-          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`))) return openForm(form, key, title, ids, camp);
+          if (!(await write(changes, keep ? null : `${key ? 'Đã sửa' : 'Đã thêm'} đơn ${id}`, seen))) return openForm(form, key, title, ids, camp);
           if (keep) U.toast(`Đã thêm đơn ${id}`);
           NS.warnMaster(store(), key, order, form);
           if (mode === 'new') openForm(blank(), null, 'Thêm đơn hàng');
@@ -107,7 +109,7 @@
       copy: may.add ? () => one() && copyRow(one()) : null,
       edit: () => one() && (readOnly ? view(one()) : editRow(one())),
       remove: may.remove ? () => removeRows(picked()) : null,
-      reload: async () => { await Y.sync(); redraw(); },
+      reload: async () => { await Y.reload(); redraw(); },
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
       extra: canTag ? [['calendar', 'Thêm kỳ sale', addSale]] : [],
@@ -117,11 +119,12 @@
     /* sửa trong ô: cùng cách lưu với popup sửa đơn */
     const saveCell = (r, patch, label) => {
       const form = Object.assign({}, r, { lines: r.lines.map((l) => Object.assign({}, l)) }, patch);
-      return write(NS.actions.saveChanges(store(), r.key, form, newId()).changes, `Đã sửa ${label.toLowerCase()} của đơn ${r.id}`)
+      return write(NS.actions.saveChanges(store(), r.key, form, newId()).changes, `Đã sửa ${label.toLowerCase()} của đơn ${r.id}`, drawn)
         .then((ok) => { if (ok) NS.warnMaster(store(), r.key, r, form); return ok; });
     };
 
     function list() {
+      drawn = store();
       const cells = may.edit ? NS.cells({ pii: may.pii, channels: () => lists().channels, statuses: () => lists().statuses, save: saveCell }) : {};
       const word = (k, label) => ({ k, label, filter: 'text', get: (r) => r[k] || '' });
       const pickOf = (k, label) => ({ k, label, filter: uniq(rows.map((r) => r[k])).map((v) => [v, v]), get: (r) => r[k] || '' });

@@ -42,6 +42,13 @@ function accountLogin_(rawId, proof) {
   var wrong = { ok: false, error: 'ID hoặc mật khẩu không đúng' };
   var id = cleanId_(rawId);
   if (!id) return wrong;
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (e) { return { ok: false, error: 'Máy chủ đang bận, thử lại sau ít giây' }; }
+  // đọc và tăng số lần sai trong khóa: gửi nhiều mật khẩu cùng lúc không lách được giới hạn
+  try { return checkPassword_(id, proof, wrong); } finally { lock.releaseLock(); }
+}
+
+function checkPassword_(id, proof, wrong) {
   var cache = CacheService.getScriptCache();
   var fails = Number(cache.get('fail_' + id) || 0);
   if (fails >= MAX_FAILS) return { ok: false, error: 'Nhập sai quá nhiều lần, thử lại sau 10 phút' };

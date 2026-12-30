@@ -26,7 +26,7 @@
         try { const r = await SD.accounts.loginCode(v); return SD.session.signIn(r.token, r.role, 'manager'); }
         catch (e) {
           // máy chủ chưa bật Authenticator: coi chuỗi này là mã xem
-          if (/Mã xác thực không đúng|quá nhiều/.test(e.message)) throw e;
+          if (!/Chưa bật Google Authenticator/.test(e.message)) throw e; // máy chủ bận, mất mạng: không coi là mã xem
         }
       }
       return SD.session.signIn(v, null, 'view');
@@ -40,7 +40,7 @@
       const form = h('form', { onsubmit: async (e) => {
         e.preventDefault();
         btn.disabled = true; say('Đang kiểm tra…');
-        try { await (byCode ? byKey(inputs[0].value) : byAccount(inputs[0].value, inputs[1].value)); }
+        try { if ((await (byCode ? byKey(inputs[0].value) : byAccount(inputs[0].value, inputs[1].value))) === false) say(''); }
         catch (err) { say(err.message + '.', true); }
         finally { btn.disabled = false; }
       } }, inputs, msg, h('div', { style: { marginTop: '10px', display: 'flex', gap: '8px', flexWrap: 'wrap' } }, btn,

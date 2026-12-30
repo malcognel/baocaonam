@@ -54,17 +54,18 @@
     return [k, merged === undefined ? null : merged];
   }));
 
-  /* lần đầu của một máy: chỉ đưa lên những tháng mà Drive chưa có, để không làm sống lại đơn đã bỏ */
+  /* lần đầu của một máy: đơn từ file chỉ đưa lên những tháng mà Drive chưa có, để không làm sống lại đơn đã bỏ.
+     Đơn gõ tay chỉ có ở máy này nên luôn đưa lên */
   function firstChanges(local, server) {
     const month = (o) => o.src + '|' + o.t.slice(0, 7);
     const isOrder = (k) => !k.startsWith('edit:') && !k.startsWith('log:');
     const have = new Set(Object.entries(server).filter(([k]) => isOrder(k)).map(([, o]) => month(o)));
-    return Object.fromEntries(Object.entries(local).filter(([k, v]) => !(k in server) && !(isOrder(k) && have.has(month(v)))));
+    return Object.fromEntries(Object.entries(local).filter(([k, v]) => !(k in server) && !(isOrder(k) && !k.startsWith('manual:') && have.has(month(v)))));
   }
 
   /* hoàn tác một lần ghi (before → after): chỉ trả lại các bản ghi lần đó đã đổi; tag, sửa tay, đơn gõ sau đó giữ nguyên */
   const revert = (current, before, after) => fromItems(patch(toItems(current), diff(toItems(after), toItems(before))), before.updatedAt);
-  if (SD.daily) SD.daily.revert = revert;
+  if (SD.daily) Object.assign(SD.daily, { revert, rebase });
 
   const logic = { toItems, fromItems, diff, patch, rebase, firstChanges, revert };
   if (typeof module !== 'undefined' && module.exports) module.exports = logic;
@@ -73,6 +74,7 @@
   const Y = SD.daily;
   const D = SD.data;
   const BASE = 'orders_base';
+  const REV = 'orders_rev'; // mốc Drive của bản đang giữ, kèm vai (vai đổi thì che thông tin khác)
   const BACKUP = 'orders_backup'; // giữ trên máy để tải lại trang vẫn còn yêu cầu sao lưu
   Y.needBackup = () => D.kvSet(BACKUP, true);
   const localLoad = Y.load;
@@ -83,6 +85,18 @@
   /* đọc lỗi phải dừng đồng bộ: coi là trống thì mọi đơn bị hiểu là đã xóa và xóa luôn trên Drive */
   const read = () => D.kvGet('orders').then((o) => o || { orders: {}, files: [], updatedAt: null });
 
+  /* không có gì chờ gửi và Drive chưa đổi: khỏi tải lại cả tệp đơn (vài MB) mỗi lần mở trang */
+  async function unchanged(role) {
+    const had = await D.kvGet(REV).catch(() => null);
+    if (!had || !had.at || had.role !== role) return false;
+    const s = SD.cloud.cfg();
+    let at;
+    try { at = (await D.cloudCall(s.cloudUrl, s.cloudKey, 'rev')).rev.orders; } catch (e) { return false; } // hỏi lỗi: tải đầy đủ, lỗi thật sẽ lộ ở đó
+    if (at !== had.at) return false;
+    SD.cloudStore.seen.orders = at;
+    return true;
+  }
+
   async function once() {
     if (!SD.cloud.cfg()) return false;
     waiting = !!document.querySelector('.mask'); // đang mở popup sửa thì chờ
@@ -90,7 +104,17 @@
     const cloud = SD.cloudStore.store('orders');
     const local = toItems(await read());
     const base = await D.kvGet(BASE);
+    const role = String((SD.state.perms || {}).role || '');
+    if (base && !Object.keys(diff(base, local)).length && await unchanged(role)) {
+      // Drive không đổi nhưng tab khác có thể đã ghi vào máy: tab này phải lấy theo, không thì lần lưu sau ghi đè bằng bản cũ
+      const shown = Y.cached();
+      if (!shown || !Object.keys(diff(toItems(shown), local)).length) return false;
+      Y.set(await read());
+      return true;
+    }
     let doc = await cloud.pull();
+    // tệp trên Drive biến mất (bị chuyển đi, đổi thư mục): khác với "đã xóa hết đơn" (tệp còn, có mốc đổi). Giữ bản trên máy
+    if (!doc.updatedAt && !Object.keys(doc.items).length && base && Object.keys(base).length) throw new Error('không thấy tệp đơn hàng trên Drive, chưa đồng bộ để giữ bản trên máy');
     const may = SD.state.perms.orders;
     const canWrite = may.add || may.edit || may.import;
     const pending = !canWrite ? {} : base ? rebase(diff(base, local), base, doc.items) : firstChanges(local, doc.items);
@@ -108,9 +132,13 @@
     const next = fromItems(patch(doc.items, late), doc.updatedAt);
     await D.saveOrders(next);
     await D.kvSet(BASE, doc.items);
+    await D.kvSet(REV, { at: doc.updatedAt, role });
     if (Object.keys(late).length) again = true;
+    // so với bản tab này đang hiện: tab khác có thể đã ghi vào máy trước nên chỉ so IndexedDB thì không vẽ lại
+    const shown = Y.cached();
     Y.set(next);
-    return Object.keys(diff(now, toItems(next))).length > 0;
+    const changedFrom = (items) => Object.keys(diff(items, toItems(next))).length > 0;
+    return changedFrom(now) || (!!shown && changedFrom(toItems(shown)));
   }
 
   Y.sync = () => {
@@ -136,7 +164,16 @@
     localLoad().then(() => Y.sync());
     SD.live.watch('orders', el, () => Y.sync(), () => !!Y.syncError || waiting);
   };
+  /* nút "Tải lại": tải cả tệp dù mốc không đổi (ví dụ vừa chép bản sao lưu đè lên bằng tay) */
+  Y.reload = () => D.kvSet(REV, null).then(Y.sync);
   Y.save = async (next) => { await localSave(next); Y.sync(); };
+  /* số đơn, chỉnh sửa trên máy này chưa gửi lên Drive: hỏi trước khi đăng xuất, đổi người */
+  Y.unsent = async () => {
+    const base = await D.kvGet(BASE);
+    const local = toItems(await read());
+    const keys = base ? Object.keys(diff(base, local)) : Object.keys(local).filter((k) => k.startsWith('manual:'));
+    return keys.filter((k) => !k.startsWith('log:')).length;
+  };
 
   /* dòng báo tình trạng đồng bộ, đặt đầu trang */
   Y.syncNote = () => {

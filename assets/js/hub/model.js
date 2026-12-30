@@ -93,8 +93,11 @@
   /* mode: 'prev' tháng trước | 'yoy' cùng kỳ năm trước. Tháng chưa hết thì so cùng số ngày, chi chỉ so phần Meta */
   function report(o) {
     const { days, lines, targets, m, mode, noDouble, orderKeys } = o;
-    const end = endOf(days, lines);
-    const upto = end && m === end.slice(0, 7) ? Number(end.slice(8, 10)) : dim(m);
+    const natural = endOf(days, lines);
+    // o.full: ngày đủ cuối cùng (hôm nay và ngày kéo quảng cáo mới có một phần); chỉ cắt khi tháng đang xem còn ngày đủ
+    const end = o.full && o.full < natural && o.full >= m + '-01' ? o.full : natural;
+    // tháng sau ngày đủ cuối cùng: tính đến ngày đơn mới nhất của tháng đó, chưa có đơn thì 0 ngày
+    const upto = !end || m < end.slice(0, 7) ? dim(m) : m === end.slice(0, 7) ? Number(end.slice(8, 10)) : Number(latest(lines.filter((l) => l.d.startsWith(m)).map((l) => l.d)).slice(8));
     const whole = upto >= dim(m);
     const cur = month(o, m, upto);
     const cm = shift(m, mode === 'yoy' ? -12 : -1);
@@ -105,7 +108,7 @@
     const cir = cur.spend === null ? null : ratio(cur.spend, cur.sales);
     const goal = targets[m] || {};
     const elapsed = upto / dim(m);
-    const pace = noDouble ? null : elapsed; // mục tiêu tính cả ngày đôi, đang loại thì không so tiến độ
+    const pace = noDouble || !upto ? null : elapsed; // mục tiêu tính cả ngày đôi, đang loại thì không so tiến độ
     return {
       end, upto, whole, cur, prev, goal, cir,
       mer: cur.spend ? ratio(cur.sales, cur.spend) : null,

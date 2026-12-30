@@ -33,9 +33,14 @@
       loading = false; draw();
     }
 
-    /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác */
-    async function commit(changes, message, opt) {
-      if (busy) return false;
+    /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác.
+       Lần lưu sau xếp hàng chờ lần trước, không bỏ im lặng */
+    let queue = Promise.resolve();
+    const commit = (changes, message, opt) => {
+      const base = SD.cloudStore.inverse(doc, changes); // gốc chụp ngay lúc bấm lưu, không đợi đến lượt: lần lưu trước không bị trả về cũ
+      return (queue = queue.then(() => send(changes, message, Object.assign({ base }, opt))));
+    };
+    async function send(changes, message, opt) {
       busy = true;
       const back = SD.cloudStore.inverse(doc, changes);
       try {
@@ -52,15 +57,16 @@
       }
     }
 
-    function openForm(product, title) {
+    function openForm(product, title, seen = doc) { // seen: danh sách lúc mở popup, để không đè ô máy khác vừa sửa
       M.form({
         title, product, items: doc.items, readOnly, hideCost: !may.cost,
         onRemove: !readOnly && doc.items[product.id] ? (close) => removeItems([doc.items[product.id]], close) : null,
         onSave: async (p, mode) => {
           const existed = !!doc.items[p.id];
           const record = Object.assign({}, p, { updatedAt: new Date().toISOString() });
-          const ok = await commit({ [p.id]: record }, `${existed ? 'Đã sửa' : 'Đã thêm'} hàng hóa ${p.sku}`);
-          if (!ok) return openForm(p, title); // lỗi mạng: mở lại form, không mất nội dung đã gõ
+          const changes = { [p.id]: record };
+          const ok = await commit(changes, `${existed ? 'Đã sửa' : 'Đã thêm'} hàng hóa ${p.sku}`, { base: SD.cloudStore.inverse(seen, changes) });
+          if (!ok) return openForm(p, title, seen); // lỗi mạng: mở lại form, không mất nội dung đã gõ
           if (mode === 'new') openForm(M.blank(), 'Thêm hàng hóa');
           if (mode === 'copy') openForm(M.duplicate(record, doc.items), 'Nhân bản hàng hóa');
           return undefined;

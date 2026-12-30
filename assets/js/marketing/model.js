@@ -41,10 +41,11 @@
   const months = (days, lines) => [...new Set([...Object.keys(days), ...lines.map((l) => l.d)].map((d) => d.slice(0, 7)))].sort().reverse();
 
   /* MTD và tỷ lệ chỉ tính đến ngày cả hai nguồn đều có (end), để đơn nhập trễ không làm CIR phình lên */
-  function build({ days, lines, month, block, orderKeys }) {
+  function build({ days, lines, month, block, orderKeys, full }) { // full: ngày đủ cuối cùng
     const mine = lines.filter((l) => inBlock(block, saleBlock(l.ch)));
     const adsEnd = latest(Object.keys(days)), salesEnd = latest(lines.map((l) => l.d));
-    const end = adsEnd && salesEnd ? (adsEnd < salesEnd ? adsEnd : salesEnd) : adsEnd || salesEnd;
+    const natural = adsEnd && salesEnd ? (adsEnd < salesEnd ? adsEnd : salesEnd) : adsEnd || salesEnd;
+    const end = full && full < natural && full >= month + '-01' ? full : natural;
     const all = [...new Set([...Object.keys(days), ...mine.map((l) => l.d)])].filter((d) => d.startsWith(month)).sort();
     const counted = all.filter((d) => d <= end);
     return {

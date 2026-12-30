@@ -45,11 +45,12 @@
       }
     });
     const r = sum((x) => x.r), n = sum((x) => x.n), a = sum((x) => x.a), disc = sum((x) => x.disc);
-    const live = rows.filter((x) => x.n > 0);
+    const done = rows.filter((x) => x.d < localToday()), ended = done.length ? done : rows; // hôm nay chưa hết ngày: không tính bình quân, ngày cao, thấp
+    const live = ended.filter((x) => x.n > 0);
     const hi = live.length ? live.reduce((p, c) => (c.r > p.r ? c : p)) : null;
     const lo = live.length ? live.reduce((p, c) => (c.r < p.r ? c : p)) : null;
     const itemRows = Object.values(items).map((o) => Object.assign({}, o, { r: o.amt - o.promo }));
-    return { rows, days: rows.length, r, x: sum((x) => x.x), n, q: sum((x) => x.q), a, disc, perDay: rows.length ? r / rows.length : 0, bill: n ? r / n : 0, items: itemRows, hi, lo, cov: days.filter((k) => hasItems(j.days[k])).length };
+    return { rows, days: rows.length, r, x: sum((x) => x.x), n, q: sum((x) => x.q), a, disc, perDay: ended.length ? ended.reduce((s, x) => s + x.r, 0) / ended.length : 0, bill: n ? r / n : 0, items: itemRows, hi, lo, cov: days.filter((k) => hasItems(j.days[k])).length };
   }
 
   /* theo chi nhánh: tên chi nhánh chưa có trong dữ liệu nên gọi theo thứ tự mã */
@@ -209,7 +210,7 @@
         V.fields(
           mode === 'month' ? V.field('Tháng', V.select(months.slice().reverse().map((m) => [m, U.monthVN(m)]), selM, (v) => { selM = v; draw(); })) : null,
           h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; try { await load(S); } catch (err) { if (/Sai mã/.test(err.message)) { askLogin(S, root); return; } U.toast('Không tải được: ' + err.message, 4000); } draw(); } }, U.ico('refresh'), ' Tải lại'),
-          h('button', { class: 'btn', title: 'Kéo hóa đơn hôm qua và hôm nay từ CukCuk về (khoảng 20 giây)', onclick: async (e) => {
+          D.getSettings().cloudRole === 'view' ? null : h('button', { class: 'btn', title: 'Kéo hóa đơn hôm qua và hôm nay từ CukCuk về (khoảng 20 giây)', onclick: async (e) => {
             const b = e.currentTarget; b.disabled = true; b.lastChild.textContent = ' Đang cập nhật…';
             try {
               const s = D.getSettings();

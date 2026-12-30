@@ -57,10 +57,26 @@
     return changes;
   }
 
+  /* lưu từ popup hay ô bảng: seen = bản người dùng đang nhìn lúc sửa. Chỉ ô mình đổi mới đè,
+     ô tab khác hoặc máy khác đã đổi sau đó được giữ */
+  const emptied = (v) => v === undefined || (!!v && typeof v === 'object' && !Object.keys(v).length);
+  function keepOthers(changes, seen, now) {
+    const out = {};
+    for (const part of ['orders', 'edits']) {
+      if (!changes[part]) continue;
+      // sửa đơn file mà không còn khác file: coi là "bỏ mọi ô mình từng thấy", không xóa phần người khác vừa thêm
+      const mine = Object.fromEntries(Object.entries(changes[part]).map(([k, v]) => [k, v === null && part === 'edits' ? {} : v]));
+      const merged = SD.daily.rebase(mine, seen[part] || {}, now[part] || {});
+      out[part] = Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, emptied(v) ? null : v]));
+    }
+    return out;
+  }
+
   /* data: { cached(), save(next), fresh() }. Trả phần cũ để hoàn tác; lỗi ghi thì ném ra, dữ liệu giữ nguyên.
      Vá lên bản đọc lại từ máy, không vá lên bản trong bộ nhớ của tab: ghi bản cũ thì đồng bộ sẽ xóa đơn của tab khác trên Drive */
-  async function commit(data, changes) {
-    const { next, back } = patch(data.fresh ? await data.fresh() : data.cached(), changes);
+  async function commit(data, changes, seen) {
+    const now = data.fresh ? await data.fresh() : data.cached();
+    const { next, back } = patch(now, seen ? keepOthers(changes, seen, now) : changes);
     await data.save(next);
     return back;
   }

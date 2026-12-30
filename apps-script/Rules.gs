@@ -100,6 +100,8 @@ function redact_(perms, what, doc) {
  */
 function orderChangeOk_(p, id, next, old) {
   if (p.remove) return true;
+  // nhật ký nhập file: chỉ gỡ được lần nhập trong ngày (Hoàn tác)
+  if (next === null && id.indexOf('log:') === 0) return p.import && Date.now() - Date.parse(id.slice(4).split('|')[0]) < 86400000;
   if (id.indexOf('edit:') === 0) return !!(next && next.del) === !!(old && old.del); // không xóa, không khôi phục đơn đã xóa
   if (next !== null) return true;
   return p.import && id.indexOf('manual:') !== 0; // nhập lại file của tháng thì đơn không còn trong file được bỏ

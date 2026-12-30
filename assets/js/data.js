@@ -207,14 +207,14 @@
   const saveInv = (i) => idbSet('inv', i);
   /* xóa bản import trên máy; bản lưu từ Drive thì tải lại được. keepUndo: giữ một bản để Hoàn tác.
      Đăng xuất, đổi người gọi không tham số: không để lại số liệu nào trên máy */
-  async function resetLocal(keepUndo) {
-    if (keepUndo) await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv') });
+  async function resetLocal(keepUndo, keep = []) {
+    if (keepUndo) await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv'), unpushed: await idbGet('unpushed') });
     else await idbDel('reset_backup');
-    for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'cloud_customers', 'orders_base', 'cloud_marketing', 'cloud_targets', 'cloud_adtags', 'mkt_todo']) await idbDel(k);
+    for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'cloud_customers', 'orders_base', 'orders_rev', 'cloud_marketing', 'cloud_targets', 'cloud_adtags', 'mkt_todo', 'unpushed']) if (!keep.includes(k)) await idbDel(k);
   }
   async function undoReset() {
     const back = (await idbGet('reset_backup')) || {};
-    for (const k of ['sales', 'inv']) if (back[k]) await idbSet(k, back[k]);
+    for (const k of ['sales', 'inv', 'unpushed']) if (back[k]) await idbSet(k, back[k]); // unpushed: để còn tự đẩy lại và hỏi trước khi xóa
     await idbDel('reset_backup');
   }
   /* đơn hàng hằng ngày (trang Bán hàng hằng ngày) */

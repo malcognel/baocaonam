@@ -92,7 +92,7 @@
     const body = rows.flatMap((p) => {
       const kids = SD.tday.hasKids(p) ? p.kids.map((k) => line(k, null, true)) : [];
       kids.forEach((n) => { n.hidden = true; });
-      const btn = kids.length ? h('span', { class: 'exp-btn', onclick: (e) => { const open = kids[0].hidden; kids.forEach((n) => { n.hidden = !open; }); e.currentTarget.textContent = open ? '–' : '+'; } }, '+') : null;
+      const btn = kids.length ? h('span', Object.assign({ class: 'exp-btn', role: 'button', onclick: (e) => { const open = kids[0].hidden; kids.forEach((n) => { n.hidden = !open; }); e.currentTarget.textContent = open ? '–' : '+'; } }, SD.press), '+') : null;
       return [line(p, btn), ...kids];
     });
     const head = ['', 'Tên hàng', 'SL', 'Doanh thu'];

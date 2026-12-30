@@ -26,26 +26,26 @@
     let doc = SD.cloudStore.empty();
     let data = { list: [], hidden: 0, noPhone: 0 };
     let shown = [];
-    let grid = null;
-    let problem = null;
+    let grid = null, problem = null;
     let loading = true;
-    let busy = false;
-    const root = h('div');
+    const root = h('div'), box = h('div');
     const top = h('div'), alerts = h('div'); // alerts: lời nhắc; top: hàng thẻ số
-    const box = h('div');
 
-    /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác */
-    async function commit(changes, message, opt) {
-      if (busy) return false;
-      busy = true;
+    /* ghi thay đổi lên Drive; message = câu báo kèm nút Hoàn tác.
+       Lần lưu sau xếp hàng chờ lần trước, không bỏ im lặng */
+    let queue = Promise.resolve();
+    const commit = (changes, message, opt) => {
+      const base = SD.cloudStore.inverse(doc, changes); // gốc chụp ngay lúc bấm lưu, không đợi đến lượt
+      return (queue = queue.then(() => send(changes, message, Object.assign({ base }, opt))));
+    };
+    async function send(changes, message, opt) {
       const back = SD.cloudStore.inverse(doc, changes);
       try {
         doc = await store().save(changes, Object.assign({ base: back }, opt));
         undo = message ? { message, changes: back, sent: changes } : null;
-        busy = false; draw();
+        draw();
         return true;
       } catch (e) {
-        busy = false;
         U.toast('Chưa lưu được: ' + e.message, 7000);
         return false;
       }
@@ -56,9 +56,9 @@
       loading = false; draw();
     }
 
-    const save = (key, form, message) => {
-      const id = C.PROFILE + key;
-      return commit({ [id]: C.record(key, form, doc.items[id], new Date().toISOString()) }, message);
+    const save = (key, form, message, seen = doc, was = null) => {
+      const { changes, base } = C.change(key, form, seen, was, new Date().toISOString());
+      return commit(changes, message, { base });
     };
     const tagApi = {
       list: () => SD.orders.tags.list(doc.items),
@@ -70,10 +70,13 @@
     const sources = () => [...new Set([...SD.daily.CHANNELS, 'Tại cửa hàng', ...data.list.map((c) => c.source)].filter(Boolean))];
     const labels = () => [...new Set(data.list.flatMap((c) => ((c.profile || {}).fields || []).map((f) => f.label)))];
 
-    function openForm(customer) {
+    /* draft: nội dung đã gõ, mở lại khi lưu lỗi */
+    function openForm(customer, draft, seen = doc) {
       C.form({
-        customer, sources: sources(), labels: labels(), tags: tagApi, taken: new Set(data.list.map((c) => c.key)),
-        onSave: (key, form) => save(key, form, `${customer ? 'Đã sửa' : 'Đã thêm'} khách ${form.name.trim() || form.phone}`),
+        customer, draft, sources: sources(), labels: labels(), tags: tagApi, taken: new Set(data.list.map((c) => c.key)),
+        onSave: async (key, form) => {
+          if (!(await save(key, form, `${customer ? 'Đã sửa' : 'Đã thêm'} khách ${form.name.trim() || form.phone}`, seen))) openForm(customer, form, seen);
+        },
       });
     }
     const view = (c) => C.detail(c, {
@@ -120,15 +123,17 @@
       [...selected].forEach((k) => { if (!visible.has(k)) selected.delete(k); }); // không xóa nhầm khách đang bị lọc ẩn
       onSelect();
       grid = null;
+      const seen = doc;
       if (!data.list.length) return box.replaceChildren(h('div', { class: 'mute' }, loading ? 'Đang mở dữ liệu…' : 'Chưa có khách nào. Khách tự hiện khi đơn hàng có số điện thoại.'));
       const inline = (label, type, value, patch, options) => (readOnly ? null : {
         type, label, value, options,
         save: (c, v) => {
           const p = c.profile || {};
-          const form = Object.assign({ phone: c.phone, addresses: [], fields: [], tags: [] }, p, patch(v));
+          const was = Object.assign({ phone: c.phone, addresses: [], fields: [], tags: [] }, p);
+          const form = Object.assign({}, was, patch(v));
           const error = C.validate(form);
           if (error) return U.toast(error);
-          return save(c.key, form, `Đã sửa ${label.toLowerCase()} của khách ${c.name || c.phone}`);
+          return save(c.key, form, `Đã sửa ${label.toLowerCase()} của khách ${c.name || c.phone}`, seen, was);
         },
       });
       const num = (k, label, fmt, sum) => ({ k, label, sum, num: true, filter: 'num', get: (c) => (c[k] === null ? '' : Math.round(c[k])), fmt: (v) => (v === '' ? '—' : (fmt || U.int)(v)) });

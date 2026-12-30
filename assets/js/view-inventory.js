@@ -103,7 +103,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
     const open = openRows.has(p.code);
     const w = whyOf(p, st);
     return h('div', { class: 'prw' + (open ? ' open' : '') },
-      h('div', { class: 'prow', style: { borderLeftColor: ST_COL[p.status] }, onclick: () => { if (open) openRows.delete(p.code); else openRows.add(p.code); S.renderInv(); } },
+      h('div', Object.assign({ class: 'prow', role: 'button', 'aria-expanded': String(open), style: { borderLeftColor: ST_COL[p.status] }, onclick: () => { if (open) openRows.delete(p.code); else openRows.add(p.code); S.renderInv(); } }, SD.press),
         h('div', { class: 'pn' }, rank ? h('span', { class: 'rk' }, rank) : null, h('span', { class: 'chev' }, open ? '▾' : '▸'),
           h('div', null, h('div', { class: 'pt' }, p.name), h('div', { class: 'ps' }, h('b', null, p.code), showGroup ? ' · ' + gName(p) : '', ' · ', w.short))),
         h('div', { class: 'pst' }, pTag(p)),
@@ -188,7 +188,7 @@ const sCols = (g) => [['s1', V.m1(), 0, 'Số cái bán trong tháng mới nhấ
       top10.forEach((p) => { topO[p.status]++; topO.sug += p.sug; topO.val += p.sugValue; });
       const gItem = (key, label, o) => {
         const tot = Math.max(1, o.n);
-        return h('div', { class: 'gi' + (fGroup === key ? ' on' : ''), onclick: () => { fGroup = key; fSt = 'need'; draw(); } },
+        return h('div', Object.assign({ class: 'gi' + (fGroup === key ? ' on' : ''), role: 'button', onclick: () => { fGroup = key; fSt = 'need'; draw(); } }, SD.press),
           h('div', { class: 'gt' }, h('b', null, label), h('span', { class: 'cnt' }, U.int(o.n))),
           h('div', { class: 'gbar' }, ['out', 'crit', 'warn', 'part'].map((s) => o[s] ? h('i', { style: { width: (o[s] / tot) * 100 + '%', background: ST_COL[s] } }) : null)),
           h('div', { class: 'gs' }, `${U.int(o.sug)} cái · ≈ ${U.short(o.val)}`), o.rev !== undefined ? h('div', { class: 'gs' }, `Bán năm ${yr}: ${U.short(o.rev)}`) : null);

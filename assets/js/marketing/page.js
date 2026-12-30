@@ -29,7 +29,7 @@
       if (problem) lay.alert(V.banner('err', problem));
       const store = SD.daily.cached();
       const lines = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
-      const sync = h('button', { class: 'btn', disabled: loading, onclick: () => load(M.api.sync) }, U.ico('down'), loading ? ' Đang cập nhật…' : ' Cập nhật ngay');
+      const sync = SD.data.getSettings().cloudRole === 'view' ? null : h('button', { class: 'btn', disabled: loading, onclick: () => load(M.api.sync) }, U.ico('down'), loading ? ' Đang cập nhật…' : ' Cập nhật ngay');
       if (!Object.keys(doc.days).length) {
         lay.alert(V.banner('info', 'Chưa có số quảng cáo. Sau khi đặt token Meta trong Apps Script, bấm "Cập nhật ngay".'), h('div', { style: gap }, sync));
         return;
@@ -41,7 +41,8 @@
       if (flt.view === 'day') { root.append(...M.dayView({ doc, lines, block: flt.block, blockRow: V.chipRow('Khối', M.BLOCKS.map(chip), sync), redraw: draw, goals: G })); return; }
       const months = M.months(doc.days, lines);
       if (!months.includes(flt.month)) flt.month = months[0];
-      const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys });
+      const full = SD.compare.fullEnd(SD.periods.today(), SD.periods.today(), doc.updatedAt); // ngày đủ cuối cùng
+      const view = M.build({ days: doc.days, lines, month: flt.month, block: flt.block, orderKeys: SD.orders.analysis.orderKeys, full });
       const past = M.monthly({ history: G.withShopee(doc.history), days: doc.days, lines, block: flt.block, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock, end: view.end });
       const old = past.find((r) => r.m === flt.month && !r.daily); // tháng trước khi có số Meta theo ngày
       lay.filter(V.filterCard(
@@ -53,7 +54,7 @@
       /* khối Tất cả: hàng thẻ và bảng Theo kênh có mục tiêu tháng; chọn một khối thì chỉ còn số của khối đó */
       const all = flt.block === 'all';
       if (all) {
-        const r = H.report({ days: doc.days, history: doc.history || {}, lines, targets: G.items(), m: flt.month, mode: 'prev', noDouble: false, fee: false, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock });
+        const r = H.report({ days: doc.days, history: doc.history || {}, lines, targets: G.items(), m: flt.month, mode: 'prev', noDouble: false, fee: false, full, orderKeys: SD.orders.analysis.orderKeys, campBlock: M.campBlock });
         const undo = G.undoBanner(draw);
         if (undo) lay.alert(undo);
         const inMonth = view.rows.filter((x) => x.d <= view.end);

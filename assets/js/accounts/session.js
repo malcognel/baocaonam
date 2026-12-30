@@ -8,13 +8,40 @@
     await SD.data.saveOrders({ orders: {}, files: [], updatedAt: null });
   }
 
+  const unsent = () => (SD.daily && SD.daily.unsent ? SD.daily.unsent().catch(() => 0) : Promise.resolve(0));
+  /* đơn chưa gửi: thử gửi một lần rồi mới đếm */
+  async function pending() {
+    if (!(await unsent())) return 0;
+    if (SD.daily.sync) await SD.daily.sync();
+    return unsent();
+  }
+  /* câu kể phần máy này chưa gửi lên Drive, rỗng là không còn gì: dùng trước khi đăng xuất, đổi người */
+  async function left() {
+    const n = await pending();
+    const dirty = SD.data.kvGet ? await SD.data.kvGet('unpushed').catch(() => null) : null;
+    return [n ? `${n} đơn hoặc chỉnh sửa` : '', dirty && dirty.length ? 'số doanh thu, tồn kho đã nhập' : ''].filter(Boolean).join(' và ');
+  }
+  /* mã hết hiệu lực: không để số liệu, khách nằm lại trên máy. Đơn, số nhập chưa gửi thì giữ để đăng nhập lại gửi tiếp */
+  async function expire() {
+    const n = await unsent();
+    const dirty = SD.data.kvGet ? await SD.data.kvGet('unpushed').catch(() => null) : null;
+    await SD.data.resetLocal(false, [...(n ? ['orders_base'] : []), ...(dirty && dirty.length ? ['sales', 'inv', 'unpushed'] : [])]).catch(() => {});
+    if (!n) await SD.data.saveOrders({ orders: {}, files: [], updatedAt: null }).catch(() => {});
+    SD.data.setSettings(Object.assign(SD.data.getSettings(), { cloudKey: '', cloudRole: null, cloudPerms: null, cloudUser: null, cloudExpired: true }));
+  }
+
   /* owner: ai là chủ bản lưu tạm ('manager' = mã Authenticator, 'view' = mã xem, 'acc:<id>' = tài khoản).
      Cùng người đăng nhập lại thì giữ, để đơn chưa kịp gửi không mất. */
   async function signIn(key, role, owner) {
     const s = SD.data.getSettings();
-    if (s.cloudOwner !== owner && !(s.cloudOwner === undefined && owner === 'manager')) await clearCache().catch(() => {});
-    SD.data.setSettings(Object.assign(s, { cloudKey: key, cloudRole: role, cloudPerms: null, cloudUser: null, cloudOwner: owner }));
+    if (s.cloudOwner !== owner && !(s.cloudOwner === undefined && owner === 'manager')) {
+      const what = await left();
+      if (what && !root.confirm(`Máy này còn ${what} của người đăng nhập trước chưa gửi lên Drive. Đăng nhập tiếp sẽ mất. Tiếp tục?`)) return false;
+      await clearCache().catch(() => {});
+    }
+    SD.data.setSettings(Object.assign(s, { cloudKey: key, cloudRole: role, cloudPerms: null, cloudUser: null, cloudOwner: owner, cloudExpired: null }));
     SD.session.reload();
+    return true;
   }
   async function signOut() {
     await clearCache().catch(() => {});
@@ -37,6 +64,6 @@
     return true;
   }
 
-  SD.session = { signIn, signOut, apply, reload: () => root.location.reload() };
+  SD.session = { signIn, signOut, apply, pending, left, expire, reload: () => root.location.reload() };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.session;
 })(typeof window !== 'undefined' ? window : globalThis);

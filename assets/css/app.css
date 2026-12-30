@@ -7,11 +7,11 @@
   --gborder:rgba(255,255,255,.78);
   --gshadow:0 10px 34px rgba(88,94,170,.13), inset 0 1px 0 rgba(255,255,255,.85);
   --blur:blur(26px) saturate(165%);
-  --ink:#191a30; --ink2:#52567a; --ink3:#8b8fb0; --line:rgba(112,118,170,.18); --line2:rgba(112,118,170,.10);
+  --ink:#191a30; --ink2:#52567a; --ink3:#62668a; --line:rgba(112,118,170,.18); --line2:rgba(112,118,170,.10);
   --brand:#6b5cff; --brand2:#f06cb4; --brand-soft:rgba(107,92,255,.13);
   --grad:linear-gradient(135deg,#f58ac0 0%,#b08cf6 52%,#7c8dff 100%);
   --off:#6f7cff; --kg:#ffb26b; --onl:#ec5fb4;
-  --up:#13884d; --up-bg:rgba(34,197,94,.16); --down:#d6264a; --down-bg:rgba(244,63,94,.14); --warn:#b45f06; --warn-bg:rgba(251,176,64,.22);
+  --up:#0d7340; --up-bg:rgba(34,197,94,.16); --down:#bd1b3d; --down-bg:rgba(244,63,94,.14); --warn:#b45f06; --warn-bg:rgba(251,176,64,.22);
   --tag-red:#c81e4a; --tag-red-bg:rgba(244,63,94,.16); --tag-or:#c2510c; --tag-or-bg:rgba(251,146,60,.22); --tag-ye:#8a6a05; --tag-ye-bg:rgba(250,204,21,.28);
   --tag-gr:#14803f; --tag-gr-bg:rgba(34,197,94,.18); --tag-vi:#4c3fd1; --tag-vi-bg:rgba(107,92,255,.16); --tag-gy:#5a5f80; --tag-gy-bg:rgba(120,126,170,.16);
   --radius:28px; --radius-s:18px; --pill:999px;
@@ -27,7 +27,7 @@
   --glass:rgba(34,37,54,.52); --glass2:rgba(44,48,68,.72); --glass3:rgba(255,255,255,.05);
   --gborder:rgba(255,255,255,.12);
   --gshadow:0 12px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10);
-  --ink:#f2f3fb; --ink2:#b4b8d6; --ink3:#7f84a6; --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.07);
+  --ink:#f2f3fb; --ink2:#b4b8d6; --ink3:#9a9fc2; --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.07);
   --brand:#8f84ff; --brand-soft:rgba(143,132,255,.18);
   --up:#4ade80; --up-bg:rgba(34,197,94,.18); --down:#fb7185; --down-bg:rgba(244,63,94,.2); --warn:#fbbf24; --warn-bg:rgba(251,176,64,.2);
   --tag-red:#fda4af; --tag-red-bg:rgba(244,63,94,.24); --tag-or:#fdba74; --tag-or-bg:rgba(251,146,60,.24); --tag-ye:#fde047; --tag-ye-bg:rgba(250,204,21,.2);
@@ -343,8 +343,8 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:15px}
   .app{display:block;padding:10px}
   .mbar{display:flex;position:sticky;top:6px;z-index:30;align-items:center;gap:10px;padding:7px 10px;margin-bottom:10px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--gborder);border-radius:24px;box-shadow:var(--gshadow)}
   .mbar .ttl{flex:0 1 auto;max-width:42%;font-weight:750;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);height:100%;max-height:none;z-index:60;border-radius:0 26px 26px 0;transform:translateX(-106%);transition:transform .25s ease;background:var(--glass2);box-shadow:0 0 60px rgba(30,20,80,.35)}
-  .app.nav-open .side{transform:none}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);height:100%;max-height:none;z-index:60;border-radius:0 26px 26px 0;transform:translateX(-106%);visibility:hidden;transition:transform .25s ease,visibility .25s;background:var(--glass2);box-shadow:0 0 60px rgba(30,20,80,.35)}
+  .app.nav-open .side{transform:none;visibility:visible}
   .scrim{display:block;position:fixed;inset:0;background:rgba(20,18,40,.42);z-index:55;opacity:0;pointer-events:none;transition:opacity .2s}
   .app.nav-open .scrim{opacity:1;pointer-events:auto}
   .nav a{padding:13px 14px}
@@ -497,3 +497,11 @@ table.vt .inp{width:100%;min-width:100px}
 .fpin>.sfrow .chip,.fpin>.sfrow .btn{padding:4px 11px;min-height:32px;font-size:13px}
 @media(max-width:600px){.fpin{gap:4px;padding:5px 6px}.fpin .daynav{gap:2px;flex:none}.fpin .lbl,.fpin .txt{display:none}.fpin .btn,.fpin .sel{padding-left:9px;padding-right:9px;font-size:13px}.fpin>.sel,.fpin>select+*{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fpin>.fpmore{flex:none;margin-left:0}}
 @media print{.fpin{display:none!important}}
+
+/* đọc và bấm được: chữ trắng trên nền chuyển màu, popup nhận focus, vùng chạm trên màn cảm ứng, thanh đầu hẹp */
+.nav a.on,.btn.pri,.kpi.hero,.prow .rk{text-shadow:0 1px 2px rgba(45,22,85,.45)}
+.kpi.hero .btn{text-shadow:none}
+.modal:focus{outline:none}
+[data-press]:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+@media(pointer:coarse){.exp-btn{position:relative}.exp-btn::after{content:"";position:absolute;inset:-11px}.fc .fop{width:40px;min-height:40px}.otags{min-height:36px}}
+@media(max-width:480px){.mbar .ttl{max-width:none;flex:1 1 auto;min-width:0}.msrch{flex:0 0 auto;min-width:0}.msrch>span:last-child{display:none}}

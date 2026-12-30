@@ -254,7 +254,7 @@
 
     lay.kpi(h('div', { class: 'grid g3', style: gapB }, ['A', 'B', 'C'].map((c) => {
       const list = items.filter((o) => o._class === c), rev = list.reduce((a, o) => a + Math.max(0, o.x), 0);
-      return h('div', { class: 'card kpi', style: { cursor: 'pointer', outline: iAbc === c ? '2px solid var(--brand)' : 'none' }, onclick: () => { iAbc = iAbc === c ? 'all' : c; draw(); } },
+      return h('div', Object.assign({ class: 'card kpi', role: 'button', style: { cursor: 'pointer', outline: iAbc === c ? '2px solid var(--brand)' : 'none' }, onclick: () => { iAbc = iAbc === c ? 'all' : c; draw(); } }, SD.press),
         h('div', { class: 't' }, 'Hạng ' + c + { A: ' · bán chạy (80% doanh thu)', B: ' · trung bình (15% tiếp)', C: ' · đuôi dài (5% cuối)' }[c]),
         h('div', { class: 'v' }, U.int(list.length), h('small', null, 'món')),
         h('div', { class: 'd' }, h('span', { class: 'mute' }, `${U.pct0(rev / total)} doanh thu · ${U.short(rev)}`)));

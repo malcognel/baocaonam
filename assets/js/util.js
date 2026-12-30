@@ -109,13 +109,14 @@
 
   /* ---------- toast / modal ---------- */
   function toast(msg, ms) {
-    const t = h('div', { class: 'toast' }, msg);
+    const t = h('div', { class: 'toast', role: 'status' }, msg);
     document.body.append(t);
     setTimeout(() => t.remove(), ms || 3500);
   }
   function modal(title, bodyNode, opts) {
     let off = null;
-    const close = () => { mask.remove(); document.removeEventListener('keydown', esc_); if (off) off(); off = null; if (opts && opts.onClose) opts.onClose(); };
+    let refocus = null;
+    const close = () => { mask.remove(); document.removeEventListener('keydown', esc_); if (off) off(); off = null; if (refocus) refocus(); refocus = null; if (opts && opts.onClose) opts.onClose(); };
     const ask = () => { if (!opts || !opts.guard || opts.guard()) close(); }; // guard: hỏi trước khi bỏ nội dung đang sửa
     const esc_ = (e) => e.key === 'Escape' && mask === [...document.querySelectorAll('.mask')].pop() && ask(); // chỉ popup trên cùng
     const mask = h('div', { class: 'mask', onmousedown: (e) => e.target === mask && ask() },
@@ -123,6 +124,7 @@
         h('div', { class: 'mh' }, h('h2', null, title), h('button', { class: 'x', onclick: ask, title: 'Đóng (Esc)' }, ico('close'))),
         h('div', { class: 'mb' }, bodyNode)));
     document.body.append(mask);
+    refocus = SD.dialog && SD.dialog(mask, title);
     document.addEventListener('keydown', esc_);
     off = SD.modalSheet && SD.modalSheet(mask, ask); // điện thoại: bảng trượt, Back và vuốt để đóng
     return { close, el: mask };
@@ -138,7 +140,9 @@
   }
   const csvCell = (v) => {
     if (v === null || v === undefined || Number.isNaN(v)) return '';
-    const s = v === Infinity ? '∞' : String(v); // không bán trong kỳ: số ngày đủ bán là vô hạn, ghi như trên màn hình
+    let s = v === Infinity ? '∞' : String(v); // không bán trong kỳ: số ngày đủ bán là vô hạn, ghi như trên màn hình
+    // chữ mở đầu = + - @ bị Excel chạy như công thức: thêm ' phía trước; số (kể cả số âm, SĐT) giữ nguyên
+    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s.,]+%?$/.test(s)) s = "'" + s;
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   function toCsv(head, rows) {

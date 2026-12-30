@@ -49,7 +49,7 @@
   V.lbl = (text, style) => h('span', { class: 'lbl', style }, text);
 
   /** chip bấm chọn. o: on, onClick, dot (màu chấm), tag ('label' cho ô bật/tắt), title */
-  V.chip = (text, o = {}) => h(o.tag || 'span', { class: 'chip ' + (o.on ? 'on' : ''), onclick: o.onClick, title: o.title },
+  V.chip = (text, o = {}) => h(o.tag || 'span', Object.assign({ class: 'chip ' + (o.on ? 'on' : ''), onclick: o.onClick, title: o.title }, o.onClick ? Object.assign({ role: 'button', 'aria-pressed': String(!!o.on) }, SD.press) : null),
     o.dot ? h('i', { style: { background: o.dot } }) : null, text);
 
   /** ô bật/tắt dạng chip */

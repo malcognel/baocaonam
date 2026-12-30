@@ -85,6 +85,14 @@ function file_(name, create) {
   return create ? f.createFile(name, '{}', MimeType.PLAIN_TEXT) : null;
 }
 
+/** bản sao có ngày giờ; digits 10 = mỗi ngày tối đa một bản, 16 = mỗi phút một bản. Đã có thì thôi */
+function keepCopy_(what, tag, content, digits) {
+  if (!content || content === '{}') return;
+  const at = new Date().toISOString().slice(0, digits).replace(/[:T]/g, '-');
+  const name = FILES[what].replace('.json', '.' + tag + '-' + at + '.json');
+  if (!file_(name, false)) file_(name, true).setContent(content);
+}
+
 /* ---------- Google Authenticator (TOTP, RFC 6238: SHA-1, 6 số, 30 giây) ---------- */
 function b32decode_(str) {
   const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -116,17 +124,26 @@ function viewToken_() {
   if (!sec) return null;
   return 'T.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('sunday-view-v1', sec)).replace(/=+$/, '');
 }
+const MAX_DAY_FAILS = 40; // xóa thuộc tính LOGIN_FAILS_DAY trong trình sửa nếu cần mở khóa ngay
 function login_(code) {
   const sec = prop_('TOTP_SECRET');
   if (!sec) return { ok: false, error: 'Chưa bật Google Authenticator' };
   const cache = CacheService.getScriptCache();
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000); // đọc và tăng số lần sai trong khóa: gửi nhiều mã cùng lúc không lách được giới hạn
+  try { lock.waitLock(20000); } catch (e) { return { ok: false, error: 'Máy chủ đang bận, thử lại sau ít giây' }; }
+  // đọc và tăng số lần sai trong khóa: gửi nhiều mã cùng lúc không lách được giới hạn
   try {
+    // trần theo ngày (giờ VN): giới hạn 10 phút thôi thì dò mã 6 số cả năm vẫn trúng
+    const store = PropertiesService.getScriptProperties();
+    const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    const seen = String(store.getProperty('LOGIN_FAILS_DAY') || '').split(':');
+    const dayFails = seen[0] === today ? Number(seen[1]) : 0;
+    if (dayFails >= MAX_DAY_FAILS) return { ok: false, error: 'Hôm nay nhập sai mã quá nhiều. Đăng nhập bằng ID và mật khẩu, hoặc thử lại vào ngày mai' };
     const fails = Number(cache.get('login_fails') || 0);
     if (fails >= 8) return { ok: false, error: 'Nhập sai quá nhiều lần, thử lại sau 10 phút' };
     if (!totpOk_(sec, code)) {
       cache.put('login_fails', String(fails + 1), 600);
+      store.setProperty('LOGIN_FAILS_DAY', today + ':' + (dayFails + 1));
       return { ok: false, error: 'Mã xác thực không đúng' };
     }
     cache.remove('login_fails');
@@ -200,13 +217,25 @@ function doPost(e) {
   const denied = { ok: false, error: 'Tài khoản này không có quyền làm việc đó' };
   if (req.action === 'put' && !perms.manageData) return out_(denied);
   // nút "Cập nhật ngay" (moments): chạy ngoài khóa chung vì momPut_ tự khóa
-  if (req.action === 'sync') return out_(perms.data ? syncNow_() : denied);
-  if (req.action === 'metaSync') return out_(canRead_(perms, 'marketing') ? syncMetaNow_() : denied); // tự khóa khi ghi
+  const writer = who.role !== 'view'; // link chỉ xem không kích được việc ghi
+  if (req.action === 'sync') return out_(writer && perms.data ? syncNow_() : denied);
+  if (req.action === 'metaSync') return out_(writer && canRead_(perms, 'marketing') ? syncMetaNow_() : denied); // tự khóa khi ghi
+
+  const p = req.payload || {};
+  if (req.action === 'get') { // đọc không cần khóa: tệp lớn đọc lâu sẽ chặn mọi lần ghi
+    if (!FILES[p.what]) return out_({ ok: false, error: 'Thiếu "what"' });
+    if (!canRead_(perms, p.what)) return out_(denied);
+    try {
+      const f = file_(FILES[p.what], false);
+      if (!f) return out_({ ok: true, data: null });
+      const found = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+      return out_({ ok: true, data: redact_(perms, p.what, p.what === 'marketing' ? withHistory_(found) : found) });
+    } catch (err) { return out_({ ok: false, error: String(err) }); }
+  }
 
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
   try {
-    const p = req.payload || {};
+    lock.waitLock(20000); // trong try: máy chủ bận thì trả câu báo, không trả trang lỗi
     if (req.action === 'meta') {
       const meta = { ok: true, role: who.role === 'manager' ? 'write' : who.role, perms: perms, user: who.id ? { id: who.id, name: who.name } : null };
       if (perms.data) {
@@ -218,13 +247,6 @@ function doPost(e) {
     if (req.action === 'accounts') return out_(perms.accounts ? { ok: true, accounts: accountList_() } : denied);
     if (req.action === 'accountSave') return out_(perms.accounts ? accountSave_(p, who.id) : denied);
     if (!FILES[p.what] && req.action !== 'meta') return out_({ ok: false, error: 'Thiếu "what"' });
-    if (req.action === 'get') {
-      if (!canRead_(perms, p.what)) return out_(denied);
-      const f = file_(FILES[p.what], false);
-      if (!f) return out_({ ok: true, data: null });
-      const found = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
-      return out_({ ok: true, data: redact_(perms, p.what, p.what === 'marketing' ? withHistory_(found) : found) });
-    }
     if (req.action === 'put') {
       if (!p.data || typeof p.data !== 'object') return out_({ ok: false, error: 'Thiếu dữ liệu' });
       const f = file_(FILES[p.what], true);
@@ -235,6 +257,7 @@ function doPost(e) {
         const pf = file_(prevName, true);
         pf.setContent(old);
       }
+      keepCopy_(p.what, 'truoc-nhap', old, 10); // một bản mỗi ngày: nhập nhầm hai lần liền vẫn còn bản tốt
       f.setContent(JSON.stringify(p.data));
       stamp_(p.what, p.data.updatedAt || new Date().toISOString());
       return out_({ ok: true });
@@ -247,10 +270,13 @@ function doPost(e) {
       const mine = rebase_(p.what, p.changes, p.base, before.items || {}); // đang trong khóa nên không ai chen vào giữa
       const ok = allowed_(perms, p.what, mine, before.items || {}); // chặn theo vai, xét trên bản đã gộp
       if (!ok) return out_(denied);
+      const had = before.items || {};
+      if (!Object.keys(ok.changes).length) return out_({ ok: true, data: redact_(perms, p.what, { v: 1, updatedAt: before.updatedAt || null, items: had }), skipped: ok.skipped }); // không ghi gì thì không đè bản lùi
       const doc = applyPatch_(before, ok.changes, new Date().toISOString());
       if (old && old !== '{}') file_(FILES[p.what].replace('.json', '.prev.json'), true).setContent(old);
-      // lần ghi do nhập file: giữ thêm một bản có ngày giờ, không bị lần ghi sau đè
-      if (p.backup && old && old !== '{}') file_(FILES[p.what].replace('.json', '.truoc-nhap-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json'), true).setContent(old);
+      // lần ghi do nhập file hoặc xóa nhiều: giữ thêm một bản có ngày giờ, không bị lần ghi sau đè
+      const removed = Object.keys(ok.changes).filter(function (id) { return ok.changes[id] === null && id in had; }).length;
+      if (p.backup || removed > 20) keepCopy_(p.what, p.backup ? 'truoc-nhap' : 'truoc-xoa', old, 16);
       f.setContent(JSON.stringify(doc));
       stamp_(p.what, doc.updatedAt);
       return out_({ ok: true, data: redact_(perms, p.what, doc), skipped: ok.skipped });

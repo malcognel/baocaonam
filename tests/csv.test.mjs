@@ -10,3 +10,8 @@ test('ô CSV: vô hạn ghi ∞, không tính được thì để trống, có d
   const line = win.SD.u.toCsv(['a'], [[Infinity, NaN, null, 0, 'x,y']]).split('\r\n')[1];
   assert.equal(line, '∞,,,0,"x,y"');
 });
+
+test('chữ giống công thức bị vô hiệu, số âm và SĐT giữ nguyên', () => {
+  const line = win.SD.u.toCsv(['a'], [['=1+1', '@x', '-abc', -5, '-12,5%', '+84 905']]).split('\r\n')[1];
+  assert.equal(line, `'=1+1,'@x,'-abc,-5,"-12,5%",+84 905`);
+});

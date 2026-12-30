@@ -110,7 +110,7 @@
       allBox = sel ? h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: (e) => { filtered().filter(can).forEach((r) => (e.target.checked ? sel.add(rowId(r)) : sel.delete(rowId(r)))); draw(true); if (opt.onSelect) opt.onSelect(); } }) : null;
       const top = h('tr', null, opt.expand ? h('th', { style: { width: '34px' } }) : null, sel ? h('th', { class: 'pick' }, allBox) : null,
         list.map((c) => {
-          const th = h('th', { class: (c.num ? 'num' : '') + pin(c), title: c.title || '', onclick: () => sortBy(c) }, c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null);
+          const th = h('th', Object.assign({ class: (c.num ? 'num' : '') + pin(c), title: c.title || '', 'aria-sort': sortK === c.k ? (sortDir === 'asc' ? 'ascending' : 'descending') : null, onclick: () => sortBy(c) }, SD.press), c.label, sortK === c.k ? h('span', { class: 'ar' }, sortDir === 'asc' ? '▲' : '▼') : null);
           view.wire(th, c);
           return th;
         }));
@@ -118,11 +118,11 @@
     }
 
     function rowNodes(r) {
-      const tr = h('tr', { class: (opt.onRow && !opt.openKey ? 'click ' : '') + (sel && sel.has(rowId(r)) ? 'sel ' : '') + (opt.rowClass ? opt.rowClass(r) || '' : '') });
+      const tr = h('tr', Object.assign({ class: (opt.onRow && !opt.openKey ? 'click ' : '') + (sel && sel.has(rowId(r)) ? 'sel ' : '') + (opt.rowClass ? opt.rowClass(r) || '' : '') }, opt.onRow && !opt.openKey ? SD.press : null));
       const id = rowId(r);
       if (opt.expand) {
         const can = opt.canExpand ? opt.canExpand(r) : true;
-        tr.append(h('td', null, can ? h('span', { class: 'exp-btn', onclick: (e) => { e.stopPropagation(); open.has(id) ? open.delete(id) : open.add(id); draw(); } }, open.has(id) ? '–' : '+') : null));
+        tr.append(h('td', null, can ? h('span', Object.assign({ class: 'exp-btn', role: 'button', 'aria-expanded': String(open.has(id)), onclick: (e) => { e.stopPropagation(); open.has(id) ? open.delete(id) : open.add(id); draw(); } }, SD.press), open.has(id) ? '–' : '+') : null));
       }
       if (sel && !can(r)) tr.append(h('td', { class: 'pick' }));
       else if (sel) {

@@ -5,8 +5,8 @@
   const C = SD.customers;
 
   /* customer: khách đang sửa (null = thêm mới); taken: các số đã có khách; sources: gợi ý nguồn, tên trường;
-     tags: { list(), pick(ids, onDone, vẽ lại) }; onSave(khóa, form) */
-  C.form = ({ customer, taken, sources, labels, tags, onSave }) => {
+     tags: { list(), pick(ids, onDone, vẽ lại) }; onSave(khóa, form); draft: nội dung đã gõ ở lần lưu lỗi */
+  C.form = ({ customer, taken, sources, labels, tags, onSave, draft }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -20,6 +20,7 @@
       fields: (p.fields || []).map((f) => Object.assign({}, f)),
       tags: [...(p.tags || [])],
     };
+    Object.assign(form, draft);
     const modal = U.editModal(customer ? `Sửa khách ${customer.name || customer.phone}` : 'Thêm khách hàng');
     const { touch } = modal;
     const undo = U.undoStack();

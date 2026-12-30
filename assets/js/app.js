@@ -77,7 +77,6 @@
     localStorage.setItem('bcn_theme', S.theme);
   }
   applyTheme();
-
   function toggleTheme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); render(); }
 
   function render() {
@@ -86,7 +85,7 @@
     let route = ROUTES.find((r) => r.id === S.route) || ROUTES[0];
     if (!SD.perms.canSee(S.perms, route.id)) { S.route = SD.perms.home(S.perms); route = ROUTES.find((r) => r.id === S.route); }
     /* cần đăng nhập: chưa có mã mà cũng không có dữ liệu, hoặc mã hết hiệu lực */
-    const locked = !!S.gateMsg || (!hasData() && !S.settings.cloudKey);
+    const locked = !!S.gateMsg || (!S.settings.cloudKey && (!hasData() || !!S.settings.cloudExpired));
     if (locked || (S.perms.data && !hasData())) {
       let body;
       if (S.loading) body = h('div', { class: 'card', style: { maxWidth: '460px', margin: '12vh auto 0', textAlign: 'center' } }, h('h3', null, 'Đang tải dữ liệu từ Google Drive…'), h('div', { class: 'hint' }, 'Lần đầu có thể mất 10–20 giây. Những lần sau mở nhanh hơn.'));
@@ -120,7 +119,7 @@
       S.perms.data && h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
-    appEl.append(mbar, scrim, SD.sidebar(S), SD.sideGrip(), h('div', { class: 'main' }, top, h('div', { class: 'content' }, tabs, bar.filters ? filterBar(bar) : null, content)));
+    appEl.append(mbar, scrim, SD.sidebar(S), SD.sideGrip(), h('div', { class: 'main', role: 'main' }, top, h('div', { class: 'content' }, tabs, bar.filters ? filterBar(bar) : null, content)));
     root.replaceChildren(appEl); fresh.watch(appEl.querySelector('.content'));
     window.scrollTo(0, 0);
   }
@@ -134,7 +133,9 @@
     const mk = /^#k=(.+)$/.exec(location.hash);
     if (!mk) return false;
     let k = mk[1]; try { k = decodeURIComponent(k); } catch (e) { /* giữ nguyên */ }
-    const n = Object.assign(SD.data.getSettings(), { cloudKey: k.trim(), cloudRole: null, cloudPerms: null, cloudUser: null, cloudOwner: 'link' });
+    const n = SD.data.getSettings();
+    if (n.cloudOwner !== 'link' && (n.cloudOwner || n.cloudKey)) { history.replaceState(null, '', location.pathname + location.search + '#total'); SD.session.signIn(k.trim(), null, 'link'); return true; } // đổi người: xóa bản lưu rồi tải lại
+    Object.assign(n, { cloudKey: k.trim(), cloudRole: null, cloudPerms: null, cloudUser: null, cloudOwner: 'link', cloudExpired: null });
     SD.data.setSettings(n); S.settings = n; S.role = null; S.perms = SD.perms.of(null); S.gateMsg = null;
     history.replaceState(null, '', location.pathname + location.search + '#total');
     return true;
@@ -161,8 +162,7 @@
     } catch (e) {
       console.warn('cloud', e);
       if (/Sai mã/.test(e.message)) {
-        const n = Object.assign(SD.data.getSettings(), { cloudKey: '', cloudRole: null });
-        SD.data.setSettings(n); S.settings = n; S.role = null;
+        await SD.session.expire(); S.settings = SD.data.getSettings(); S.role = null;
         S.gateMsg = 'Phiên đăng nhập không còn hiệu lực. Hãy đăng nhập lại.';
       } else if (empty) S.gateMsg = 'Không tải được dữ liệu: ' + e.message + '. Kiểm tra mạng rồi thử lại.';
       else if (manual) U.toast('Không làm mới được: ' + e.message, 5000);

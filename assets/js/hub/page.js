@@ -29,7 +29,7 @@
       if (!months.includes(flt.month)) flt.month = end ? end.slice(0, 7) : months[0];
       const targets = G.items();
       const orderKeys = SD.orders.analysis.orderKeys;
-      const r = H.report({ days: ads.days, history, lines, targets, m: flt.month, mode: flt.mode, noDouble: flt.noDouble, fee: flt.fee, orderKeys, campBlock: M.campBlock });
+      const r = H.report({ days: ads.days, history, lines, targets, m: flt.month, mode: flt.mode, noDouble: flt.noDouble, fee: flt.fee, full: SD.compare.fullEnd(SD.periods.today(), SD.periods.today(), ads.updatedAt), orderKeys, campBlock: M.campBlock });
       const redraw = () => draw();
       const flip = (key) => () => { flt[key] = !flt[key]; redraw(); };
 

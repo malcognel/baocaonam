@@ -45,6 +45,14 @@
   const h = U.h;
 
   /* trả { el, apply(dòng) → dòng đã lọc }. onChange: vẽ lại bảng */
+  const phone = root.matchMedia ? root.matchMedia('(max-width:1100px)') : { matches: false }; // cùng mốc với filter-sheet.css
+  let closeOpen = null; // đóng bảng lọc đang mở
+  let backing = 0; // popstate do chính mình gọi history.back()
+  if (root.addEventListener) {
+    root.addEventListener('popstate', () => { if (backing) backing--; else if (closeOpen && !(history.state && history.state.fpanel)) closeOpen(true); });
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeOpen && !document.querySelector('.mask,.pop,.dpick,.colpop')) closeOpen(); });
+  }
+
   U.filterPanel = ({ fields, state, onChange }) => {
     const V = SD.vc;
     let rows = [];
@@ -69,7 +77,7 @@
     function drawHead() {
       const on = fields.filter((f) => f !== quick && isOn(f, values[f.k]));
       tools.replaceChildren(...[
-        h('button', { class: 'btn' + (state.open ? ' pri' : ''), type: 'button', 'aria-expanded': String(!!state.open), onclick: () => { state.open = !state.open; grid.hidden = !state.open; drawHead(); } }, U.ico('search'), on.length ? ` Bộ lọc (${on.length})` : ' Bộ lọc'),
+        h('button', { class: 'btn' + (state.open ? ' pri' : ''), type: 'button', 'aria-expanded': String(!!state.open), onclick: () => setOpen(!state.open) }, U.ico('search'), on.length ? ` Bộ lọc (${on.length})` : ' Bộ lọc'),
         ...on.flatMap(chips),
         on.length ? V.clearBtn(() => { Object.keys(values).forEach((k) => delete values[k]); if (search) search.value = ''; drawGrid(); changed(); }) : null,
       ].filter(Boolean));
@@ -90,9 +98,18 @@
     }
     function drawGrid() {
       /* điện thoại: lưới là bảng trượt từ đáy, cần nút đóng (filter-sheet.css) */
-      const done = h('div', { class: 'fdone' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { state.open = false; grid.hidden = true; drawHead(); } }, 'Xong'));
+      const done = h('div', { class: 'fdone' }, h('button', { class: 'btn pri', type: 'button', onclick: () => setOpen(false) }, 'Xong'));
       grid.replaceChildren(...fields.filter((f) => f !== quick).map((f) => h('label', { class: 'ffield' }, h('span', null, f.label), control(f))), done);
     }
+
+    /* điện thoại: bảng trượt đóng được bằng nút Back và Esc, không rời trang */
+    function setOpen(on, fromBack) {
+      state.open = on; grid.hidden = !on; drawHead();
+      closeOpen = on ? (back) => { if (grid.isConnected) setOpen(false, back); } : null;
+      if (on && phone.matches) history.pushState({ fpanel: 1 }, '');
+      else if (!on && !fromBack && history.state && history.state.fpanel) { backing++; history.back(); }
+    }
+    if (state.open) closeOpen = (back) => { if (grid.isConnected) setOpen(false, back); };
 
     grid.hidden = !state.open;
     drawGrid();

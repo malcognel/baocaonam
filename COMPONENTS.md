@@ -191,6 +191,21 @@ Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen N
 | `C.addDays`, `C.dIM` | Cộng ngày, số ngày trong tháng (`calc.js`) | `C.addDays('YYYY-MM-DD', n)`, `C.dIM('YYYY-MM')` | tính toán, moments, Tổng quan chung |
 | `U.dateVN`, `U.dateS`, `U.dtVN` (`util.js`), `SD.dayWord` (`common/day-word.js`, có test) | Mọi chỗ hiện ngày: kèm "Hôm qua, Hôm nay, Ngày mai" hoặc thứ. `U.datePlain` chỉ cho ô gõ tay đọc lại và chỗ đã có cột "Thứ" | `U.dateVN(iso)` → "Thứ 5, 24/12/26"; `U.dateS(iso)` → "T5 24/12" | mọi trang |
 
+## Bàn phím, popup, vùng chạm (`common/a11y.js`)
+
+- `SD.press`: gắn vào phần tử có `onclick` mà không phải button, a, input (`h('div', Object.assign({...}, SD.press))`). Cho Tab tới được, Enter hoặc phím cách là bấm. Thêm `role: 'button'` và `aria-expanded`, `aria-pressed` khi đúng nghĩa; ô tiêu đề bảng không đặt role.
+- `SD.dialog(mask, title)`: `U.modal` đã gọi sẵn (role, aria, nhận focus, đóng thì trả focus). Popup mới đi qua `U.modal`.
+- Tab đi vòng trong popup trên cùng; Esc đóng menu trượt. Bảng lọc trên điện thoại đóng được bằng Back và Esc (`common/filter-panel.js`).
+- Chữ trắng trên `--grad` có `text-shadow`; thêm chỗ mới thì thêm vào cuối `app.css`. Màn cảm ứng nới vùng chạm ở cùng chỗ.
+
+## Ghi dữ liệu dùng chung (chống đè, chống mất)
+
+- Popup và ô sửa trên bảng chụp `seen` (bản đang nhìn) lúc mở rồi truyền vào `commit`: chỉ ô mình đổi mới đè. Đơn: `SD.orders.actions.commit(data, changes, seen)`. Hàng hóa, khách: `{ base: SD.cloudStore.inverse(seen, changes) }`.
+- Lần lưu sau xếp hàng chờ lần trước; lưu lỗi thì mở lại popup với nội dung đã gõ (`C.form({ draft })`, `M.form`).
+- Doanh thu, tồn kho: `cloud.js` (`SD.cloud`); nhập mà chưa đẩy được thì giữ cờ `unpushed` và tự đẩy lại.
+- Đăng xuất, đổi người, mã hết hiệu lực: `SD.session.pending()` hỏi trước khi bỏ đơn chưa gửi; `SD.session.expire()` dọn bản lưu.
+- CSV: `U.toCsv` thêm `'` trước chữ mở đầu `= + - @` để Excel không chạy như công thức.
+
 ## Chưa ghi
 
 `V.card`, `V.banner`, `U.dataTable`, `U.chart`, `U.modal`, `U.toast`, `U.multiPicker` đã dùng chung từ trước, sẽ ghi khi làm đến họ tương ứng.

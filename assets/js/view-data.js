@@ -11,62 +11,6 @@
   let pending = []; // các file đã đọc, chờ áp dụng
   let lastResult = null;
 
-  /* ---------- đồng bộ Drive qua Apps Script ---------- */
-  SD.cloud = {
-    cfg: () => { const s = D.getSettings(); return s.cloudUrl && s.cloudKey ? s : null; },
-    async meta() { const s = this.cfg(); return D.cloudCall(s.cloudUrl, s.cloudKey, 'meta'); },
-    /* chỉ đẩy phần máy này mới hơn Drive: máy đang giữ bản cũ không đè được lên bản mới. Trả về các phần đã đẩy */
-    async push(S) {
-      const s = this.cfg();
-      const m = await this.meta();
-      const mine = (w) => S[w].updatedAt || '';
-      const theirs = (w) => (m[w] && m[w].updatedAt) || '';
-      const newer = ['sales', 'inv'].filter((w) => mine(w) > theirs(w));
-      for (const w of newer) await D.cloudCall(s.cloudUrl, s.cloudKey, 'put', { what: w, data: S[w] });
-      S.onDrive = !['sales', 'inv'].some((w) => mine(w) < theirs(w));
-      return newer;
-    },
-    /* trước khi ghi file mới: lấy bản mới hơn trên Drive về, để ghi chồng lên số mới nhất */
-    async freshen(S) {
-      const m = await this.meta();
-      const need = ['sales', 'inv'].filter((w) => m[w] && (m[w].updatedAt || '') > (S[w].updatedAt || ''));
-      if (need.length) await this.pull(S, need);
-    },
-    /* câu nói số đang xem lấy từ đâu. onDrive: true đã khớp Drive, false máy này mới hơn, chưa có là chưa hỏi được */
-    source(S) {
-      if (S.from.sales !== 'local') return 'dữ liệu đóng gói';
-      if (S.onDrive === true) return 'Google Drive, đã đồng bộ';
-      return S.onDrive === false ? 'máy này mới hơn Drive, chưa đẩy lên' : 'bản lưu trên máy này, chưa kiểm được với Drive';
-    },
-    async pull(S, what) {
-      const s = this.cfg();
-      const out = {};
-      for (const w of what || ['sales', 'inv']) {
-        const r = await D.cloudCall(s.cloudUrl, s.cloudKey, 'get', { what: w });
-        if (r.data) out[w] = r.data;
-      }
-      if (out.sales) { S.sales = out.sales; await D.saveSales(out.sales); S.from.sales = 'local'; }
-      if (out.inv) { S.inv = out.inv; await D.saveInv(out.inv); S.from.inv = 'local'; }
-      S.rebuild();
-      return out;
-    },
-    async autoPull(S) {
-      if (!this.cfg()) return;
-      const m = await this.meta();
-      if (SD.session.apply(S, m)) S.render();
-      if (!S.perms.data) return; // nhân viên không tải số liệu SUNDAY, tồn kho
-      const need = [];
-      if (m.sales && (m.sales.updatedAt || '') > (S.sales.updatedAt || '')) need.push('sales');
-      if (m.inv && (m.inv.updatedAt || '') > (S.inv.updatedAt || '')) need.push('inv');
-      if (need.length) await this.pull(S, need);
-      const on = !['sales', 'inv'].some((w) => (S[w].updatedAt || '') > ((m[w] && m[w].updatedAt) || ''));
-      const changed = on !== S.onDrive;
-      S.onDrive = on;
-      if (need.length) U.toast('Đã tải dữ liệu mới hơn từ Drive.');
-      if (need.length || changed) S.render();
-    },
-  };
-
   /* ---------- đọc file ---------- */
   async function readFiles(files, S) {
     const out = [];
@@ -146,9 +90,10 @@
 
   /* ---------- áp dụng ---------- */
   async function apply(S) {
-    const now = new Date().toISOString();
     const done = [];
-    if (SD.cloud.cfg()) { try { await SD.cloud.freshen(S); } catch (e) { return U.toast('Chưa kiểm được Drive nên chưa ghi gì, để tránh đè số mới hơn. Bấm ghi lại sau: ' + e.message, 7000); } }
+    let lost = [];
+    if (SD.cloud.cfg()) { try { lost = await SD.cloud.freshen(S); } catch (e) { return U.toast('Chưa kiểm được Drive nên chưa ghi gì, để tránh đè số mới hơn. Bấm ghi lại sau: ' + e.message, 7000); } }
+    const now = SD.cloud.stamp(S);
     const bad = (preview) => preview.issues.find((i) => i.level === 'error');
     for (const it of pending) {
       if (!it.include) continue;
@@ -178,15 +123,18 @@
       }
     }
     if (!done.length) return U.toast('Chưa chọn file nào để ghi.');
+    if (lost.length) done.push('Máy khác đã ghi số mới hơn lên Drive: số nhập trước đó trên máy này chưa đẩy được nên đã bị thay. Hãy nhập lại file đó.');
     await D.saveSales(S.sales);
     await D.saveInv(S.inv);
+    const wrote = ['sales', 'inv'].filter((w) => S[w].updatedAt === now); // chỉ phần vừa ghi mới phải nhớ đẩy
+    if (SD.cloud.cfg()) await SD.cloud.keep(wrote);
     S.from.sales = 'local'; S.from.inv = 'local';
     S.onDrive = false; // vừa ghi vào máy, đẩy lên xong mới tính là đã đồng bộ
     S.rebuild();
     pending = [];
     lastResult = done;
     S.render();
-    if (SD.cloud.cfg()) { try { await SD.cloud.push(S); U.toast('Đã ghi và đồng bộ lên Drive.'); } catch (e) { U.toast('Đã ghi trên máy này, nhưng lỗi đồng bộ Drive: ' + e.message, 6000); } } else U.toast('Đã cập nhật dữ liệu.');
+    if (SD.cloud.cfg()) { try { await SD.cloud.push(S); U.toast(S.onDrive ? 'Đã ghi và đồng bộ lên Drive.' : 'Đã ghi trên máy này. Drive đang có bản mới hơn nên chưa đẩy: hãy nhập lại file.', 6000); } catch (e) { U.toast('Đã ghi trên máy này, nhưng lỗi đồng bộ Drive: ' + e.message, 6000); } } else U.toast('Đã cập nhật dữ liệu.');
   }
 
   /* ---------- trang ---------- */
@@ -266,9 +214,12 @@
           const j = JSON.parse(await e.target.files[0].text());
           if (!j.sales || !j.inv) throw new Error('File không đúng định dạng sao lưu.');
           if (!confirm('Thay toàn bộ doanh thu và tồn kho bằng bản sao lưu này' + (SD.cloud.cfg() ? ', trên máy này và trên Google Drive' : '') + '?')) return;
-          const now = new Date().toISOString();
+          if (SD.cloud.cfg()) await SD.cloud.freshen(S); // để mốc của bản khôi phục sau bản đang có trên Drive
+          const now = SD.cloud.stamp(S);
           S.sales = j.sales; S.inv = j.inv; S.sales.updatedAt = now; S.inv.updatedAt = now; S.sales.log = S.sales.log || [];
-          await D.saveSales(S.sales); await D.saveInv(S.inv); S.from = { sales: 'local', inv: 'local' }; S.onDrive = false; S.rebuild(); S.render();
+          await D.saveSales(S.sales); await D.saveInv(S.inv); S.from = { sales: 'local', inv: 'local' }; S.onDrive = false;
+          if (SD.cloud.cfg()) await SD.cloud.keep();
+          S.rebuild(); S.render();
           if (SD.cloud.cfg()) await SD.cloud.push(S);
           U.toast('Đã khôi phục từ bản sao lưu.');
         } catch (err) { U.toast('Lỗi: ' + err.message, 5000); }
@@ -281,7 +232,7 @@
             h('button', { class: 'btn', onclick: () => U.download(`baocao-sao-luu-${stamp}.json`, JSON.stringify({ v: 1, sales: S.sales, inv: S.inv }), 'application/json') }, U.ico('down'), ' Sao lưu (.json)'),
             h('button', { class: 'btn', onclick: () => jsonIn.click() }, U.ico('up'), ' Khôi phục từ sao lưu'), jsonIn,
             h('button', { class: 'btn', title: 'Thay file data/sales.js và data/inventory.js để mở web trên máy này. Đây là số kinh doanh: không đưa lên GitHub công khai', onclick: () => { U.download('sales.js', 'window.__SALES__=' + JSON.stringify(Object.assign({}, S.sales, { log: [] })) + ';\n', 'text/javascript'); setTimeout(() => U.download('inventory.js', 'window.__INVENTORY__=' + JSON.stringify(S.inv) + ';\n', 'text/javascript'), 400); } }, U.ico('down'), ' Xuất data cho web (sales.js + inventory.js)')),
-          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web? Ngay sau đó có thể Hoàn tác.')) { await D.resetLocal(true); sessionStorage.setItem('justReset', '1'); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
+          h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xóa dữ liệu đã import trên máy này và quay về bản đóng gói cùng web? Ngay sau đó có thể Hoàn tác.')) { await D.resetLocal(true, ['orders_base']); sessionStorage.setItem('justReset', '1'); location.reload(); } } }, 'Xóa dữ liệu import trên máy này'))),
         cloudCard(S)));
     };
     draw();

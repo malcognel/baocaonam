@@ -119,7 +119,7 @@
       const grp = (k) => (pMode === 'parent' ? M.parents[k].group : M.prod[k].group);
 
       lay.kpi(h('div', { class: 'grid g3', style: { marginBottom: '14px' } }, ['A', 'B', 'C'].map((c) =>
-        h('div', { class: 'card kpi', style: { cursor: 'pointer', outline: pAbc === c ? '2px solid var(--brand)' : 'none' }, onclick: () => { pAbc = pAbc === c ? 'all' : c; draw(); } },
+        h('div', Object.assign({ class: 'card kpi', role: 'button', style: { cursor: 'pointer', outline: pAbc === c ? '2px solid var(--brand)' : 'none' }, onclick: () => { pAbc = pAbc === c ? 'all' : c; draw(); } }, SD.press),
           h('div', { class: 't' }, 'Hạng ' + c + { A: ' · bán chạy (80% doanh thu)', B: ' · trung bình (15% tiếp)', C: ' · đuôi dài (5% cuối)' }[c]),
           h('div', { class: 'v' }, U.int(counts[c]), h('small', null, pMode === 'parent' ? 'mã cha' : 'mã hàng')),
           h('div', { class: 'd' }, h('span', { class: 'mute' }, `${U.pct0(revs[c] / tot)} doanh thu · ${U.short(revs[c])}`))))));

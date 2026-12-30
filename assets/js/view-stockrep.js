@@ -136,7 +136,7 @@
         return { c, n: ps.length, stock, value: sum(ps, (p) => p.value), cover: v > 0 ? stock / v : stock > 0 ? Infinity : 0, need: ps.filter((p) => NEED.includes(p.status)).length, idle: sum(ps.filter((p) => IDLE.includes(p.status)), (p) => p.value) };
       });
       lay.kpi(h('div', { class: 'grid g3', style: { margin: histGap + ' 0 14px' } }, abcRows.map((a) =>
-        h('div', { class: 'card kpi click' + (F.abc === a.c ? ' sel' : ''), title: 'Bấm để lọc hạng ' + a.c, onclick: () => setF({ abc: F.abc === a.c ? 'all' : a.c }) },
+        h('div', Object.assign({ class: 'card kpi click' + (F.abc === a.c ? ' sel' : ''), role: 'button', title: 'Bấm để lọc hạng ' + a.c, onclick: () => setF({ abc: F.abc === a.c ? 'all' : a.c }) }, SD.press),
           h('div', { class: 't' }, 'Hạng ' + a.c + { A: ' · bán chạy (80% doanh thu)', B: ' · trung bình', C: ' · đuôi dài' }[a.c]),
           h('div', { class: 'v' }, U.short(a.value), h('small', null, ` · ${U.int(a.n)} mã cha`)),
           h('div', { class: 'd' }, h('span', { class: 'mute' }, `${U.pct0(a.value / tot, 0)} giá trị tồn · đủ bán ${coverTxt(a.cover)} ngày · ${U.int(a.need)} mã cần nhập · tồn dư ${U.short(a.idle)}`))))));

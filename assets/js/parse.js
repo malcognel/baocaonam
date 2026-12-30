@@ -178,6 +178,9 @@
       if (yest < to && yest >= period.from) {
         to = yest;
         toSource = 'hôm qua (file ghi cả tháng nhưng chưa hết tháng)';
+      } else if (yest < period.from && to > period.from) { // nhập đúng ngày đầu kỳ: chưa ngày nào đủ
+        to = period.from;
+        toSource = 'ngày đầu kỳ (file ghi cả tháng nhưng mới bắt đầu)';
       }
     }
     return {

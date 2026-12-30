@@ -133,6 +133,17 @@
     return '';
   }
 
-  SD.customers = { PROFILE, STATUS, GENDERS, keyOf, phoneText, metrics, topGoods, build, buildAt, trend, record, validate };
+  /* thay đổi cần ghi và bản gốc để máy chủ gộp theo ô.
+     seen: hồ sơ lúc mở popup hay lúc vẽ bảng; was: dòng trước khi sửa ô (khách chưa có hồ sơ thì dòng đó là gốc) */
+  function change(key, form, seen, was, now) {
+    const id = PROFILE + key;
+    const before = seen.items[id] || (seen.gone || {})[id] || null;
+    return {
+      changes: { [id]: record(key, form, seen.items[id], now) },
+      base: { [id]: before || (was ? record(key, was, undefined, now) : null) },
+    };
+  }
+
+  SD.customers = { PROFILE, STATUS, GENDERS, keyOf, phoneText, metrics, topGoods, build, buildAt, trend, record, change, validate };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.customers;
 })(typeof window !== 'undefined' ? window : globalThis);

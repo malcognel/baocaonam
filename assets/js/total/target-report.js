@@ -93,7 +93,7 @@
       const rows = lines.map((g) => {
         const r = g.rows[at];
         const done = r.actual !== null && r.target ? r.actual / r.target : null;
-        const pace = now && r.target ? (r.actual || 0) / (r.target * (r.share || 1)) : null;
+        const pace = now && r.target && r.actual !== null ? r.actual / (r.target * (r.share || 1)) : null; // chưa có số thì chưa chấm
         return { label: g.label, strong: g.strong, target: r.target, actual: r.actual, done, gap: done === null ? null : r.actual - r.target,
           pace, ly: r.ly, up: r.ly && r.actual !== null ? r.actual / r.ly - 1 : null, grade: TG.grade(now ? pace : done) };
       });

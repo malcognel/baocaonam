@@ -84,7 +84,7 @@
       copy: () => { const r = picked()[0]; if (r) S.editVoucher({ voucher: record(r), copy: true, edits, write }); },
       edit: () => { const r = picked()[0]; if (r) view(r); },
       remove,
-      reload: async () => { await SD.daily.sync(); redraw(); },
+      reload: async () => { await SD.daily.reload(); redraw(); },
       export: may.export ? () => (grid ? grid.exportCsv() : U.toast('Chưa có dữ liệu để xuất.')) : null,
       columns: (at) => grid && grid.columns(at),
     });

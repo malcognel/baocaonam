@@ -53,18 +53,17 @@
       for (const { src, plan } of plans) {
         plan.levels.find((x) => x.key === flt.level).months.forEach((v, i) => {
           const m = `${flt.year}-${String(i + 1).padStart(2, '0')}`;
-          /* tháng đã qua: chỉ điền chỗ còn trống, không viết lại mục tiêu đã đặt */
-          if (m < now && (goals.items()[m] || {})[src] > 0) return;
+          /* nút lưu cả năm chỉ điền chỗ còn trống, không viết lại mục tiêu đã đặt (đổi thì sửa từng tháng) */
+          if ((goals.items()[m] || {})[src] > 0) return;
           if (!(v > 0)) return;
           (changes[m] = changes[m] || {})[src] = v;
           total[src] = (total[src] || 0) + v;
         });
       }
-      const old = Object.keys(changes).filter((m) => SRC.some((k) => (goals.items()[m] || {})[k] > 0 && changes[m][k] !== undefined));
       const what = Object.entries(total).map(([src, v]) => `${TG.SOURCES[src].name} ${U.short(v)}`).join(', ');
       const late = flt.year <= year0 ? ' Đây là mục tiêu lập hồi cứu, chỉ dùng số đến 31/12 năm trước.' : '';
       if (!what) return U.toast('Không có tháng nào để lưu.');
-      if (!confirm(`Lưu mục tiêu ${flt.year}, mức ${level.name}: ${what} (chưa VAT)?${late}${old.length ? ` ${old.length} tháng đã đặt sẽ bị ghi đè.` : ''} Ngay sau đó có thể Hoàn tác.`)) return undefined;
+      if (!confirm(`Lưu mục tiêu ${flt.year}, mức ${level.name}: ${what} (chưa VAT)?${late} Mục tiêu đã đặt được giữ nguyên. Ngay sau đó có thể Hoàn tác.`)) return undefined;
       goals.save(changes, `Đã lưu mục tiêu ${flt.year}${late ? ' (lập hồi cứu)' : ''}`, draw);
       return undefined;
     }
@@ -118,7 +117,7 @@
         V.kpi({ title: 'Cần mỗi tháng còn lại', value: s.perMonth === null ? '–' : U.short(s.perMonth), sub: s.left ? `còn ${s.left} tháng` : 'hết năm' }));
       const unsaved = proposed && canEdit && plans.length ? h('div', { class: 'card' },
         h('div', null, `${proposed} tháng của ${flt.year} chưa lưu mục tiêu, đang hiện số đề xuất${flt.year <= year0 ? ' lập hồi cứu (chỉ dùng doanh thu đến 31/12/' + (flt.year - 1) + ')' : ''}.`),
-        h('div', { style: { marginTop: '8px' } }, U.btn('check', `Lưu mức ${plans[0].plan.levels.find((x) => x.key === flt.level).name} cho ${flt.year}`, () => save(plans), 'pri'))) : '';
+        h('div', { style: { marginTop: '8px' } }, U.btn('check', `Lưu mức ${plans[0].plan.levels.find((x) => x.key === flt.level).name} cho chỗ chưa đặt`, () => save(plans), 'pri'))) : '';
       /* thứ tự khối do V.page giữ (COMPONENTS.md, Chuẩn xếp trang) */
       root.replaceChildren();
       const lay = V.page(root);
