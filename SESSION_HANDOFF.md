@@ -1,35 +1,41 @@
-# Bàn giao phiên (cập nhật 28/12/2026)
+# Bàn giao phiên (cập nhật 30/12/2026)
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
-## Điểm tiếp nối (29/12, đọc mục này trước)
-- Web đã đẩy và khớp: commit `035a161`, version `20261229072036`; 266 test đạt. Mục này ghi sau đó, chưa commit.
-- Apps Script chiều 29/12: cả 5 file đã khớp repo `035a161`, Deploy Version 23. Web thật tải và đồng bộ được, `syncCukcukToday` chạy tay trả `ok:true`. Chưa thử đăng nhập mã 6 số bằng code mới; lỗi thì chọn lại Version 20.
-- `Untitled.gs` trên dự án = `CukCuk.gs` của repo cộng 4 hàm dò API (`probeCukcuk`, `inspectCukcuk`, `probe2Cukcuk`, `inspectDetailCukcuk`): sửa sau này thì gộp, đừng dán đè.
-- CukCuk trả `Success: true`, 0 hóa đơn khi chưa có dữ liệu (đã thử 29/12).
-- Có một việc ngoài web app (thẩm định kế hoạch quảng cáo): tài liệu nằm ở thư mục `Báo cáo năm`, ngoài repo này.
+## Điểm tiếp nối (30/12, đọc mục này trước)
+- Web: version `20261230023346`, `main` tới `aea9e84` đã đẩy; 280/280 test đạt. Apps Script Deploy Version 24 (lỗi thì chọn lại 23).
+- `Untitled.gs` trên dự án = `CukCuk.gs` của repo cộng 4 hàm dò API (`probeCukcuk`, `inspectCukcuk`, `probe2Cukcuk`, `inspectDetailCukcuk`): sửa thì gộp, đừng dán đè.
+- CukCuk trả `Success: true`, 0 hóa đơn khi chưa có dữ liệu.
+- Việc ngoài web app (thẩm định kế hoạch quảng cáo): tài liệu ở thư mục `Báo cáo năm`, ngoài repo này.
+
+### Làm tiếp
+- Chưa thử trên web thật: đăng nhập mã 6 số bằng code mới (lỗi thì chọn lại Deploy cũ); hai máy sửa cùng lúc.
+- Backfill moments đã xong: trigger `backfillCukcuk` chạy không làm gì, xóa được (hỏi người dùng trước).
+- Người dùng tự làm: cấp `pages_read_engagement` cho `META_TOKEN`; xem hồ sơ Shopee Open Platform; bấm lưu mục tiêu lên Drive.
+- File quá 200 dòng chưa tách, trong đó `view-total.js`, `view-moments.js` (tách thì trình kế hoạch trước).
 
 ## moments 2023 (30/12)
-- `MOM_BF_START` = `2023-06-30` (ngày đầu CukCuk có hóa đơn), đã sửa trên Apps Script thật; trigger đã kéo xong 30/06–31/12/2023, chỉ tổng theo ngày. `CukCuk.gs` trong repo sửa cùng, đã đẩy. Bản lưu trước khi kéo: `moments-sales.truoc-2023-2026-12-30.json` trên Drive.
+- `MOM_BF_START` = `2023-06-30` (ngày đầu CukCuk có hóa đơn), đã sửa trên Apps Script thật và repo; đã kéo đủ 30/06–31/12/2023, chỉ tổng theo ngày.
+- CukCuk không tách VAT cho 2023–2025: số "chưa VAT" của moments ba năm này bằng số gồm VAT.
+- Bản lưu trước khi kéo: `moments-sales.truoc-2023-2026-12-30.json` trên Drive.
 
 ## Bảng bán hàng ở hai trang Theo kỳ (30/12, đã đẩy)
-- Tổng quan chung: "Bán gì" và "Bán hàng từng ngày" ngay dưới bản đồ nhiệt (`total/sold-period.js`). SUNDAY: bỏ Top 15, thay bằng "Chi tiết mặt hàng" và "Doanh thu từng ngày" (`sunday/period-tables.js`). Bung ra mã cha rồi mã con. 280 test đạt, đã xem trên máy chủ thử.
+- Tổng quan chung: "Bán gì" và "Bán hàng từng ngày" ngay dưới bản đồ nhiệt (`total/sold-period.js`). SUNDAY: bỏ Top 15, thay bằng "Chi tiết mặt hàng" và "Doanh thu từng ngày" (`sunday/period-tables.js`). Bung ra mã cha rồi mã con.
+- Đã bấm thử nút + trên web thật (máy tính; khổ 375 px ở bảng từng ngày). Điện thoại thật chưa thử. Bảng mặt hàng trên điện thoại phải vuốt ngang.
 
-## Chống ghi đè hai máy (30/12, đã đẩy, Deploy Version 24; lỗi thì chọn lại Version 23)
-- `Code.gs` gộp theo từng ô khi `patch` có `base`; web gửi `base` ở Sản phẩm, Khách, Mục tiêu, tag quảng cáo, đồng bộ đơn; đơn gõ tay gộp như đơn từ file. 274 test đạt, đã mô phỏng hai máy với Drive giả.
-- Chưa thử sửa đồng thời trên web thật bằng hai máy.
+## Chống ghi đè hai máy (30/12, đã đẩy)
+- `Code.gs` gộp theo từng ô khi `patch` có `base`; web gửi `base` ở Sản phẩm, Khách, Mục tiêu, tag quảng cáo, đồng bộ đơn; đơn gõ tay gộp như đơn từ file.
 - Còn: cùng một ô hoặc cùng một danh sách (dòng hàng, địa chỉ) thì máy sau thắng; Hoàn tác ở trang Đơn hàng chưa đổi.
 
 ## Audit và sửa lỗi (29/12)
 - Web: ghi đơn đọc lại bản trên máy trước khi vá (tab cũ không xóa đơn trên Drive); ghi chú popup Online; tự vẽ lại moments không mất số khi đang bận; mục tiêu SUNDAY cũ; ngày 1 đầu tháng không so %; dự báo moments chỉ tính ngày đã hết; không ghi file Excel khi chưa kiểm được Drive.
 - Apps Script: bản sửa đã đưa vào dự án thật (xem mục trên).
-- Chưa làm: hai cách đề xuất mục tiêu cho cùng tháng (chờ chọn); % Online còn tính cả hôm nay chưa hết; sửa cùng một bản ghi ở hai máy thì máy sau đè; nhịp Ký gửi; bộ lọc Tồn kho chưa áp mọi bảng.
+- Chưa làm: hai cách đề xuất mục tiêu cho cùng tháng (chờ chọn); % Online còn tính cả hôm nay chưa hết; nhịp Ký gửi; bộ lọc Tồn kho chưa áp mọi bảng.
 
 ## Điểm tiếp nối (28/12)
 
 - Hồ sơ Shopee Open Platform hẹn duyệt 28/12/2026: kiểm kết quả.
-- Chưa tìm nguyên nhân: cùng khoảng ngày, % tăng giảm Online ở Tổng quan chung (file doanh thu) và ở trang Doanh số Online (file đơn hàng) trái chiều nhau.
-- Chờ người dùng: bấm lưu mục tiêu lên Drive; deploy Apps Script (`Rules.gs`, `MarketingAds.gs`); cấp quyền Meta `pages_read_engagement`.
+- % Online ở Tổng quan chung và ở Doanh số Online khác nguồn: người dùng đã chốt không cần khớp, đừng nêu lại.
 - Thử trên máy: `node tools/serve-api.mjs` (chỉ đọc; chưa commit, cách dùng ghi đầu file). Chưa thử trên điện thoại thật.
 
 ## Đã làm (27–28/12, đợt 13: popup, thứ tự cửa hàng)
@@ -100,7 +106,7 @@
 - Sửa lỗi popup khuyến mãi, ảnh quảng cáo, che nhầm ghi chú khuyến mãi (xem git log).
 
 ## Còn dở sau audit
-- Cần deploy Apps Script: `Rules.gs` (ghi chú khuyến mãi), `MarketingAds.gs` (giữ ảnh thật). Ảnh bài còn cần quyền `pages_read_engagement`.
+- Apps Script đã deploy đủ (29/12). Ảnh bài còn cần quyền `pages_read_engagement`.
 - Chưa nhập file 4 năm vào web thật. Không nhập file CSV gộp 2023–2026 (cột lệch kênh).
 - Kế toán cần xác nhận: tháng 01/2026 file còn lẫn hóa đơn gồm VAT; 6 tháng đầu 2023 thuế suất 10% trong khi web chia 1,08.
 - `put` trên Apps Script chưa kiểm phiên bản; chặn ghi đè hiện chỉ ở phía web.
