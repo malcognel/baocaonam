@@ -49,7 +49,7 @@
     return Object.keys(out).length ? out : undefined;
   }
   const rebase = (changes, base, server) => Object.fromEntries(Object.entries(changes).map(([k, v]) => {
-    if (!k.startsWith('edit:') || v === null) return [k, v];
+    if (k.startsWith('log:') || v === null) return [k, v];
     const merged = merge3(base[k], v, server[k]);
     return [k, merged === undefined ? null : merged];
   }));
@@ -96,7 +96,9 @@
     const pending = !canWrite ? {} : base ? rebase(diff(base, local), base, doc.items) : firstChanges(local, doc.items);
     if (Object.keys(pending).length) {
       const backup = await D.kvGet(BACKUP);
-      doc = await cloud.save(pending, backup ? { backup: true } : null);
+      // base: bản vừa đọc; máy khác ghi chen vào giữa thì máy chủ gộp theo đó
+      const seenBase = Object.fromEntries(Object.keys(pending).map((k) => [k, doc.items[k] || null]));
+      doc = await cloud.save(pending, { base: seenBase, backup: !!backup });
       if (backup) await D.kvSet(BACKUP, false);
     }
     // máy chủ bỏ thay đổi vai này không được làm: bản trên máy quay về đúng Drive

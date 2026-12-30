@@ -26,6 +26,36 @@
 const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json', customers: 'customers.json', marketing: 'marketing.json', targets: 'targets.json', adtags: 'ad-tags.json' };
 const RECORDS = ['products', 'orders', 'customers', 'targets', 'adtags']; // tệp dạng { items: { id: bản ghi } }, ghi từng bản ghi bằng "patch"
 
+/* ---------- hai máy sửa cùng một bản ghi: gộp theo từng ô ---------- */
+function same_(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+function plain_(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+/** was: bản máy gửi đã thấy trước khi sửa; mine: bản máy đó muốn ghi; now: bản đang có. Cùng một ô: người lưu sau thắng */
+function merge3_(was, mine, now) {
+  if (same_(now, was)) return mine;
+  if (same_(mine, was)) return now;
+  if (!plain_(mine) || !plain_(now)) return mine;
+  const base = plain_(was) ? was : {};
+  const out = {};
+  Object.keys(Object.assign({}, now, mine)).forEach(function (k) {
+    const v = merge3_(base[k], mine[k], now[k]);
+    if (v !== undefined) out[k] = v;
+  });
+  return Object.keys(out).length ? out : undefined;
+}
+/** changes dựng lại trên bản đang có. base { id: bản ghi | null } do web gửi kèm; web bản cũ không gửi thì ghi như trước */
+function rebase_(what, changes, base, items) {
+  const out = {};
+  Object.keys(changes).forEach(function (id) {
+    const mine = changes[id];
+    if (mine === null || !base || !(id in base)) { out[id] = mine; return; }
+    const v = merge3_(base[id] === null ? undefined : base[id], mine, items[id]);
+    // mục tiêu: tổng SUNDAY là tổng 3 cửa hàng, gộp xong phải cộng lại
+    if (what === 'targets' && v && v.off > 0 && v.kg > 0 && v.onl > 0) v.sd = v.off + v.kg + v.onl;
+    out[id] = v === undefined ? null : v;
+  });
+  return out;
+}
+
 /** áp changes { id: bản ghi | null (xóa) } lên tệp bản ghi */
 function applyPatch_(doc, changes, now) {
   const items = Object.assign({}, doc && doc.items);
@@ -214,7 +244,8 @@ function doPost(e) {
       const f = file_(FILES[p.what], true);
       const old = f.getBlob().getDataAsString('UTF-8');
       const before = old ? JSON.parse(old) : {};
-      const ok = allowed_(perms, p.what, p.changes, before.items || {}); // chặn theo vai
+      const mine = rebase_(p.what, p.changes, p.base, before.items || {}); // đang trong khóa nên không ai chen vào giữa
+      const ok = allowed_(perms, p.what, mine, before.items || {}); // chặn theo vai, xét trên bản đã gộp
       if (!ok) return out_(denied);
       const doc = applyPatch_(before, ok.changes, new Date().toISOString());
       if (old && old !== '{}') file_(FILES[p.what].replace('.json', '.prev.json'), true).setContent(old);
@@ -231,3 +262,5 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { rebase: rebase_, applyPatch: applyPatch_ };

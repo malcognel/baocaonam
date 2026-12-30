@@ -7,7 +7,7 @@
   const selected = new Set();
   const table = { f: {} }; // giữ từ khóa, bộ lọc cột, thứ tự, trang khi vẽ lại
   const detail = { open: false, values: {} }; // bộ lọc chi tiết
-  let undo = null; // { message, changes }
+  let undo = null; // { message, changes, sent }
 
   /* địa chỉ trong hồ sơ của một số điện thoại, cho phiếu đơn hàng; lần đầu mỗi phiên thì đọc Drive */
   C.savedAddresses = async (tel) => {
@@ -40,8 +40,8 @@
       busy = true;
       const back = SD.cloudStore.inverse(doc, changes);
       try {
-        doc = await store().save(changes, opt);
-        undo = message ? { message, changes: back } : null;
+        doc = await store().save(changes, Object.assign({ base: back }, opt));
+        undo = message ? { message, changes: back, sent: changes } : null;
         busy = false; draw();
         return true;
       } catch (e) {
@@ -164,7 +164,7 @@
       alerts.replaceChildren(...[
         note,
         problem ? V.banner('err', `Chưa đọc được hồ sơ khách: ${problem}. Số liệu từ đơn hàng vẫn đúng; chưa lưu được hồ sơ.`) : null,
-        undo ? V.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, ''); }) : null,
+        undo ? V.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', { base: u.sent }); }) : null,
       ].filter(Boolean));
       top.replaceChildren(C.kpis(data, orders, doc.items, SD.periods.today()));
       drawList();

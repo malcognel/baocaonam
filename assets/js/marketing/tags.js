@@ -38,14 +38,14 @@
   let doc = null;
   let goods = null; // danh mục hàng, để chọn được cả món chưa bán lần nào
   let fault = null;
-  let undo = null; // { message, changes }
+  let undo = null; // { message, changes, sent }
   const store = () => SD.cloudStore.store('adtags');
 
-  async function commit(changes, message, redraw) {
+  async function commit(changes, message, redraw, base) {
     const back = SD.cloudStore.inverse(doc || SD.cloudStore.empty(), changes);
     try {
-      doc = await store().save(changes);
-      undo = message ? { message, changes: back } : null;
+      doc = await store().save(changes, { base: base || back });
+      undo = message ? { message, changes: back, sent: changes } : null;
     } catch (e) { SD.u.toast('Chưa lưu được: ' + e.message, 7000); }
     redraw();
   }
@@ -64,7 +64,7 @@
     watch: (host, redraw) => SD.live.watch('adtags', host, async () => { doc = await store().pull(); redraw(); }),
     undoBanner(redraw) {
       if (!undo) return null;
-      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw); });
+      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw, u.sent); });
     },
     /* danh sách chọn: hàng đã bán online (bán nhiều đứng trước), rồi hàng trong danh mục chưa có đơn online */
     options(names) {

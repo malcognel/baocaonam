@@ -2,9 +2,21 @@
 
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
+## Điểm tiếp nối (29/12, đọc mục này trước)
+- Web đã đẩy và khớp: commit `035a161`, version `20261229072036`; 266 test đạt. Mục này ghi sau đó, chưa commit.
+- Apps Script chiều 29/12: cả 5 file đã khớp repo `035a161`, Deploy Version 23. Web thật tải và đồng bộ được, `syncCukcukToday` chạy tay trả `ok:true`. Chưa thử đăng nhập mã 6 số bằng code mới; lỗi thì chọn lại Version 20.
+- `Untitled.gs` trên dự án = `CukCuk.gs` của repo cộng 4 hàm dò API (`probeCukcuk`, `inspectCukcuk`, `probe2Cukcuk`, `inspectDetailCukcuk`): sửa sau này thì gộp, đừng dán đè.
+- CukCuk trả `Success: true`, 0 hóa đơn khi chưa có dữ liệu (đã thử 29/12).
+- Có một việc ngoài web app (thẩm định kế hoạch quảng cáo): tài liệu nằm ở thư mục `Báo cáo năm`, ngoài repo này.
+
+## Chống ghi đè hai máy (30/12, đã đẩy, Deploy Version 24; lỗi thì chọn lại Version 23)
+- `Code.gs` gộp theo từng ô khi `patch` có `base`; web gửi `base` ở Sản phẩm, Khách, Mục tiêu, tag quảng cáo, đồng bộ đơn; đơn gõ tay gộp như đơn từ file. 274 test đạt, đã mô phỏng hai máy với Drive giả.
+- Chưa thử sửa đồng thời trên web thật bằng hai máy.
+- Còn: cùng một ô hoặc cùng một danh sách (dòng hàng, địa chỉ) thì máy sau thắng; Hoàn tác ở trang Đơn hàng chưa đổi.
+
 ## Audit và sửa lỗi (29/12)
 - Web: ghi đơn đọc lại bản trên máy trước khi vá (tab cũ không xóa đơn trên Drive); ghi chú popup Online; tự vẽ lại moments không mất số khi đang bận; mục tiêu SUNDAY cũ; ngày 1 đầu tháng không so %; dự báo moments chỉ tính ngày đã hết; không ghi file Excel khi chưa kiểm được Drive.
-- Apps Script: `CukCuk.gs`, `Code.gs` trong repo ĐÃ SỬA nhưng CHƯA dán vào dự án thật. Dán xong phải Deploy. Trước khi dán, so với `Untitled.gs` đang chạy và thử CukCuk trả gì khi một ngày chưa có hóa đơn (nếu `Success: false` thì `cukcukBody_` sẽ ném lỗi).
+- Apps Script: bản sửa đã đưa vào dự án thật (xem mục trên).
 - Chưa làm: hai cách đề xuất mục tiêu cho cùng tháng (chờ chọn); % Online còn tính cả hôm nay chưa hết; sửa cùng một bản ghi ở hai máy thì máy sau đè; nhịp Ký gửi; bộ lọc Tồn kho chưa áp mọi bảng.
 
 ## Điểm tiếp nối (28/12)

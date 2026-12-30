@@ -1,5 +1,6 @@
 /* Kho bản ghi trên Google Drive (hàng hóa, sau này là đơn hàng).
-   Đọc cả bộ; ghi chỉ gửi những bản ghi thay đổi (action "patch") để máy khác không bị đè.
+   Đọc cả bộ; ghi chỉ gửi những bản ghi thay đổi (action "patch") để máy khác không bị đè;
+   kèm base (bản đã thấy trước khi sửa) để máy chủ gộp theo từng ô.
    Máy giữ một bản sao trong IndexedDB để mở nhanh. */
 (function (root) {
   'use strict';
@@ -40,7 +41,7 @@
     return {
       cached: async () => (await SD.data.kvGet(key).catch(() => null)) || empty(),
       pull: () => call('get'),
-      save: (changes, opt) => call('patch', Object.assign({ changes }, opt)), // opt.backup: máy chủ sao lưu tệp trước khi ghi
+      save: (changes, opt) => call('patch', Object.assign({ changes }, opt)), // opt.base: inverse(doc, changes); opt.backup: máy chủ sao lưu tệp trước khi ghi
     };
   }
 

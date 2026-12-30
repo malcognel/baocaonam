@@ -6,20 +6,20 @@
   const H = SD.hub;
   let doc = null;
   let problem = null;
-  let undo = null; // { message, changes }
+  let undo = null; // { message, changes, sent }
 
   const store = () => SD.cloudStore.store('targets');
   const mayRead = () => SD.perms.canSee(SD.state.perms, 'd-hub');
 
   /* note: ghi chú của dòng nhật ký (ví dụ Hoàn tác) */
-  async function commit(changes, message, redraw, note) {
+  async function commit(changes, message, redraw, note, base) {
     const user = SD.state.settings.cloudUser;
     const entry = SD.target.changeLog(H.goals.items(), changes, { at: new Date().toISOString(), by: user ? user.name : SD.perms.roleName(SD.state.role) || 'Quản lý', note: note || message });
     const back = SD.cloudStore.inverse(doc || SD.cloudStore.empty(), changes);
     if (entry) changes = Object.assign({ ['log:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)]: entry }, changes); // hoàn tác không xóa nhật ký
     try {
-      doc = await store().save(changes);
-      undo = message ? { message, changes: back } : null;
+      doc = await store().save(changes, { base: base || back });
+      undo = message ? { message, changes: back, sent: changes } : null;
     } catch (e) { SD.u.toast('Chưa lưu được: ' + e.message, 7000); }
     redraw();
   }
@@ -68,7 +68,7 @@
     },
     undoBanner(redraw) {
       if (!undo) return null;
-      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw, 'Hoàn tác'); });
+      return SD.vc.undoBanner([undo.message], () => { const u = undo; undo = null; commit(u.changes, '', redraw, 'Hoàn tác', u.sent); });
     },
   };
 })();

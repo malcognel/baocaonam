@@ -7,7 +7,7 @@
   const selected = new Set();
   /* giữ từ khóa, bộ lọc cột, thứ tự, trang khi vẽ lại. Mặc định ẩn hàng ngừng kinh doanh như mshopkeeper */
   const table = { f: { state: 'on|new' } };
-  let undo = null; // { message, changes }
+  let undo = null; // { message, changes, sent }: hoàn tác lấy bản vừa ghi (sent) làm gốc để giữ ô máy khác đã sửa
   const detail = { open: false, values: {} }; // bộ lọc chi tiết
   let doneBy = null; // mốc Drive ngay sau thay đổi của máy này
 
@@ -39,8 +39,8 @@
       busy = true;
       const back = SD.cloudStore.inverse(doc, changes);
       try {
-        doc = await store().save(changes, opt);
-        undo = message ? { message, changes: back } : null;
+        doc = await store().save(changes, Object.assign({ base: back }, opt));
+        undo = message ? { message, changes: back, sent: changes } : null;
         doneBy = doc.updatedAt;
         problem = null;
         busy = false; draw();
@@ -163,7 +163,7 @@
       ];
       notice.replaceChildren(...[
         problem ? V.banner('err', 'Không đọc được danh sách trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,
-        undo ? V.undoBanner([undo.message], async () => { const u = undo; if (await commit(u.changes)) U.toast('Đã hoàn tác.'); }) : null,
+        undo ? V.undoBanner([undo.message], async () => { const u = undo; if (await commit(u.changes, undefined, { base: u.sent })) U.toast('Đã hoàn tác.'); }) : null,
       ].filter(Boolean));
       drawList();
     }
