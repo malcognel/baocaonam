@@ -18,7 +18,7 @@
       try {
         if (f.size > 2e6) { U.toast(`Đang đọc ${f.name}, file lớn có thể mất một phút…`, 8000); await new Promise((r) => setTimeout(r, 60)); }
         const buf = new Uint8Array(await f.arrayBuffer());
-        const p = SD.parse.detectAndParse(XLSX, buf, f.name, { today: todayISO() });
+        const p = SD.parse.detectAndParse(await SD.excel(), buf, f.name, { today: todayISO() });
         if (p.kind === 'sales') out.push({ kind: 'sales', parsed: p, info: D.previewSales(S.sales, p), include: true, to: p.cover.to });
         else if (p.kind === 'sales-multi') out.push({ kind: 'multi', parsed: p, include: true, infos: p.items.map((it) => D.previewSales(S.sales, it)) });
         else out.push({ kind: 'inv', parsed: p, info: D.previewInventory(S.inv, p), include: true, asOf: p.asOf || todayISO() });

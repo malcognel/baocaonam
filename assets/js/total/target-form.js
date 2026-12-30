@@ -9,10 +9,10 @@
   const TG = SD.target;
   const MIL = 1e6;
 
-  TG.form = ({ S, src, sources, month, months, saved, canEdit, onSave }) => {
+  TG.form = ({ S, src, sources, month, months, saved, canEdit, onSave, draft }) => {
     const modal = U.editModal('Mục tiêu doanh thu tháng');
     const body = h('div');
-    const typed = {}; // 'tháng|nguồn' → chữ đang gõ (triệu đồng)
+    const typed = Object.assign({}, draft); // 'tháng|nguồn' → chữ đang gõ (triệu đồng); draft: số của lần lưu lỗi
     let cur = src, m = month;
 
     const key = (k) => m + '|' + k;
@@ -66,10 +66,11 @@
       const say = list.map((mm) => `${U.monthVN(mm)}: ` + Object.entries(changes[mm]).map(([k, v]) => `${TG.SOURCES[k].name} ${v === null ? 'bỏ mục tiêu' : U.short(v)}`).join(', ')).join('; ');
       if (!confirm(`Lưu mục tiêu?\n${say}`)) return undefined;
       modal.close();
-      return onSave(changes);
+      return Promise.resolve(onSave(changes)).then((ok) => { if (ok === false) TG.form({ S, src: cur, sources, month: m, months, saved, canEdit, onSave, draft: typed }); });
     }
 
     draw();
     modal.open(body);
+    if (draft) modal.touch();
   };
 })();

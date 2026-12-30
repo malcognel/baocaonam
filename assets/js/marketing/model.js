@@ -17,17 +17,19 @@
   function derive(x) {
     return Object.assign(x, {
       cir: x.spend ? ratio(x.spend, x.sale) : null, cpo: x.spend ? ratio(x.spend, x.orders) : null, aov: ratio(x.sale, x.orders),
-      cpmsg: x.spend ? ratio(x.spend, x.msgs) : null, cr: ratio(x.orders, x.msgs), ctr: ratio(x.clicks, x.impr),
+      cpmsg: x.chatSpend ? ratio(x.chatSpend, x.chatMsgs) : null, cr: ratio(x.orders, x.msgs), ctr: ratio(x.clicks, x.impr),
     });
   }
 
   /* cộng các ngày trong want: số quảng cáo của khối và đơn (đã bỏ đơn hủy) */
   function add(days, lines, want, block, orderKeys) {
-    const x = { spend: 0, impr: 0, clicks: 0, msgs: 0, sale: 0, units: 0 };
+    /* chat*: chỉ chiến dịch không chạy cho Shopee, để giá tin nhắn không bị tiền Shopee (gần như không ra tin) đẩy lên */
+    const x = { spend: 0, impr: 0, clicks: 0, msgs: 0, chatSpend: 0, chatMsgs: 0, sale: 0, units: 0 };
     for (const d of want) {
       for (const [name, spend, impr, clicks, msgs] of days[d] || []) {
         if (!inBlock(block, campBlock(name))) continue;
         x.spend += spend; x.impr += impr; x.clicks += clicks; x.msgs += msgs;
+        if (campBlock(name) === 'social') { x.chatSpend += spend; x.chatMsgs += msgs; }
       }
     }
     const set = new Set(want);

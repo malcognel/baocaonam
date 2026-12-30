@@ -5,7 +5,7 @@
   const PREVIEW = 8;
 
   async function readFile(file) {
-    const rows = await M.readSheet(XLSX, file);
+    const rows = await M.readSheet(await SD.excel(), file);
     if (rows.length < 2) throw new Error('File không có dòng hàng hóa nào.');
     return rows;
   }

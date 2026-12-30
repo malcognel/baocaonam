@@ -11,17 +11,19 @@
   const store = () => SD.cloudStore.store('targets');
   const mayRead = () => SD.perms.canSee(SD.state.perms, 'd-hub');
 
-  /* note: ghi chú của dòng nhật ký (ví dụ Hoàn tác) */
+  /* note: ghi chú của dòng nhật ký (ví dụ Hoàn tác). Trả false khi lưu lỗi để popup mở lại, giữ số đã gõ */
   async function commit(changes, message, redraw, note, base) {
     const user = SD.state.settings.cloudUser;
     const entry = SD.target.changeLog(H.goals.items(), changes, { at: new Date().toISOString(), by: user ? user.name : SD.perms.roleName(SD.state.role) || 'Quản lý', note: note || message });
     const back = SD.cloudStore.inverse(doc || SD.cloudStore.empty(), changes);
     if (entry) changes = Object.assign({ ['log:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)]: entry }, changes); // hoàn tác không xóa nhật ký
+    let ok = true;
     try {
       doc = await store().save(changes, { base: base || back });
       undo = message ? { message, changes: back, sent: changes } : null;
-    } catch (e) { SD.u.toast('Chưa lưu được: ' + e.message, 7000); }
+    } catch (e) { ok = false; SD.u.toast('Chưa lưu được: ' + e.message, 7000); }
     redraw();
+    return ok;
   }
 
   H.goals = {

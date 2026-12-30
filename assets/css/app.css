@@ -505,3 +505,4 @@ table.vt .inp{width:100%;min-width:100px}
 [data-press]:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 @media(pointer:coarse){.exp-btn{position:relative}.exp-btn::after{content:"";position:absolute;inset:-11px}.fc .fop{width:40px;min-height:40px}.otags{min-height:36px}}
 @media(max-width:480px){.mbar .ttl{max-width:none;flex:1 1 auto;min-width:0}.msrch{flex:0 0 auto;min-width:0}.msrch>span:last-child{display:none}}
+@media(min-width:701px) and (max-width:900px){.ptab .prow{grid-template-columns:minmax(0,1fr) 92px 96px 132px 72px;gap:8px}}

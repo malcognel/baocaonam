@@ -54,7 +54,7 @@
     { id: 'd-orders', parent: 'daily', label: 'Đơn hàng', title: 'Doanh số Online · Đơn hàng', ic: 'receipt', filters: false, sub: 'Mỗi dòng một đơn, bấm vào để xem phiếu hóa đơn' },
     { id: 'd-promo', parent: 'daily', label: 'Khuyến mãi', title: 'Doanh số Online · Khuyến mãi', ic: 'gift', filters: false, sub: 'Kỳ sale và chương trình khuyến mãi từng tháng, số đơn và doanh thu' },
     { id: 'd-customers', parent: 'daily', label: 'Khách hàng', title: 'Doanh số Online · Khách hàng', ic: 'people', filters: false, sub: 'Khách gom theo số điện thoại, chỉ số tính từ đơn hàng' },
-    { id: 'd-marketing', parent: 'daily', label: 'Marketing', title: 'Doanh số Online · Marketing', ic: 'bars', filters: false, sub: 'Chi tiêu quảng cáo Meta so với doanh thu đơn hàng' },
+    { id: 'd-marketing', dayView: 'd-marketing-day', daySub: 'Quảng cáo từng ngày: ngày nào rẻ, ngày nào đắt, bài nào cần cắt', parent: 'daily', label: 'Marketing', title: 'Doanh số Online · Marketing', ic: 'bars', filters: false, sub: 'Chi tiêu quảng cáo Meta so với doanh thu đơn hàng' },
     { id: 'd-hub', hidden: true, parent: 'daily', label: 'Executive Ads Hub', title: 'Doanh số Online · Executive Ads Hub', ic: 'group', filters: false, sub: 'Doanh thu thuần, chi quảng cáo, MER, CIR và mục tiêu tháng' },
     { id: 'd-trends', parent: 'daily', label: 'Xu hướng & mùa vụ', title: 'Doanh số Online · Xu hướng & mùa vụ', ic: 'trend', filters: false, sub: 'So sánh theo tháng, theo năm, lũy kế' },
     { id: 'd-products', parent: 'daily', label: 'Sản phẩm', title: 'Doanh số Online · Sản phẩm', ic: 'box', filters: false, sub: 'Danh sách hàng hóa dùng chung mọi cửa hàng, kèm số bán trong kỳ' },

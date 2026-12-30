@@ -22,12 +22,13 @@
       step(1, '›', 'Ngày sau'));
   };
 
-  V.baseRow = (current, onPick) => V.chipRow('So với', SD.dayModel.BASES.map(([k, label]) => V.chip(label, { on: current === k, onClick: () => onPick(k) })));
+  /* bases: trang có ít mốc hơn thì truyền danh sách riêng [[khóa, chữ]] */
+  V.baseRow = (current, onPick, bases = SD.dayModel.BASES) => V.chipRow('So với', bases.map(([k, label]) => V.chip(label, { on: current === k, onClick: () => onPick(k) })));
 
   /* một thẻ duy nhất đầu tab Theo ngày: ngày và mốc so sánh cùng hàng, bộ lọc ở hàng dưới.
      Trên điện thoại chỉ còn hàng ngày và nút bộ lọc. Bỏ dates khi không có ngày nào để chọn */
-  V.dayCard = ({ dates, day, onDay, base, onBase }, ...rows) => {
-    const baseRow = base ? V.baseRow(base, onBase) : null;
+  V.dayCard = ({ dates, day, onDay, base, onBase, bases = base && SD.dayModel.BASES }, ...rows) => {
+    const baseRow = base ? V.baseRow(base, onBase, bases) : null;
     if (baseRow) baseRow.classList.add('daybase'); // thanh ghim đã có ô So với riêng
     const card = V.filterCard(baseRow, ...rows);
     card.classList.add('daybar');
@@ -35,7 +36,7 @@
     if (dates) {
       card.prepend(V.dayNav({ dates, day, onDay }));
       card.pinHead = () => [V.dayNav({ dates, day, onDay }), // thanh ghim (common/filter-pin.js) có ngày và mốc riêng
-        ...(base ? [V.lbl('So với'), V.select(SD.dayModel.BASES, base, onBase, { 'aria-label': 'So với' })] : [])];
+        ...(base ? [V.lbl('So với'), V.select(bases, base, onBase, { 'aria-label': 'So với' })] : [])];
     }
     return card;
   };

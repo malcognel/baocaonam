@@ -64,7 +64,8 @@
     const warn = (kind, text) => { const b = V.banner(kind, text); parts.push(b); alerts.push(b); };
     let waiting = null; // số việc chưa xử lý; null khi chưa có gợi ý
     let live = 0; // số bài đang chạy
-    const p = M.pulse(doc.days, today);
+    /* chỉ lấy ngày quảng cáo đã kéo đủ: kéo lúc giữa ngày thì ngày đó mới có một nửa */
+    const p = M.pulse(doc.days, SD.compare.addDays(M.insight.fullDay(today, null, doc.updatedAt), 1));
     if (p) {
       parts.push(pulseLine(p));
       if (p.d < vnDay(1)) warn('warn', `Số quảng cáo mới đến ${U.dateVN(p.d)}. Bấm "Cập nhật ngay" để lấy số mới.`);
@@ -100,10 +101,9 @@
           showDone ? done.map(row) : null));
       }
     }
-    const toggle = h('button', { type: 'button', class: 'btn', 'aria-expanded': String(unfolded), onclick: () => { unfolded = !unfolded; redraw(); } }, unfolded ? 'Thu gọn ▴' : 'Mở ra ▾');
     const hint = unfolded ? 'Bấm vào một dòng để xem lý do và nhắn agency. Ngưỡng là đề xuất, chốt lại với agency'
       : waiting === null ? 'Chưa có gợi ý' : waiting ? `${waiting} việc đang chờ xử lý · ${live} bài đang chạy` : `Không còn việc nào · ${live} bài đang chạy`;
     const body = unfolded ? parts : alerts;
-    return V.card('Việc hôm nay', hint, body.length ? h('div', { class: 'todo-wrap' }, body) : null, toggle);
+    return V.foldCard('Việc hôm nay', hint, unfolded, () => { unfolded = !unfolded; redraw(); }, body.length ? h('div', { class: 'todo-wrap' }, body) : null);
   };
 })();

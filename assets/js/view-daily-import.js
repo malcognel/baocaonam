@@ -18,6 +18,7 @@
     const out = [];
     for (const f of files) {
       try {
+        const XLSX = await SD.excel();
         const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false });
         const list = SD.invoiceList.read(rows);

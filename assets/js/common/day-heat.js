@@ -12,13 +12,14 @@
   let open = false; // giữ lựa chọn khi trang vẽ lại
   const pick = { m: new Set(), y: new Set() }; // tháng '01'–'12', năm 'YYYY' đang chọn để so
 
+  /* o.title, o.sub, o.paint(r), o.text(dòng), o.tip(dòng), o.total(các dòng của tháng) → { text, title }, o.legend: đổi cách tô và chữ cho số khác doanh thu */
   /** months 'YYYY-MM' mới trước; lọc theo tháng, năm và giữ thứ tự thời gian, để năm và các tháng liền kề đứng cạnh nhau */
   V.dayHeatMonths = (months, m, y) => months.filter((k) => (!m.size || m.has(k.slice(5))) && (!y.size || y.has(k.slice(0, 4))));
 
   V.dayHeat = (o) => {
     const months = [...new Set(o.rows.map((x) => x.d.slice(0, 7)))].sort().reverse();
     const by = new Map(o.rows.map((x) => [x.d, x]));
-    const paint = V.heatBg(Math.max(1, ...o.rows.map((x) => x.r)));
+    const paint = o.paint || V.heatBg(Math.max(1, ...o.rows.map((x) => x.r)));
     const years = [...new Set(months.map((k) => k.slice(0, 4)))];
     const has = [...new Set(months.map((k) => k.slice(5)))].sort();
     const dates = o.rows.map((x) => x.d).sort();
@@ -30,13 +31,15 @@
       const end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
       const short = list.some((x) => x.partial) || (last.startsWith(m) && last < end) || (first.startsWith(m) && first > m + '-01');
       const sum = list.reduce((a, x) => a + x.r, 0);
-      return h('td', { class: 'num', style: { fontWeight: '700' }, title: `${U.monthVN(m)}: ${U.vnd(sum)} đ${short ? ' (chưa đủ tháng)' : ''}` }, U.int(sum / 1e6) + (short ? '*' : ''));
+      const t = o.total ? o.total(list) : { text: U.int(sum / 1e6), title: `${U.vnd(sum)} đ` };
+      return h('td', { class: 'num', style: { fontWeight: '700' }, title: `${U.monthVN(m)}: ${t.title}${short ? ' (chưa đủ tháng)' : ''}` }, t.text + (short ? '*' : ''));
     };
     const cell = (m, day) => {
       const d = m + '-' + String(day).padStart(2, '0');
       const x = by.get(d);
       if (!x) return h('td', { class: 'num' });
-      return h('td', { class: 'num', style: { background: paint(x.r), cursor: 'pointer', fontWeight: d === o.day ? '800' : '' }, title: `${U.dateVN(d)}: ${U.vnd(x.r)} đ${x.partial ? ' (chưa hết ngày)' : ''}`, onclick: () => o.onDay(d) }, Math.round(x.r / 1e6) + (x.partial ? '*' : ''));
+      const tip = `${U.dateVN(d)}: ${o.tip ? o.tip(x) : U.vnd(x.r) + ' đ'}${x.partial ? ' (chưa hết ngày)' : ''}`;
+      return h('td', { class: 'num', style: { background: paint(x.r), cursor: 'pointer', fontWeight: d === o.day ? '800' : '' }, title: tip, onclick: () => o.onDay(d) }, (o.text ? o.text(x) : Math.round(x.r / 1e6)) + (x.partial ? '*' : ''));
     };
     const nums = Array.from({ length: 31 }, (_, i) => i + 1);
     const older = months.slice(SHOWN);
@@ -62,6 +65,7 @@
       if (more) { more.style.display = on ? 'none' : ''; more.textContent = all ? 'Thu gọn, chỉ 12 tháng gần nhất' : `Xem thêm ${older.length} tháng cũ`; more.setAttribute('aria-expanded', String(all)); }
     };
     paintRows();
-    return V.card('Bản đồ nhiệt theo ngày', 'Triệu đồng. Màu đậm là ngày bán nhiều. * là ngày hoặc tháng chưa đủ. Chọn Tháng, Năm để so. Bấm ô để xem ngày đó' + (o.hint || ''), [picker, h('div', { class: 'tw heat', style: { maxHeight: 'none', marginTop: '10px' } }, h('table', { class: 't' }, head, body)), more]);
+    const sub = o.sub || 'Triệu đồng. Màu đậm là ngày bán nhiều. * là ngày hoặc tháng chưa đủ. Chọn Tháng, Năm để so. Bấm ô để xem ngày đó';
+    return V.card(o.title || 'Bản đồ nhiệt theo ngày', sub + (o.hint || ''), [o.legend || null, picker, h('div', { class: 'tw heat', style: { maxHeight: 'none', marginTop: '10px' } }, h('table', { class: 't' }, head, body)), more]);
   };
 })();

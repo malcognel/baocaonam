@@ -24,7 +24,7 @@
       if (!files[0] || busy) return;
       error = null; file = null; choices = new Set(); table = {}; revive = false; busy = 'Đang đọc file…'; draw();
       try {
-        const parsed = C.readImport(await SD.products.readSheet(XLSX, files[0]), new Date().getFullYear());
+        const parsed = C.readImport(await SD.products.readSheet(await SD.excel(), files[0]), new Date().getFullYear());
         if (!parsed) throw new Error('Không thấy cột Tel và CustomerName. Chọn file "Danh mục khách hàng" xuất từ phần mềm bán hàng.');
         file = { name: files[0].name, parsed, plan: await plan(parsed, choices, revive) };
         dead = file.plan.gone;

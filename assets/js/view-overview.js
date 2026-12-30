@@ -14,7 +14,6 @@
     let base = cmpHasData ? T0 : null;
     const ser = C.series(M, { cm: f.cm, groups: f.groups });
     const inPeriod = ser.filter((s) => s.m >= f.from && s.m <= f.to);
-    const perDay = T.days ? T.r / T.days : 0;
     /* tháng chưa hết: % và bảng so chỉ lấy cùng số ngày ở cả hai kỳ (A đang xem, B đối chiếu) */
     const same = base ? SD.sameDays.of(S, C.monthsBetween(f.from, f.to), C.monthsBetween(cf.from, cf.to), { sd: true }) : null;
     if (!same && M.info[f.to] && M.info[f.to].partial && f.to === SD.periods.today().slice(0, 7)) base = null; // tháng đang chạy chưa đủ một ngày: không so với cả tháng trước
@@ -28,6 +27,8 @@
     const online0 = base && base.r ? base.ch[5] / (base.ch[1] + base.ch[3] + base.ch[5]) : null;
     const cm = same ? same.M : M;
     const A = same ? C.totals(cm, f) : T, B = same ? C.totals(cm, cf) : base;
+    const rate = same && T.partial && A.days ? A : T; // bình quân ngày không tính doanh thu của ngày chưa hết
+    const perDay = rate.days ? rate.r / rate.days : 0;
     const cmpText = !base ? '' : same ? `${same.label} so ${same.baseLabel}` : 'vs ' + S.cmpLabel();
     const cmpWord = same ? same.baseLabel : S.cmpLabel();
 
@@ -39,7 +40,7 @@
     const card = (o, key) => SD.drill.kpi(o, () => Object.assign(SD.sundayDrill.period(ctx, key), { reports }));
     lay.kpi(V.kpiGrid({ marginBottom: '14px' },
       card({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: B ? C.pct(A.r, B.r) : undefined, cmpText }, 'r'),
-      card({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${T.days} ngày có dữ liệu`, delta: perDay0 ? C.pct(A.r / A.days, B.r / B.days) : undefined, cmpText }, 'perDay'),
+      card({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${rate.days} ngày ${rate === T ? 'có dữ liệu' : 'đã hết'}`, delta: perDay0 ? C.pct(A.r / A.days, B.r / B.days) : undefined, cmpText }, 'perDay'),
       card({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: B ? C.pct(A.q, B.q) : undefined, cmpText, spark: line((t) => t.q) }, 'q'),
       card({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: B && B.q && A.q ? C.pct(A.r / A.q, B.r / B.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }, 'price'),
       card({ title: 'Mã cha có bán', value: U.int(T.nParent), sub: `${U.int(T.nSku)} mã hàng`, delta: B ? C.pct(A.nParent, B.nParent) : undefined, cmpText }, 'parents'),
@@ -59,9 +60,11 @@
     const last = M.info[M.lastMonth];
     if (last.partial && f.to === M.lastMonth) {
       const s = ser[ser.length - 1];
-      const proj = s.perDay * last.dim;
+      const cut = same ? C.totals(cm, Object.assign({}, f, { from: last.m, to: last.m })) : null;
+      const speed = cut && cut.days ? cut.r / cut.days : s.perDay; // tốc độ chỉ tính ngày đã hết
+      const proj = speed * last.dim;
       const prevFull = ser.length > 1 ? ser[ser.length - 2] : null;
-      add('info', 'i', `Ước tính ${U.monthVN(last.m)} nếu giữ tốc độ hiện tại (${U.short(s.perDay)}/ngày × ${last.dim} ngày): `, h('b', null, '≈ ' + U.short(proj)),
+      add('info', 'i', `Ước tính ${U.monthVN(last.m)} nếu giữ tốc độ hiện tại (${U.short(speed)}/ngày × ${last.dim} ngày): `, h('b', null, '≈ ' + U.short(proj)),
         prevFull ? ` — tháng trước ${U.short(prevFull.r)} (${U.pctF(C.pct(proj, prevFull.r))}). Chỉ là ngoại suy tuyến tính, chưa tính mùa vụ.` : '.');
     }
     const grp = C.groupBy(M, f, (F) => F.group).filter((g) => g.key !== C.OTHER_GROUP);

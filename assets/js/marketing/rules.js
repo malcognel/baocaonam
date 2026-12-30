@@ -117,9 +117,11 @@
     const dates = Object.keys(days).filter((d) => d < today).sort();
     if (!dates.length) return null;
     const last = dates[dates.length - 1], before = dates.slice(-8, -1);
-    const total = (list) => list.reduce((acc, d) => (days[d] || []).reduce((a, r) => ({ spend: a.spend + r[1], msgs: a.msgs + r[4] }), acc), { spend: 0, msgs: 0 });
+    /* giá tin nhắn bỏ chiến dịch chạy cho Shopee, như mọi chỗ khác của trang */
+    const chat = (name) => !SD.marketing.campBlock || SD.marketing.campBlock(name) === 'social';
+    const total = (list) => list.reduce((acc, d) => (days[d] || []).reduce((a, r) => ({ spend: a.spend + r[1], msgs: a.msgs + r[4], cs: a.cs + (chat(r[0]) ? r[1] : 0), cm: a.cm + (chat(r[0]) ? r[4] : 0) }), acc), { spend: 0, msgs: 0, cs: 0, cm: 0 });
     const one = total([last]), many = total(before), n = before.length || 1;
-    return { d: last, spend: one.spend, msgs: one.msgs, cpmsg: ratio(one.spend, one.msgs), avgSpend: many.spend / n, avgMsgs: many.msgs / n, avgCpmsg: ratio(many.spend, many.msgs) };
+    return { d: last, spend: one.spend, msgs: one.msgs, cpmsg: ratio(one.cs, one.cm), avgSpend: many.spend / n, avgMsgs: many.msgs / n, avgCpmsg: ratio(many.cs, many.cm) };
   }
 
   SD.marketing = Object.assign(SD.marketing || {}, { LIMITS, TYPES, RUN, goalOf, runState, suggest, pulse, expired });

@@ -38,7 +38,7 @@
       V.kpiGrid({ marginTop: '8px' },
         V.kpi({ title: 'Mục tiêu', value: U.short(t.value), sub: U.vnd(t.value) + ' đ' }),
         V.kpi({ title: 'Đã đạt', value: U.short(p.actual), sub: `${U.pct0(r.done)} mục tiêu, ${to}` }),
-        V.kpi({ title: 'Nhịp tháng', value: p.day ? U.pct0(r.ratio) : '–', sub: `nên đạt ${U.short(r.expected)}${r.byShape ? ' (theo ngày cùng tháng năm trước)' : ' (chia đều)'}` }),
+        V.kpi({ title: 'Nhịp tháng', value: p.day ? U.pct0(r.ratio) : '–', sub: `nên đạt ${U.short(r.expected)}${r.byShape ? ' (theo ngày cùng tháng năm trước)' : ' (chia đều)'}${Number(m.slice(5)) <= 2 ? ' · tháng quanh Tết, nhịp dễ lệch' : ''}` }),
         V.kpi({ title: 'Cần mỗi ngày', value: r.perDay === null ? '–' : U.short(r.perDay), sub: r.daysLeft ? `còn ${r.daysLeft} ngày${p.day ? `, đang đạt ${U.short(p.actual / p.day)}/ngày` : ''}` : 'hết tháng' }),
         V.kpi({ title: 'Dự phóng cả tháng', value: p.day ? U.short(r.forecast) : '–', sub: p.day ? `${U.pct0(r.forecast / t.value)} mục tiêu` : '' })));
   }

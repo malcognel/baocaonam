@@ -67,8 +67,9 @@
   const needsTag = (a) => !a.parts.length || (a.isNew && !a.manual);
 
   /* ads = doc.ads { days, info }; lines: đơn đã bỏ hủy; day: ngày cuối; len: số ngày gộp;
-     tags: sản phẩm gắn tay { id bài: { parts: [{ key, name, pct }] } }, có thì thay cho việc đoán theo tên bài */
-  function report({ ads, lines, day, len, block, orderKeys, tags, today }) {
+     tags: sản phẩm gắn tay { id bài: { parts: [{ key, name, pct }] } }, có thì thay cho việc đoán theo tên bài;
+     base: mốc so các số tổng: 'avg7' 7 ngày trước đó, 'prev' khoảng liền trước, 'week' cùng thứ tuần trước */
+  function report({ ads, lines, day, len, block, orderKeys, tags, today, base: mode = 'avg7' }) {
     /* ngày tạo bài lấy từ Meta; chưa có thì lấy ngày đầu tiên thấy bài chi tiền (bài chạy từ trước khi có số thì để trống) */
     const dates = Object.keys(ads.days).sort(), firstRun = {};
     for (const d of dates) for (const [id, spend] of ads.days[d]) if (spend > 0 && !firstRun[id]) firstRun[id] = d;
@@ -123,7 +124,8 @@
     }).sort((a, b) => b.spend - a.spend || b.sale - a.sale);
 
     /* so với trung bình các ngày trước đó có số quảng cáo (ít nhất 3 ngày), quy cho cùng độ dài */
-    const base = before.filter((d) => ads.days[d]);
+    const against = mode === 'prev' ? span(shiftDay(day, -len), len) : mode === 'week' ? span(shiftDay(day, -7), len) : before;
+    const base = against.filter((d) => ads.days[d]);
     const baseSet = new Set(base);
     const totals = (dayList, ls) => ({
       spend: Object.entries(sumAds(ads.days, dayList)).filter(([id]) => shown(id)).reduce((a, [, x]) => a + x.spend, 0),
@@ -132,7 +134,8 @@
     const total = Object.assign(totals(want, nowLines), { running: adRows.length, msgs: adRows.reduce((a, r) => a + r.msgs, 0) });
     const past = totals(base, mine.filter((l) => baseSet.has(l.d)));
     const delta = {};
-    if (base.length >= 3) for (const k of ['spend', 'orders', 'sale']) if (past[k]) delta[k] = total[k] / ((past[k] / base.length) * len) - 1;
+    past.msgs = Object.entries(sumAds(ads.days, base)).filter(([id]) => shown(id)).reduce((a, [, x]) => a + x.msgs, 0);
+    if (base.length >= (mode === 'avg7' ? 3 : len)) for (const k of ['spend', 'orders', 'sale', 'msgs']) if (past[k]) delta[k] = total[k] / ((past[k] / base.length) * len) - 1;
 
     const series = Object.keys(ads.days).sort().map((d) => {
       const live = (ads.days[d] || []).filter((r) => shown(r[0]));

@@ -3,7 +3,11 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Điểm tiếp nối (30/12, đọc mục này trước)
-- Web: version `20261230023346`, `main` tới `aea9e84` đã đẩy; 280/280 test đạt. Apps Script Deploy Version 24 (lỗi thì chọn lại 23).
+- Web: `main` tới `2f13627` đã đẩy. Apps Script Deploy Version 25 (lỗi thì chọn lại 24).
+- Đã đẩy ngày 30/12 (version `20261230053008`, 295/295 test đạt): bình quân ngày ở Tổng quan chung chỉ tính ngày đã hết; form mục tiêu và Hub mở lại khi lưu lỗi (chưa thử bằng lỗi thật); Top 10 tồn kho ở 768 px; ghi chú nhịp mục tiêu tháng 1, 2 (công thức giữ nguyên); thư viện Excel chỉ nạp khi chọn file (`common/excel.js`).
+- Cùng đợt: **làm lại trang Marketing** (người dùng duyệt "làm cả 3 bước"). Tab Theo kỳ / Theo ngày như các trang khác; chỉ tính ngày đã đủ đơn và quảng cáo; giá tin nhắn bỏ chiến dịch Shopee; Theo kỳ có kết luận, 4 số, biểu đồ; Theo ngày có bài cần xem, lịch nhiệt. Xem `COMPONENTS.md` mục Marketing. Đã soát bằng agent và thử trên máy (máy tính, 768, 375, nền tối); xem lại trên web thật sau khi đẩy.
+- Ba câu hỏi còn treo (trang đang ghi "tạm tính"): trần CIR có gồm thuế, phí không; đơn Chủ nhật có nhập vào thứ Hai không; ai nhập Shopee Ads mỗi tháng. Ngưỡng giá tin nhắn (`insight.js` `PRICE`) là đề xuất, chốt với agency.
+- Biểu đồ và bảng theo tháng ở các trang SUNDAY vẫn chia bình quân ngày theo cách cũ (tháng đang chạy có thể gồm doanh thu hôm nay).
 - `Untitled.gs` trên dự án = `CukCuk.gs` của repo cộng 4 hàm dò API (`probeCukcuk`, `inspectCukcuk`, `probe2Cukcuk`, `inspectDetailCukcuk`): sửa thì gộp, đừng dán đè.
 - CukCuk trả `Success: true`, 0 hóa đơn khi chưa có dữ liệu.
 - Việc ngoài web app (thẩm định kế hoạch quảng cáo): tài liệu ở thư mục `Báo cáo năm`, ngoài repo này.
@@ -11,7 +15,7 @@
 ### Làm tiếp
 - Chưa thử trên web thật: đăng nhập mã 6 số bằng code mới (lỗi thì chọn lại Deploy cũ); hai máy sửa cùng lúc.
 - Backfill moments đã xong: trigger `backfillCukcuk` chạy không làm gì, xóa được (hỏi người dùng trước).
-- Người dùng tự làm: cấp `pages_read_engagement` cho `META_TOKEN`; xem hồ sơ Shopee Open Platform; bấm lưu mục tiêu lên Drive.
+- Người dùng tự làm: xem hồ sơ Shopee Open Platform.
 - File quá 200 dòng chưa tách, trong đó `view-total.js`, `view-moments.js` (tách thì trình kế hoạch trước).
 
 ## moments 2023 (30/12)
