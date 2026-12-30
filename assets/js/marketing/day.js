@@ -142,6 +142,6 @@
         K.sparkCol('Chi 30 ngày', (x) => (x.id ? spentBy(x.id) : null)),
       ] }).el);
 
-    return [filters, M.tags.undoBanner(redraw) || '', kpis, toTag, h('div', { style: gap }, products), h('div', { style: gap }, chart), h('div', { style: gap }, perAd)];
+    return [filters, M.tags.undoBanner(redraw) || '', kpis, h('div', { style: gap }, perAd), toTag, h('div', { style: gap }, products), h('div', { style: gap }, chart)];
   };
 })();
