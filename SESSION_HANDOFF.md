@@ -9,6 +9,9 @@
 - CukCuk trả `Success: true`, 0 hóa đơn khi chưa có dữ liệu (đã thử 29/12).
 - Có một việc ngoài web app (thẩm định kế hoạch quảng cáo): tài liệu nằm ở thư mục `Báo cáo năm`, ngoài repo này.
 
+## moments 2023 (30/12)
+- `MOM_BF_START` = `2023-06-30` (ngày đầu CukCuk có hóa đơn), đã sửa trên Apps Script thật; trigger đã kéo xong 30/06–31/12/2023, chỉ tổng theo ngày. `CukCuk.gs` trong repo sửa cùng, đã đẩy. Bản lưu trước khi kéo: `moments-sales.truoc-2023-2026-12-30.json` trên Drive.
+
 ## Bảng bán hàng ở hai trang Theo kỳ (30/12, đã đẩy)
 - Tổng quan chung: "Bán gì" và "Bán hàng từng ngày" ngay dưới bản đồ nhiệt (`total/sold-period.js`). SUNDAY: bỏ Top 15, thay bằng "Chi tiết mặt hàng" và "Doanh thu từng ngày" (`sunday/period-tables.js`). Bung ra mã cha rồi mã con. 280 test đạt, đã xem trên máy chủ thử.
 

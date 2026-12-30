@@ -216,8 +216,8 @@ function syncCukcuk() {
   Logger.log('Đã đồng bộ %s ngày, mốc=%s, hôm nay=%s, mất %s giây', done, S.j.cursor, today, Math.round((Date.now() - t0) / 1000));
 }
 
-/** Kéo lịch sử từ 01/01/2024 đến trước 01/12/2026. Đặt trigger mỗi 5 phút; chạy xong thì tự không làm gì nữa. */
-const MOM_BF_START = '2024-01-01'; // lùi tới ngày này
+/** Kéo lịch sử từ 30/06/2023 (ngày moments có hóa đơn đầu tiên) đến trước 01/12/2026. Đặt trigger mỗi 5 phút; chạy xong thì tự không làm gì nữa. */
+const MOM_BF_START = '2023-06-30'; // lùi tới ngày này
 const MOM_BF_CAP = 4000; // tối đa số lượt gọi API cho backfill mỗi ngày, phần còn lại để dành cho xem live
 const MOM_BF_FROM = '2026-11-30'; // bắt đầu từ đây, lùi dần về quá khứ (hôm nay và tháng 12/2026 do syncCukcuk / nút Cập nhật ngay lo)
 /** Ghi mốc con trỏ mà không đụng dữ liệu ngày. */
@@ -226,7 +226,7 @@ function momSetCursor_(key, val) {
   lock.waitLock(60000);
   try { const S = momLoad_(); S.j[key] = val; S.f.setContent(JSON.stringify(S.j)); } finally { lock.releaseLock(); }
 }
-/** Kéo lịch sử LÙI từ 30/11/2026 về 01/01/2024 (tháng gần nhất trước), chỉ lấy tổng theo ngày (nhẹ), bỏ qua ngày đã có dữ liệu. Trigger 5 phút. */
+/** Kéo lịch sử LÙI từ 30/11/2026 về 30/06/2023 (tháng gần nhất trước), chỉ lấy tổng theo ngày (nhẹ), bỏ qua ngày đã có dữ liệu. Trigger 5 phút. */
 function backfillCukcuk() {
   const props = PropertiesService.getScriptProperties();
   const running = Number(props.getProperty('BF_RUN') || 0);
