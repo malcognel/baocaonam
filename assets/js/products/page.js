@@ -13,7 +13,7 @@
 
   const NONE = { orders: 0, q: 0, gross: 0, disc: 0, net: 0 };
 
-  /* host: khung trang (rời trang thì thôi theo dõi). Trả { el, setSales(dòng đơn đã lọc, kỳ trước { lines, vs } hoặc null) } */
+  /* host: khung trang (rời trang thì thôi theo dõi). Trả { el, setSales(dòng đơn đã lọc, kỳ trước { lines, cur: phần của kỳ đang xem đem so, vs } hoặc null) } */
   SD.products.section = ({ host, may }) => {
     const readOnly = !may.edit;
     const U = SD.u;
@@ -128,7 +128,7 @@
           { k: 'state', label: 'Trạng thái', filter: [['on|new', 'Chưa ngừng bán'], ...M.STATES], get: M.stateOf, fmt: (v) => (v === 'new' ? h('span', { class: 'pill' }, M.stateName(v)) : M.stateName(v)), csv: (r) => M.stateName(M.stateOf(r)) },
           sold('q', 'SL bán', U.int),
           sold('net', 'Doanh thu', U.vnd),
-          ...(prev ? [SD.compare.deltaCol('chg', 'Δ DT', (r) => (r && r.sale ? SD.compare.change(r.sale.net, r.was || 0) : undefined), { title: 'Doanh thu so ' + prev.vs })] : []),
+          ...(prev ? [SD.compare.deltaCol('chg', 'Δ DT', (r) => (r && r.sale ? SD.compare.change(r.now || 0, r.was || 0) : undefined), { title: 'Doanh thu so ' + prev.vs })] : []),
           sold('orders', 'Số đơn', U.int),
           sold('gross', 'Tiền hàng', U.vnd),
           sold('disc', 'Giảm giá', U.vnd),
@@ -155,11 +155,11 @@
     }
     function draw() {
       const { stats, unlisted } = M.salesRows(doc.items, lines);
-      const past = prev && M.salesRows(doc.items, prev.lines);
-      const was = new Map(past ? [...[...past.stats].map(([id, sale]) => [id, sale.net]), ...past.unlisted.map((u) => [u.key, u.sale.net])] : []);
+      const netById = (ls) => { const r = M.salesRows(doc.items, ls); return new Map([...[...r.stats].map(([id, sale]) => [id, sale.net]), ...r.unlisted.map((u) => [u.key, u.sale.net])]); };
+      const was = netById(prev ? prev.lines : []), now = netById(prev ? prev.cur : []);
       rows = [
-        ...Object.values(doc.items).map((p) => Object.assign({}, p, { sale: stats.get(p.id) || NONE, was: was.get(p.id) })),
-        ...unlisted.map((u) => Object.assign({}, u.draft, { id: u.key, unlisted: true, draft: u.draft, sale: u.sale, was: was.get(u.key) })),
+        ...Object.values(doc.items).map((p) => Object.assign({}, p, { sale: stats.get(p.id) || NONE, was: was.get(p.id), now: now.get(p.id) })),
+        ...unlisted.map((u) => Object.assign({}, u.draft, { id: u.key, unlisted: true, draft: u.draft, sale: u.sale, was: was.get(u.key), now: now.get(u.key) })),
       ];
       notice.replaceChildren(...[
         problem ? V.banner('err', 'Không đọc được danh sách trên Drive: ' + problem + '. Đang hiện bản lưu trên máy này.') : null,

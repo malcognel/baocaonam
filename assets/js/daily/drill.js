@@ -1,5 +1,5 @@
 /* Nội dung popup chi tiết cho thẻ số Doanh số Online (tab Theo kỳ và Theo ngày).
-   ctx: lines (dòng hàng của con số), base (dòng hàng kỳ mốc hoặc null), div (số ngày mốc để lấy trung bình),
+   ctx: lines (dòng hàng của con số), cmpLines (phần của lines đem so, khi kỳ có ngày chưa đủ đơn), base (dòng hàng kỳ mốc hoặc null), div (số ngày mốc để lấy trung bình),
    baseName, partial, note (kỳ, bộ lọc), hours, open(tiêu đề, Set khóa đơn) mở danh sách đơn */
 (function () {
   'use strict';
@@ -21,6 +21,8 @@
     const A = SD.orders.analysis, m = METRIC[key], lines = ctx.lines;
     const div = m.ratio ? 1 : ctx.div || 1;
     const cur = A.measure(lines);
+    const cmp = ctx.cmpLines || lines; // bảng tách theo kênh là bảng so: chỉ lấy những ngày đem so
+    const cmpCur = A.measure(cmp);
     const before = new Map((ctx.base ? A.group(ctx.base, (l) => l.ch) : []).map((r) => [r.key, r]));
     const by = (keyFn) => A.group(lines, keyFn).sort((a, b) => (b[key] || 0) - (a[key] || 0));
     const opener = (title, ls) => (ctx.open ? () => ctx.open(title, new Set(ls.map((l) => l.key))) : null);
@@ -29,13 +31,13 @@
     /* TB/đơn: thẻ lấy trung bình của TB/đơn từng ngày, mốc theo kênh tính đúng như thế */
     const daily = key === 'aov' && ctx.base && ctx.div > 1 ? new Map() : null;
     if (daily) for (const r of A.group(ctx.base, (l) => l.ch)) daily.set(r.key, A.group(r.ls, (l) => l.d).reduce((a, x) => a + (x.aov || 0), 0) / ctx.div);
-    const names = [...new Set([...lines, ...(ctx.base || [])].map((l) => l.ch))];
-    const now = new Map(A.group(lines, (l) => l.ch).map((r) => [r.key, r]));
+    const names = [...new Set([...cmp, ...(ctx.base || [])].map((l) => l.ch))];
+    const now = new Map(A.group(cmp, (l) => l.ch).map((r) => [r.key, r]));
     const parts = names.map((ch) => {
       const r = now.get(ch), b = before.get(ch);
       return { name: ch || 'Không rõ kênh', v: r ? r[key] : 0, base: ctx.base ? (b ? (daily ? daily.get(ch) : b[key] / div) : 0) : null, open: r ? opener(ch, r.ls) : null };
     }).sort((a, b) => (b.v || 0) - (a.v || 0));
-    const sections = [D.split('Theo kênh', M.split(cur[key], parts, { partial: ctx.partial, additive: !m.ratio }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: ctx.baseName, curName: ctx.curName, invert: m.invert })];
+    const sections = [D.split('Theo kênh', M.split(cmpCur[key], parts, { partial: ctx.partial, additive: !m.ratio }), { name: 'Kênh', label: m.label, fmt: m.fmt, baseName: ctx.baseName, curName: ctx.curName, invert: m.invert })];
 
     const dates = [...new Set(lines.map((l) => l.d))];
     if (dates.length > 62) {

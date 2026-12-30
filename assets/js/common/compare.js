@@ -28,6 +28,15 @@
 
   const daysOf = (from, to) => Array.from({ length: Math.round((at(to) - at(from)) / DAY) + 1 }, (_, i) => addDays(from, i));
 
+  /* ngày cuối được đem ra so: ngày chưa hết bỏ ra. Số nhập từ file thì ngày nhập cũng chưa đủ, nên dừng ở ngày trước lần nhập cuối */
+  function fullEnd(end, today, importedAt) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const local = (t) => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+    const limits = [end, addDays(today, -1)];
+    if (importedAt) limits.push(addDays(local(new Date(importedAt)), -1));
+    return limits.reduce((a, b) => (b < a ? b : a));
+  }
+
   /* mỗi khóa một dãy n ngày tính đến end; dòng ngoài khoảng đó bỏ qua */
   function series(lines, keyOf, end, n, value = (l) => l.net) {
     const start = addDays(end, 1 - n);
@@ -63,6 +72,6 @@
   const sparkCol = (label, pick) => ({ k: 'spark', label, nosort: true, noCsv: true, get: (r) => r.key, fmt: (v, r) => SD.u.spark(pick(r) || []) });
   const mixCol = (label, parts) => ({ k: 'mix', label, nosort: true, noCsv: true, get: (r) => r.key, fmt: (v, r) => mixBar(parts(r)) });
 
-  SD.compare = { addDays, monthBack, prevRange, daysOf, series, change, mixBar, deltaCol, sparkCol, mixCol };
+  SD.compare = { addDays, monthBack, prevRange, fullEnd, daysOf, series, change, mixBar, deltaCol, sparkCol, mixCol };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.compare;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -21,3 +21,10 @@ test('dãy theo ngày và phần trăm thay đổi', () => {
   assert.deepEqual([K.change(12, 10), K.change(5, 0), K.change(0, 0), K.change(5, undefined)], [0.2, null, 0, undefined]);
   assert.equal(K.change(null, 0.2), undefined); // kỳ này không tính được thì không phải giảm 100%
 });
+
+test('fullEnd: bỏ hôm nay và ngày nhập file cuối ra khỏi phần đem so', () => {
+  const at = '2026-12-29T05:00:00.000Z'; // giữa trưa 29/12
+  assert.equal(K.fullEnd('2026-12-29', '2026-12-30', at), '2026-12-28');
+  assert.equal(K.fullEnd('2026-12-30', '2026-12-30'), '2026-12-29');
+  assert.equal(K.fullEnd('2026-11-30', '2026-12-30', at), '2026-11-30');
+});

@@ -7,9 +7,9 @@
   const TOP = 20;
 
   /* list: dòng hàng đã lọc; may: quyền trên đơn; csv(tên) → tên tệp hoặc null; open(tiêu đề, khóa đơn); gap: style khoảng cách.
-     So kỳ: counted (đúng kênh, trạng thái, mọi ngày), prev (dòng của kỳ trước, null = không có để so), end (ngày cuối kỳ),
+     So kỳ: counted (đúng kênh, trạng thái, mọi ngày), prev (dòng của kỳ trước, null = không có để so), end (ngày cuối kỳ), cut (ngày cuối đem so, ngày sau đó chưa đủ đơn),
      vs (chữ ghi kỳ so), first (ngày có đơn đầu tiên), color(kênh) */
-  A.cards = ({ list, may, csv, open, gap, color, counted, prev, end, vs, first }) => {
+  A.cards = ({ list, may, csv, open, gap, color, counted, prev, end, cut, vs, first }) => {
     const U = SD.u;
     const h = U.h;
     const V = SD.vc;
@@ -33,6 +33,7 @@
     const click = 'Bấm một dòng để xem danh sách đơn' + (prev ? ` · Δ kỳ trước ${vs}` : '');
 
     const K = SD.compare;
+    const cmp = list.filter((l) => l.d <= cut); // phần của kỳ đem so với kỳ trước
     const chOrder = A.group(counted, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key); // một thứ tự kênh cho mọi dòng
     const parts = (ls) => {
       const by = new Map(A.group(ls, (l) => l.ch).map((x) => [x.key, x.net]));
@@ -43,7 +44,9 @@
     const trend = (keyOf, value = (r) => r.net, more) => {
       const before = prev ? new Map(A.group(prev, keyOf).map((r) => [r.key, value(r)])) : null;
       const line = K.series(counted, keyOf, end, 60);
-      return [...(before ? [K.deltaCol('chg', 'Δ kỳ trước', (r) => K.change(value(r), before.get(r.key) || 0))] : []),
+      const now = before ? new Map(A.group(cmp, keyOf).map((r) => [r.key, value(r)])) : null;
+      const chg = (r) => (now.has(r.key) || before.has(r.key) ? K.change(now.get(r.key) || 0, before.get(r.key) || 0) : undefined);
+      return [...(before ? [K.deltaCol('chg', 'Δ kỳ trước', chg)] : []),
         ...(more || []), K.sparkCol('60 ngày', (r) => line.get(r.key))];
     };
     const share = (total) => num('share', '% Tổng', (v) => (v === null ? '—' : U.pct0(v)), { sum: false, get: (r) => (total ? r.net / total : null) });
@@ -51,7 +54,7 @@
 
     /* từng ngày: so hôm trước, so cùng ngày tháng trước */
     const byDay = new Map(A.group(counted, (l) => l.d).map((r) => [r.key, r.net]));
-    const against = (r, d) => (d && d >= first ? (byDay.get(d) ? K.change(r.net, byDay.get(d)) : undefined) : undefined);
+    const against = (r, d) => (r.key <= cut && d && d >= first ? (byDay.get(d) ? K.change(r.net, byDay.get(d)) : undefined) : undefined);
     const dayCols = [K.deltaCol('d1', 'Δ hôm trước', (r) => against(r, K.addDays(r.key, -1))),
       K.deltaCol('m1', 'Δ tháng trước', (r) => against(r, K.monthBack(r.key))), mix];
 
@@ -67,10 +70,11 @@
     /* theo thứ: so trung bình một ngày; biểu đồ là 8 tuần gần nhất của thứ đó */
     const wdBefore = prev ? new Map(A.byWeekday(prev).map((r) => [r.key, r.perDay])) : null;
     const wdLine = K.series(counted, (l) => l.d, end, 56);
+    const wdNow = prev ? new Map(A.byWeekday(cmp).map((r) => [r.key, r.perDay])) : null;
     const wdSpark = (r) => { const total8 = new Array(8).fill(0); for (const [d, values] of wdLine) if ((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7 === r.key) values.forEach((v, i) => { if (v) total8[Math.floor(i / 7)] += v; }); return total8; };
     const weekdays = card('Theo thứ trong tuần', click, A.byWeekday(list, kindOf),
       [text('Thứ', (r) => r.label), num('days', 'Số ngày bán'), num('orders', 'Số đơn'), num('net', 'Doanh thu', U.vnd), num('perDay', 'Trung bình một ngày', (v) => U.vnd(Math.round(v)), { sum: false }),
-        ...(wdBefore ? [K.deltaCol('chg', 'Δ kỳ trước', (r) => K.change(r.perDay, wdBefore.get(r.key) || 0))] : []), mix, K.sparkCol('8 tuần', wdSpark), aov],
+        ...(wdBefore ? [K.deltaCol('chg', 'Δ kỳ trước', (r) => wdNow.has(r.key) ? K.change(wdNow.get(r.key), wdBefore.get(r.key) || 0) : undefined)] : []), mix, K.sparkCol('8 tuần', wdSpark), aov],
       { file: 'ban-hang-theo-thu', title: (r) => 'Đơn ' + r.label });
 
     let customers = null;

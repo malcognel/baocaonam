@@ -69,13 +69,19 @@
           V.field('Trạng thái', V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))),
         goods ? clear && V.chipRow(null, clear) : V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)), clear)));
 
+      /* % so kỳ chỉ tính những ngày đã đủ đơn (cut); số trên thẻ và bảng vẫn là cả kỳ */
+      const K = SD.compare;
+      const end = flt.to < last ? flt.to : last;
+      const cut = K.fullEnd(end, SD.periods.today(), (store.files || []).map((f) => f.at).sort().pop());
+      const range = flt.preset !== 'all' && flt.from <= cut ? K.prevRange(flt.from, cut) : null;
+      const upTo = (ls) => ls.filter((l) => l.d <= cut);
+      const span = SD.sameDays.span;
+
       const empty = () => lay.alert(h('div', { style: gap }, V.banner('info', 'Không có đơn nào trong kỳ và bộ lọc đang chọn.')));
 
       if (goods) {
-        const to = flt.to < last ? flt.to : last;
-        const r = flt.preset !== 'all' && flt.from <= to ? SD.compare.prevRange(flt.from, to) : null;
-        const before = r && days[0] <= r.from ? all.filter((l) => l.d >= r.from && l.d <= r.to).filter(STATUS[flt.st][1]) : null;
-        goods.setSales(list, before && { lines: before, vs: `${U.dateS(r.from)}–${U.dateS(r.to)}` });
+        const before = range && days[0] <= range.from ? all.filter((l) => l.d >= range.from && l.d <= range.to).filter(STATUS[flt.st][1]) : null;
+        goods.setSales(list, before && { lines: before, cur: upTo(list), vs: span(range.from, range.to) + (cut < end ? ` (chỉ tính ${span(flt.from, cut)})` : '') });
         lay.table(h('div', { style: gap }, goods.el));
         return;
       }
@@ -84,34 +90,32 @@
       const A = SD.orders.analysis;
       const net = sum(list, 'net'), n = A.orderKeys(list).length, draft = inRange.filter((l) => isDraft(l.st));
       const disc = sum(list, 'disc') + sum(list, 'voucher'), gross = sum(list, 'gross');
-      /* so kỳ: chỉ so khi dữ liệu phủ hết kỳ trước; kỳ đang xem cắt ở ngày có đơn mới nhất để không so lệch số ngày */
-      const K = SD.compare;
+      /* so kỳ: chỉ so khi dữ liệu phủ hết kỳ trước; hai kỳ cùng số ngày */
       const same = all.filter((l) => !ch.length || ch.includes(l.ch));
       const counted = same.filter(STATUS[flt.st][1]); // đúng kênh và trạng thái đang lọc, mọi ngày
-      const end = flt.to < last ? flt.to : last;
-      const range = flt.preset !== 'all' && flt.from <= end ? K.prevRange(flt.from, end) : null;
       const inPrev = (l) => l.d >= range.from && l.d <= range.to;
       const prev = range && days[0] <= range.from ? counted.filter(inPrev) : null;
       const sparkDays = flt.from <= end && K.daysOf(flt.from, end).length >= 14 ? K.daysOf(flt.from, end) : K.daysOf(K.addDays(end, -29), end);
       const perDay = new Map(A.group(counted.filter((l) => l.d >= sparkDays[0] && l.d <= end), (l) => l.d).map((r) => [r.key, r]));
       const measured = prev && A.measure(prev);
-      const vs = range ? `vs ${U.dateS(range.from)}–${U.dateS(range.to)}` : '';
+      const now = prev && A.measure(upTo(list));
+      const vs = !range ? '' : cut < end ? `${span(flt.from, cut)} so ${span(range.from, range.to)}` : `vs ${U.dateS(range.from)}–${U.dateS(range.to)}`;
       /* pick: có thì kèm biểu đồ nhỏ; ô trùng biểu đồ lớn bên dưới hoặc đường không nói thêm gì thì chỉ có % */
       const trend = (cur, base, pick) => Object.assign(
         measured ? { delta: K.change(cur, base), cmpText: vs } : {},
         pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
-      const picks = { lines: list, base: prev, baseName: prev ? SD.sameDays.span(range.from, range.to) : '', curName: prev ? SD.sameDays.span(flt.from, end) : '', open: (title, keys) => open(title, keys),
-        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch.length ? 'kênh ' + ch.join(' + ') : 'mọi kênh'}, trạng thái: ${STATUS[flt.st][0]}.` };
+      const picks = { lines: list, base: prev, cmpLines: prev ? upTo(list) : null, baseName: prev ? span(range.from, range.to) : '', curName: prev ? span(flt.from, cut) : '', open: (title, keys) => open(title, keys),
+        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch.length ? 'kênh ' + ch.join(' + ') : 'mọi kênh'}, trạng thái: ${STATUS[flt.st][0]}.${prev && cut < end ? ` Phần so kỳ chỉ tính ${span(flt.from, cut)}, không tính ngày chưa đủ đơn.` : ''}` };
       const card = (o, key, more) => SD.drill.kpi(o, () => Object.assign(SD.dailyDrill.build(Object.assign({}, picks, more), key), { reports: more ? null : reports }));
       lay.kpi(V.kpiGrid(gap,
-        card(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(net, measured && measured.net)), 'net'),
-        card(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(n, measured && measured.orders, (r) => r.orders)), 'orders'),
-        card(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(n ? net / n : null, measured && measured.aov, (r) => r.aov)), 'aov'),
-        card(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(disc, measured && measured.disc)), 'disc'),
+        card(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(now && now.net, measured && measured.net)), 'net'),
+        card(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(now && now.orders, measured && measured.orders, (r) => r.orders)), 'orders'),
+        card(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(now && now.aov, measured && measured.aov, (r) => r.aov)), 'aov'),
+        card(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(now && now.disc, measured && measured.disc)), 'disc'),
         card({ title: 'Đơn tạm trong kỳ', value: U.int(A.orderKeys(draft).length), sub: U.short(sum(draft, 'net')) + (flt.st === 'sure' || flt.st === 'done' ? ' · chưa tính' : ' · có trong tổng'),
-          delta: prev ? K.change(A.orderKeys(draft).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true }, 'orders',
-          { lines: draft, base: prev ? draftPrev : null, note: 'Chỉ đơn tạm trong kỳ.' })));
+          delta: prev ? K.change(A.orderKeys(upTo(draft)).length, A.orderKeys(draftPrev).length) : undefined, cmpText: prev ? vs : undefined, invert: true }, 'orders',
+          { lines: draft, cmpLines: prev ? upTo(draft) : null, base: prev ? draftPrev : null, note: 'Chỉ đơn tạm trong kỳ.' })));
       /* bấm một dòng: danh sách đơn đứng sau dòng đó */
       const open = (title, keys) => {
         const want = new Set(keys);
@@ -148,7 +152,7 @@
             options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${U.vnd(c.parsed)} đ (${U.pct0(net ? c.parsed / net : 0)})` } } } },
           }))));
 
-        lay.table(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, vs, first: days[0] }));
+        lay.table(...A.cards({ list, may: S.perms.orders, csv, open, gap, color, counted, prev, end, cut, vs, first: days[0] }));
       }
       saleCards();
     };
