@@ -71,7 +71,9 @@
     }
     if (doc.adsError) warn('err', 'Chưa lấy được số từng bài: ' + doc.adsError);
     if (doc.ads && doc.ads.viewError) warn('warn', 'Chưa lấy được ảnh và nội dung bài: ' + doc.ads.viewError);
-    if (doc.ads && doc.ads.pictureError) warn('warn', 'Một số bài chưa lấy được ảnh, đang hiện logo trang: ' + doc.ads.pictureError);
+    /* chỉ nhắc khi còn bài đang chạy bị thiếu ảnh: bài đã tắt mà Meta không cho đọc thì không sửa được */
+    const noPic = doc.ads && doc.ads.pictureError ? Object.values(doc.ads.info || {}).filter((x) => x.active && x.view && /\/t39\.30808-1\//.test(x.view.img || x.view.thumb || '')).length : 0;
+    if (noPic) warn('warn', `${noPic} bài đang chạy chưa lấy được ảnh, đang hiện logo trang: ` + doc.ads.pictureError);
 
     if (!doc.ads) {
       parts.push(V.banner('info', 'Chưa có số từng bài quảng cáo nên chưa có gợi ý.'));
