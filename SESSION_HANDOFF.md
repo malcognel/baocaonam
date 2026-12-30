@@ -3,7 +3,8 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Điểm tiếp nối (30/12, đọc mục này trước)
-- Web: `main` tới `2f13627` đã đẩy. Apps Script Deploy Version 25 (lỗi thì chọn lại 24).
+- Web: `main` đã đẩy bản mới nhất. Apps Script Deploy Version 25 (lỗi thì chọn lại 24).
+- Đã đẩy ngày 30/12 (version `20261230092126`, 296/296 test): màu biểu đồ tuần ở Marketing; số quảng cáo theo ngày của agency cũ (`history[tháng].days`, ghép trong `marketing/api.js`). `marketing-history.json` mới đã ghi lên Drive, bản cũ là `marketing-history.truoc-ngay-2026-12-30.json`. File Excel gốc: thư mục `Báo cáo năm/Excel doanh số Online 2024-2026` (ngoài repo).
 - Đã đẩy ngày 30/12 (version `20261230053008`, 295/295 test đạt): bình quân ngày ở Tổng quan chung chỉ tính ngày đã hết; form mục tiêu và Hub mở lại khi lưu lỗi (chưa thử bằng lỗi thật); Top 10 tồn kho ở 768 px; ghi chú nhịp mục tiêu tháng 1, 2 (công thức giữ nguyên); thư viện Excel chỉ nạp khi chọn file (`common/excel.js`).
 - Cùng đợt: **làm lại trang Marketing** (người dùng duyệt "làm cả 3 bước"). Tab Theo kỳ / Theo ngày như các trang khác; chỉ tính ngày đã đủ đơn và quảng cáo; giá tin nhắn bỏ chiến dịch Shopee; Theo kỳ có kết luận, 4 số, biểu đồ; Theo ngày có bài cần xem, lịch nhiệt. Xem `COMPONENTS.md` mục Marketing. Đã soát bằng agent và thử trên máy (máy tính, 768, 375, nền tối); xem lại trên web thật sau khi đẩy.
 - Ba câu hỏi còn treo (trang đang ghi "tạm tính"): trần CIR có gồm thuế, phí không; đơn Chủ nhật có nhập vào thứ Hai không; ai nhập Shopee Ads mỗi tháng. Ngưỡng giá tin nhắn (`insight.js` `PRICE`) là đề xuất, chốt với agency.

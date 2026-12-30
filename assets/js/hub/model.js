@@ -31,7 +31,7 @@
     const input = targets[m] || {};
     const daily = Object.keys(days).some((d) => d.startsWith(m));
     const monthly = !daily && has(past.fb) && whole && !noDouble; // số cả tháng không cắt theo ngày được
-    const rate = has(input.feePct) ? input.feePct / 100 : monthly && past.fee ? past.fee / past.fb : null;
+    const rate = has(input.feePct) ? input.feePct / 100 : past.fee && past.fb ? past.fee / past.fb : null; // tháng có số theo ngày từ Excel vẫn biết tỷ lệ
     const up = fee && rate !== null ? 1 + rate : 1;
     const meta = { shopee: { spend: 0, impr: 0, clicks: 0 }, social: { spend: 0, impr: 0, clicks: 0 } };
     for (const d of Object.keys(days).filter(want)) {

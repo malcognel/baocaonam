@@ -1,12 +1,14 @@
 /* Các biểu đồ của Marketing: cộng dồn so mục tiêu, hai chỉ số quảng cáo theo tuần, lịch nhiệt giá tin nhắn, 12 tháng.
-   Mỗi biểu đồ một trục. Màu tốt / để ý / xấu lấy từ theme, luôn kèm số hoặc chú thích. */
+   Mỗi biểu đồ một trục. Màu tốt / để ý / xấu theo bảng màu biểu đồ chung, luôn kèm số hoặc chú thích. */
 (function () {
   'use strict';
   const SD = window.SD;
   const M = SD.marketing;
 
   const css = (name, other) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || other;
-  const tone = (state) => (state === 'ok' ? css('--up', '#0d7340') : state === 'near' ? css('--warn', '#b45f06') : state === 'miss' ? css('--down', '#bd1b3d') : state === 'unknown' ? '#7a6cff' : css('--ink3', '#94a3b8'));
+  /* cột và đường dùng bảng màu biểu đồ chung của app (tốt, vừa, xấu, chưa chắc); màu chữ --up/--down quá đậm cho mảng lớn */
+  const TONE = { ok: '#34c27a', near: '#ffb26b', miss: '#f0527a', unknown: '#7a6cff' };
+  const tone = (state) => TONE[state] || '#a3a8c7';
   const gap = { marginTop: '14px' };
   const bottom = { position: 'bottom' };
   const legend = (...items) => SD.u.h('div', { class: 'mkt-legend' }, items.map(([cls, text]) => SD.u.h('span', { class: 'dl ' + cls }, text)));

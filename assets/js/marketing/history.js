@@ -32,7 +32,7 @@
       const spend = fb + (shopee || 0);
       const orders = orderKeys(list).length;
       return {
-        m, sale, orders, fb, shopee, spend, fee: m in meta || block === 'shopee' || block === 'website' ? null : old.fee || null,
+        m, sale, orders, fb, shopee, spend, fee: block === 'shopee' || block === 'website' ? null : old.fee || null,
         cir: spend && sale ? spend / sale : null, cpo: spend && orders ? spend / orders : null,
         missing: usesShopee && m >= SHOPEE_SINCE && !old.shopee, daily: m in meta,
       };

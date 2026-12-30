@@ -33,3 +33,12 @@ test('tháng hiện tại chỉ tính đến ngày MTD của trang', () => {
   const [aug] = monthly({ ...base, lines, block: 'all', end: '2026-08-01' });
   assert.deepEqual([aug.m, aug.sale, aug.spend], ['2026-08', 5000, 600]);
 });
+
+test('số theo ngày của agency cũ ghép vào days, ngày đã có số Meta thì giữ', () => {
+  const api = createRequire(import.meta.url)('../assets/js/marketing/api.js');
+  const doc = { days: { '2026-08-01': [['A', 5, 1, 1, 1]] }, history: { '2026-07': { days: { '2026-07-31': [700, 7] } }, '2026-08': { days: { '2026-08-01': [9, 9] } } } };
+  const out = api.withOld(doc);
+  assert.deepEqual(out.days['2026-07-31'], [['Facebook (agency cũ)', 700, 0, 0, 7]]);
+  assert.deepEqual(out.days['2026-08-01'], [['A', 5, 1, 1, 1]]);
+  assert.equal(Object.keys(doc.days).length, 1);
+});
