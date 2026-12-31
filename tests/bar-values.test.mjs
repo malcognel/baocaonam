@@ -10,6 +10,10 @@ test('đủ chỗ ghi ngang, hẹp thì thu nhỏ, xoay dọc, rồi ẩn', () =
   assert.deepEqual([60, 35, 20, 10, 6].map((slot) => B.fit(slot, 40)), [{ size: 11, turn: false }, { size: 9, turn: false }, { size: 10, turn: true }, { size: 8, turn: true }, null]);
 });
 
+test('số xoay dọc dài hơn khoảng trống đầu trục thì chừa thêm lề trên', () => {
+  assert.deepEqual([B.headroom(40, 240), B.headroom(10, 300)], [30, 0]);
+});
+
 test('tiền ghi gọn, số đếm và phần trăm giữ một số lẻ; chỉ gắn vào biểu đồ có cột', () => {
   const short = () => 'gọn';
   assert.deepEqual([B.text(36200000, false, short), B.text(12.46, true, short), B.text(3, false, short)], ['gọn', '12,5%', '3']);

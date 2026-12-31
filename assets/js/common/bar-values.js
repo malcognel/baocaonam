@@ -88,7 +88,31 @@
     ctx.restore();
   }
 
-  const plugin = { id: 'barValues', afterDatasetsDraw: (chart, args, opts) => { if (opts !== false) draw(chart); } };
+  /* lề trên cần thêm cho số xoay dọc: phần dài hơn khoảng trống đầu trục (grace 10%, chừng 6% chiều cao biểu đồ) */
+  const headroom = (len, height) => Math.max(0, Math.ceil(len + 4 - height * 0.06));
+
+  /* trước khi chia chỗ: số sẽ xoay dọc thì chừa lề trên, không để số của cột cao nhất tụt vào trong cột */
+  function room(chart) {
+    if (chart.options.indexAxis === 'y') return;
+    const sets = chart.data.datasets.filter((d, i) => (d.type || chart.config.type) === 'bar' && chart.isDatasetVisible(i));
+    if (!sets.length) return;
+    const stacked = !!(chart.options.scales.y || {}).stacked;
+    const values = stacked ? chart.data.labels.map((_, at) => sets.reduce((t, d) => t + (Number(d.data[at]) || 0), 0)) : sets.flatMap((d) => d.data.map(Number));
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.font = '600 11px ' + root.Chart.defaults.font.family;
+    const width = Math.max(0, ...values.filter(Boolean).map((v) => ctx.measureText(text(v, false, SD.u.short)).width));
+    ctx.restore();
+    /* 50px: bề rộng trục số, chưa đo được ở bước này */
+    const how = width ? fit((chart.width - 50) / chart.data.labels.length / (stacked ? 1 : sets.length), width) : null;
+    chart.options.layout.padding = { top: how && how.turn ? headroom((width * how.size) / 11, chart.height) : 0 };
+  }
+
+  const plugin = {
+    id: 'barValues',
+    beforeLayout: (chart, args, opts) => { if (opts !== false) room(chart); },
+    afterDatasetsDraw: (chart, args, opts) => { if (opts !== false) draw(chart); },
+  };
 
   /* gắn vào cấu hình biểu đồ có cột; chừa khoảng trống đầu trục giá trị để số không bị cắt */
   function attach(config) {
@@ -104,6 +128,6 @@
     return config;
   }
 
-  SD.barValues = { attach, fit, text };
+  SD.barValues = { attach, fit, text, headroom };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.barValues;
 })(typeof window !== 'undefined' ? window : globalThis);

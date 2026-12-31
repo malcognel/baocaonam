@@ -33,7 +33,7 @@
     const change = (key) => { const v = before ? K.change(t[key], before[key]) : undefined; return v === undefined ? '—' : U.delta(v, { invert: lower.includes(key) }); };
     const byDay = V.card('Theo ngày', 'Cuộn ngang để xem hết tháng; ngày có dấu * chưa đủ số' + (before ? ` · Δ ${vs}` : ''), U.sheet.table(
       [['Chỉ số'], ['MTD', true], ['Δ so kỳ', true], ['Diễn biến'], ...view.rows.map((r) => [U.dateS(r.d) + (r.d > view.end ? ' *' : ''), true])],
-      metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), cell(change(key)), h('td', null, U.spark(soFar.map((r) => r[key] || 0))), view.rows.map((r) => cell(U.tip(fmt(r[key]), judge(key, r)))))),
+      metrics.map(([label, key, fmt]) => h('tr', null, h('td', null, label), cell(fmt(t[key])), cell(change(key)), h('td', null, t[key] === null ? '–' : U.spark(soFar.map((r) => r[key] || 0))), view.rows.map((r) => cell(U.tip(fmt(r[key]), judge(key, r)))))),
       null, 'matrix'));
 
     /* chỉ chấm giá tin nhắn cho chiến dịch có mục tiêu nhắn tin (biết được với các bài trong 14 ngày gần đây) */

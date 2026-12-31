@@ -55,7 +55,7 @@
     const priced = weeks.some((w) => w.price !== null);
     if (!spent && !priced) return null;
     return U.h('div', { class: 'mkt-two', style: gap },
-      spent && weekBars({ title: 'Quảng cáo Meta trên 100đ bán, theo tuần', hint: (partial ? 'Đỏ là đã vượt trần; chưa gồm Shopee Ads nên dưới trần không tô xanh' : 'Thấp là tốt') + '. Tuần ghi theo ngày thứ Hai, * là tuần chưa đủ 7 ngày', weeks, value: (w) => (w.spend && w.cir !== null ? w.cir * 100 : null),
+      spent && weekBars({ title: 'Quảng cáo Meta trên 100đ bán, theo tuần', hint: (!ceil ? 'Thấp là tốt; tháng này chưa đặt trần nên không tô màu' : partial ? 'Đỏ là đã vượt trần; chưa gồm Shopee Ads nên dưới trần không tô xanh' : 'Thấp là tốt') + '. Tuần ghi theo ngày thứ Hai, * là tuần chưa đủ 7 ngày', weeks, value: (w) => (w.spend && w.cir !== null ? w.cir * 100 : null),
         state: (v) => (ceil ? SD.hub.light('cir', v / 100, ceil, 1, partial) : null), limit: ceil ? ceil * 100 : null, limitName: 'Trần', fmt: of100 }),
       priced && weekBars({ title: 'Giá một tin nhắn, theo tuần', hint: `Thấp là tốt. Đến ${k(P.good)} là rẻ, trên ${k(P.bad)} là đắt; không tính chiến dịch Shopee`, weeks, value: (w) => (w.price === null ? null : Math.round(w.price)),
         state: (v) => M.insight.priceState(v, 'week'), limit: P.bad, limitName: 'Mức đắt', fmt: (v) => (v === null || v === undefined ? '' : k(v)) }));

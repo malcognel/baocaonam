@@ -5,13 +5,14 @@
   const KEY = 'cloud_marketing';
   const empty = () => ({ v: 1, updatedAt: null, days: {} });
   /* số theo ngày của agency cũ (lấy từ Excel) nằm ở history[tháng].days = { ngày: [chi Meta, tin nhắn] }.
-     Ghép vào days để lịch nhiệt, biểu đồ và Theo ngày dùng chung; ngày đã có số Meta thì giữ số Meta */
+     Ghép vào days để lịch nhiệt, biểu đồ và Theo ngày dùng chung; ngày đã có số Meta thì giữ số Meta.
+     Excel không có lượt hiển thị, lượt bấm: để null (không biết), khác với 0 */
   const OLD_NAME = 'Facebook (agency cũ)';
   function withOld(doc) {
     const days = Object.assign({}, doc.days);
     let added = false;
     for (const month of Object.values(doc.history || {})) {
-      for (const [d, [spend, msgs]] of Object.entries(month.days || {})) if (!days[d]) { days[d] = [[OLD_NAME, spend, 0, 0, msgs]]; added = true; }
+      for (const [d, [spend, msgs]] of Object.entries(month.days || {})) if (!days[d]) { days[d] = [[OLD_NAME, spend, null, null, msgs]]; added = true; }
     }
     return added ? Object.assign({}, doc, { days }) : doc;
   }

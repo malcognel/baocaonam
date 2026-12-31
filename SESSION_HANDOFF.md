@@ -4,6 +4,7 @@
 
 ## Điểm tiếp nối (30/12, đọc mục này trước)
 - Web: `main` đã đẩy bản mới nhất. Apps Script Deploy Version 25 (lỗi thì chọn lại 24).
+- Đã đẩy tiếp ngày 30/12 (298/298 test): nhãn cột xoay dọc được chừa lề trên (mọi biểu đồ cột); biểu đồ theo tuần ở Marketing không còn ghi "Đỏ là vượt trần" khi tháng chưa đặt trần; số agency cũ hiện "–" ở lượt hiển thị, lượt bấm, CTR (trước là 0). Đã xem tháng cũ ở nền tối và khổ 375 px; điện thoại thật chưa thử. Chưa đối chiếu với Excel gốc những ngày agency cũ có rất ít tin nhắn (giá tin nhắn cao bất thường).
 - Đã đẩy ngày 30/12 (version `20261230092126`, 296/296 test): màu biểu đồ tuần ở Marketing; số quảng cáo theo ngày của agency cũ (`history[tháng].days`, ghép trong `marketing/api.js`). `marketing-history.json` mới đã ghi lên Drive, bản cũ là `marketing-history.truoc-ngay-2026-12-30.json`. File Excel gốc: thư mục `Báo cáo năm/Excel doanh số Online 2024-2026` (ngoài repo). Đã xem trên web thật (máy tính): một tháng cũ và lịch nhiệt; chưa xem nền tối, điện thoại.
 - Số cũ: tab Theo ngày chỉ mở được ngày có số theo bài (từ 17/12/2026), ngày cũ xem ở Theo kỳ; ngưỡng giá tin nhắn đặt theo agency mới; web chia chi cho tin nhắn, agency cũ chia cả bình luận.
 - Chờ người dùng: muốn "cập nhật lại vài chỉ số" ở Marketing nhưng chưa nói chỉ số nào.

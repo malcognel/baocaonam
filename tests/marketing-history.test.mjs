@@ -38,7 +38,16 @@ test('số theo ngày của agency cũ ghép vào days, ngày đã có số Meta
   const api = createRequire(import.meta.url)('../assets/js/marketing/api.js');
   const doc = { days: { '2026-08-01': [['A', 5, 1, 1, 1]] }, history: { '2026-07': { days: { '2026-07-31': [700, 7] } }, '2026-08': { days: { '2026-08-01': [9, 9] } } } };
   const out = api.withOld(doc);
-  assert.deepEqual(out.days['2026-07-31'], [['Facebook (agency cũ)', 700, 0, 0, 7]]);
+  assert.deepEqual(out.days['2026-07-31'], [['Facebook (agency cũ)', 700, null, null, 7]]);
   assert.deepEqual(out.days['2026-08-01'], [['A', 5, 1, 1, 1]]);
   assert.equal(Object.keys(doc.days).length, 1);
+});
+
+test('agency cũ không có lượt hiển thị, lượt bấm: để null chứ không phải 0', () => {
+  const M = createRequire(import.meta.url)('../assets/js/marketing/model.js');
+  const days = { '2026-07-31': [['Facebook (agency cũ)', 700, null, null, 7]] };
+  const { total } = M.build({ days, lines: [], month: '2026-07', block: 'all', orderKeys: () => [] });
+  assert.deepEqual([total.impr, total.clicks, total.ctr], [null, null, null]);
+  const [c] = M.campaigns({ days, month: '2026-07', block: 'all', end: '2026-07-31' });
+  assert.deepEqual([c.impr, c.clicks, c.ctr], [null, null, null]);
 });

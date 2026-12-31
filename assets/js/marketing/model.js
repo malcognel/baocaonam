@@ -25,13 +25,16 @@
   function add(days, lines, want, block, orderKeys) {
     /* chat*: chỉ chiến dịch không chạy cho Shopee, để giá tin nhắn không bị tiền Shopee (gần như không ra tin) đẩy lên */
     const x = { spend: 0, impr: 0, clicks: 0, msgs: 0, chatSpend: 0, chatMsgs: 0, sale: 0, units: 0 };
+    let seen = false, unseen = false; // lượt hiển thị, lượt bấm: null là không có số (agency cũ)
     for (const d of want) {
       for (const [name, spend, impr, clicks, msgs] of days[d] || []) {
         if (!inBlock(block, campBlock(name))) continue;
+        if (impr === null) unseen = true; else seen = true;
         x.spend += spend; x.impr += impr; x.clicks += clicks; x.msgs += msgs;
         if (campBlock(name) === 'social') { x.chatSpend += spend; x.chatMsgs += msgs; }
       }
     }
+    if (unseen && !seen) x.impr = x.clicks = null;
     const set = new Set(want);
     const list = lines.filter((l) => set.has(l.d));
     for (const l of list) { x.sale += l.net; x.units += l.q; }
@@ -73,8 +76,9 @@
       if (!d.startsWith(month) || d > end) continue;
       for (const [name, spend, impr, clicks, msgs] of list) {
         if (!inBlock(block, campBlock(name))) continue;
-        const c = by[name] || (by[name] = { name, block: campBlock(name), spend: 0, impr: 0, clicks: 0, msgs: 0 });
-        c.spend += spend; c.impr += impr; c.clicks += clicks; c.msgs += msgs;
+        const c = by[name] || (by[name] = { name, block: campBlock(name), spend: 0, impr: null, clicks: null, msgs: 0 });
+        c.spend += spend; c.msgs += msgs;
+        if (impr !== null) { c.impr += impr; c.clicks += clicks; }
       }
     }
     return Object.values(by).map((c) => Object.assign(c, { cpmsg: ratio(c.spend, c.msgs), ctr: ratio(c.clicks, c.impr) }))
