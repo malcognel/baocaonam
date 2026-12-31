@@ -69,12 +69,16 @@
       /* mọi khối báo cáo của ngày; popup chi tiết gọi lại đúng hàm này */
       function reports(lay, go) {
         const stack = (flt.ch.length ? channels.filter((c) => flt.ch.includes(c)) : channels).map((c) => ({ k: c, name: c, color: D.color(c) }));
-        lay.chart(h('div', { style: gap }, NS.recent({ all: series, series, day: day.d, stack, onDay: go })),
-          h('div', { class: 'grid g21', style: gap }, NS.season({ series, day: day.d }), NS.week({ series, day: day.d })));
-
+        /* bán gì đứng đầu (xếp vào chart vì khung trang đặt lay.table sau biểu đồ) */
         const names = new Map();
         for (const x of [day, ...list]) for (const [sku, o] of x.items) names.set(sku, o.name);
         const items = NS.merge('', day.items, list.map((x) => ({ q: 0, r: 0, n: 0, bySku: x.items })), (sku) => ({ name: names.get(sku) || sku }));
+        const last = days.find((x) => x.d === NS.lastYear(day.d));
+        const ly = last ? [...last.items.values()] : null;
+        lay.chart(h('div', { style: gap }, NS.itemTable(day.d, items, ly, { partial: day.partial, hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
+        lay.chart(h('div', { style: gap }, NS.recent({ all: series, series, day: day.d, stack, onDay: go })),
+          h('div', { class: 'grid g21', style: gap }, NS.season({ series, day: day.d }), NS.week({ series, day: day.d })));
+
         const movers = list.length ? NS.movers(items.filter((x) => x.dr !== null), baseName) : null;
         if (movers) lay.chart(h('div', { style: gap }, movers));
 
@@ -84,9 +88,6 @@
         if (heat) lay.chart(h('div', { style: gap }, heat));
         lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Sau giảm giá' })));
 
-        const last = days.find((x) => x.d === NS.lastYear(day.d));
-        const ly = last ? [...last.items.values()] : null;
-        lay.table(h('div', { style: gap }, NS.itemTable(day.d, items, ly, { partial: day.partial, hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
         const month = day.d.slice(0, 7);
         const rows = days.filter((x) => x.d.slice(0, 7) === month).map((x) => ({ d: x.d, v: x.v, n: x.n, q: x.q, ch: x.ch, lv: S_.LEVEL[S_.level(series, x.d)] || '' }));
         lay.table(h('div', { style: gap }, NS.dayTable(month, rows, new Set(), (d) => { go(d); root.scrollIntoView(); }, {

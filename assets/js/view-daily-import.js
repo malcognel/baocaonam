@@ -107,20 +107,6 @@
         const days = list.map((o) => o.t.slice(0, 10)).sort();
         return `${U.int(list.length)} đơn, ${U.dateVN(days[0])} → ${U.dateVN(days[days.length - 1])}`;
       };
-      root.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
-        V.stepsCard('Cập nhật hằng ngày — cách web xử lý', [
-          'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
-          'Kéo file vào ô bên dưới. Web đọc đơn và so với bản đang có, chưa ghi gì.',
-          'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
-          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn). Ô đã sửa mà file ghi khác thì được liệt kê: tiền, số lượng, trạng thái theo file; người nhận, địa chỉ, ghi chú giữ bản web.',
-          'Kéo thêm bảng kê hóa đơn và đơn hàng của mshopkeeper để điền phí giao và ngày hóa đơn. Bảng kê không thay đơn.',
-          'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
-        ]),
-        V.statusCard('Đồng bộ qua Google Drive giữa các máy đã đăng nhập', [
-          ['KiotViet', src('KiotViet')], ['mshopkeeper', src('mshopkeeper')],
-          ['Cập nhật lần cuối', store.updatedAt && orders.length ? U.dtVN(store.updatedAt) : '—'],
-        ])));
-
       root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: chi tiết đặt hàng của KiotViet · thống kê hàng hóa theo đơn hàng và bảng kê hóa đơn của mshopkeeper (.xlsx) · chọn được nhiều file cùng lúc',
         async (files) => { add(store, await readFiles(files)); result = null; draw(); }));
 
@@ -138,9 +124,24 @@
             if (it.include) edits = SD.invoiceList.apply(edits, f.changes);
           } else box.append(previewCard(info.find((i) => i.item === it), draw));
         }
-        box.append(...SD.orders.reimportNotes(rec, take, table), V.applyBar(picked().length, () => apply(draw), () => { reset(); draw(); }));
+        box.append(...SD.orders.reimportNotes(rec, take, table));
+        box.prepend(V.applyBar(picked().length, () => apply(draw), () => { reset(); draw(); })); // nút ghi đứng trên, khỏi kéo xuống
         root.append(box);
       }
+      root.append(h('div', { class: 'grid g2', style: { marginTop: '16px' } },
+        V.stepsCard('Cập nhật hằng ngày — cách web xử lý', [
+          'Xuất file của cả tháng, từ ngày 01 đến nay: chi tiết đặt hàng (KiotViet) và thống kê hàng hóa theo đơn hàng (mshopkeeper).',
+          'Kéo file vào ô ở đầu trang. Web đọc đơn và so với bản đang có, chưa ghi gì.',
+          'Bấm "Ghi vào hệ thống": đơn cùng nguồn trong tháng đó được thay bằng file mới, nên đơn đã hủy hoặc xóa không còn sót. Các tháng khác giữ nguyên.',
+          'Tag, chỉnh sửa trên web và đơn nhập tay lưu riêng, nhập lại file vẫn giữ (khớp theo mã đơn). Ô đã sửa mà file ghi khác thì được liệt kê: tiền, số lượng, trạng thái theo file; người nhận, địa chỉ, ghi chú giữ bản web.',
+          'Kéo thêm bảng kê hóa đơn và đơn hàng của mshopkeeper để điền phí giao và ngày hóa đơn. Bảng kê không thay đơn.',
+          'Web lưu cả người nhận, số điện thoại, địa chỉ, ghi chú để xem phiếu hóa đơn; ai đăng nhập xem được web đều thấy. Đơn nhập tay không bị file thay.',
+        ]),
+        V.statusCard('Đồng bộ qua Google Drive giữa các máy đã đăng nhập', [
+          ['KiotViet', src('KiotViet')], ['mshopkeeper', src('mshopkeeper')],
+          ['Cập nhật lần cuối', store.updatedAt && orders.length ? U.dtVN(store.updatedAt) : '—'],
+        ])));
+
       if (!orders.length) return;
 
       const byMonth = {};

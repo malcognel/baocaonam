@@ -41,7 +41,7 @@
 
   V.issues = (list) => (list && list.length ? h('ul', { class: 'iss' }, list.map((i) => h('li', { class: i.level }, i.text))) : null);
 
-  V.applyBar = (n, onApply, onCancel) => h('div', { class: 'applybar', style: { display: 'flex', gap: '10px' } },
+  V.applyBar = (n, onApply, onCancel) => h('div', { class: 'applybar', style: { display: 'flex', gap: '10px', marginBottom: '12px' } },
     h('button', { class: 'btn pri', disabled: !n, onclick: onApply }, `Ghi vào hệ thống (${n} file)`),
     h('button', { class: 'btn', onclick: onCancel }, 'Hủy'));
 

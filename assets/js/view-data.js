@@ -154,20 +154,6 @@
         }));
       }
 
-      /* hướng dẫn nhanh */
-      root.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
-        V.stepsCard('Cập nhật hằng ngày — cách web xử lý', [
-          'Xuất file Chi tiết doanh thu theo hóa đơn và mặt hàng của tháng hiện tại, từ ngày 01 (có thêm số theo từng ngày). Sang tháng mới thì xuất Tháng trước một lần để chốt.',
-          'Kéo file vào ô bên dưới. Web đọc tháng và ngày dữ liệu, rồi so với bản đang có (ví dụ 01/12 → 14/12).',
-          'Bấm "Ghi vào hệ thống": web thay cả tháng đó bằng file mới (vì file luôn tính từ ngày 01 nên bản mới là bản đầy đủ nhất). Các tháng khác giữ nguyên.',
-          'Tồn kho cũng vậy: mỗi file mới thay ảnh chụp tồn cũ, lịch sử tổng tồn được giữ để vẽ biểu đồ.',
-        ]),
-        V.statusCard('Nguồn đang dùng: ' + SD.cloud.source(S), [
-          ['Doanh thu', S.M && S.M.months.length ? `${S.M.months.length} tháng (${U.monthVN(S.M.firstMonth)} → ${U.monthVN(S.M.lastMonth)}), đến ${U.dateVN(S.M.asOfSales)}` : 'trống'],
-          ['Tồn kho', S.inv.asOf ? `đến ${U.dateVN(S.inv.asOf)} · ${U.int(S.inv.rows.length)} dòng` : 'trống'],
-          ['Cập nhật lần cuối', S.sales.updatedAt ? U.dtVN(S.sales.updatedAt) : '—'],
-        ])));
-
       /* dropzone */
       root.append(V.dropzone('Kéo thả file vào đây hoặc bấm để chọn', 'Nhận: Chi tiết doanh thu theo hóa đơn và mặt hàng (.xlsx, một hay nhiều tháng) · Doanh thu theo mặt hàng (.xlsx, mỗi file 1 tháng) · Tổng hợp nhập xuất tồn kho (.xlsx) · CSV gộp nhiều tháng · chọn được nhiều file cùng lúc',
         async (files) => { pending = pending.concat(await readFiles(files, S)); draw(); }));
@@ -182,9 +168,23 @@
           else list.append(multiCard(it, draw, S.sales));
         }
         const nInc = pending.filter((x) => x.include).length;
-        list.append(V.applyBar(nInc, () => apply(S), () => { pending = []; draw(); }));
+        list.prepend(V.applyBar(nInc, () => apply(S), () => { pending = []; draw(); })); // nút ghi đứng trên, khỏi kéo xuống
         root.append(list);
       }
+      /* hướng dẫn nhanh */
+      root.append(h('div', { class: 'grid g2', style: { marginTop: '16px' } },
+        V.stepsCard('Cập nhật hằng ngày — cách web xử lý', [
+          'Xuất file Chi tiết doanh thu theo hóa đơn và mặt hàng của tháng hiện tại, từ ngày 01 (có thêm số theo từng ngày). Sang tháng mới thì xuất Tháng trước một lần để chốt.',
+          'Kéo file vào ô ở đầu trang. Web đọc tháng và ngày dữ liệu, rồi so với bản đang có (ví dụ 01/12 → 14/12).',
+          'Bấm "Ghi vào hệ thống": web thay cả tháng đó bằng file mới (vì file luôn tính từ ngày 01 nên bản mới là bản đầy đủ nhất). Các tháng khác giữ nguyên.',
+          'Tồn kho cũng vậy: mỗi file mới thay ảnh chụp tồn cũ, lịch sử tổng tồn được giữ để vẽ biểu đồ.',
+        ]),
+        V.statusCard('Nguồn đang dùng: ' + SD.cloud.source(S), [
+          ['Doanh thu', S.M && S.M.months.length ? `${S.M.months.length} tháng (${U.monthVN(S.M.firstMonth)} → ${U.monthVN(S.M.lastMonth)}), đến ${U.dateVN(S.M.asOfSales)}` : 'trống'],
+          ['Tồn kho', S.inv.asOf ? `đến ${U.dateVN(S.inv.asOf)} · ${U.int(S.inv.rows.length)} dòng` : 'trống'],
+          ['Cập nhật lần cuối', S.sales.updatedAt ? U.dtVN(S.sales.updatedAt) : '—'],
+        ])));
+
       if (empty) { root.append(h('div', { style: { marginTop: '16px' } }, cloudCard(S))); return; }
 
       /* lưới tháng */

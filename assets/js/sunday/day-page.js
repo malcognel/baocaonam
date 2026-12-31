@@ -76,6 +76,29 @@
       /* mọi khối báo cáo của ngày; popup chi tiết gọi lại đúng hàm này */
       function reports(lay, go) {
         const o = { days, month: day.m, day: day.d, cm, keep, onDay: go };
+        /* bán gì đứng đầu (xếp vào chart vì khung trang đặt lay.table sau biểu đồ) */
+        /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
+        const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);
+        const items = [...skus].map((sku) => {
+          const v = cur.bySku.get(sku) || { q: 0, r: 0 };
+          const b = base && base.bySku.get(sku);
+          return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, km: cur.bySku.has(sku) ? v.km : 0, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
+        });
+        const last = days.find((x) => x.d === SD.tday.lastYear(day.d));
+        const ly = last ? [...DM.sum(last, cm, keep).bySku.values()] : null;
+        const soldRows = items.filter((x) => x.q || x.r || x.km);
+        lay.chart(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), SD.tday.versus(day.d, soldRows, ly, { partial: day.partial }), U.dataTable({
+          rows: soldRows, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
+          search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
+          cols: [
+            { k: 'sku', label: 'Mã', get: (x) => x.sku },
+            { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
+            { k: 'group', label: 'Nhóm', get: (x) => x.group },
+            { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
+            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+            SD.tday.kmCol,
+          ] }).el)));
+
         lay.chart(h('div', { class: 'grid g21' }, NS.monthChart(o), NS.weekChart(o)), h('div', { style: gap }, NS.heat(o)));
 
         if (!keep) {
@@ -88,30 +111,8 @@
         const hours = keep ? null : SD.tday.hourGrid(all, day.d, src);
         if (hours) lay.chart(h('div', { style: gap }, hours));
 
-        /* gồm cả mã bán ở ngày mốc mà ngày này không bán, để cột chênh lệch cộng đúng bằng thẻ doanh thu */
-        const skus = new Set([...cur.bySku.keys(), ...(base ? base.bySku.keys() : [])]);
-        const items = [...skus].map((sku) => {
-          const v = cur.bySku.get(sku) || { q: 0, r: 0 };
-          const b = base && base.bySku.get(sku);
-          return { sku, name: info(sku)[0], group: info(sku)[1], q: v.q, r: v.r, km: cur.bySku.has(sku) ? v.km : 0, bq: b ? b.q : 0, dr: v.r - (b ? b.r : 0) };
-        });
-        const last = days.find((x) => x.d === SD.tday.lastYear(day.d));
-        const ly = last ? [...DM.sum(last, cm, keep).bySku.values()] : null;
-        const soldRows = items.filter((x) => x.q || x.r || x.km);
         const movers = base ? SD.tday.movers(items, baseName) : null;
         if (movers) lay.chart(h('div', { style: gap }, movers));
-        lay.table(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), SD.tday.versus(day.d, soldRows, ly, { partial: day.partial }), U.dataTable({
-          rows: soldRows, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
-          search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
-          cols: [
-            { k: 'sku', label: 'Mã', get: (x) => x.sku },
-            { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
-            { k: 'group', label: 'Nhóm', get: (x) => x.group },
-            { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
-            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
-            SD.tday.kmCol,
-          ] }).el)));
-
         const rows = days.filter((x) => x.m === day.m && (x.rows.length || x.d === day.d)).map((x) => Object.assign(DM.sum(x, cm, keep), { partial: x.partial }));
         const byCh = V.CH_ORDER.filter((i) => cm & (1 << i)).map((i) => ({ k: 'c' + i, label: V.CH_NAME[i], num: true, get: (x) => DM.sum(days.find((d) => d.d === x.d), 1 << i, keep).r, fmt: U.vnd }));
         lay.table(h('div', { style: gap }, V.card('Từng ngày trong ' + U.monthVN(day.m), 'Bấm một dòng để xem ngày đó', U.dataTable({

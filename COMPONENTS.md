@@ -53,6 +53,7 @@ Trang kiểu A và C dựng bằng khung `V.page(root)` (`common/page-layout.js`
 | `overview` | `s-days` | `sunday/day-page.js` |
 | `daily` | `daily-day` | `daily/day-page.js`, `daily/day-model.js` (có test) |
 
+- Cả bốn tab Theo ngày: khối "bán gì" đứng ngay sau KPI, trên mọi biểu đồ và bảng từng ngày (xếp vào `lay.chart`, gọi đầu tiên).
 - Đổi tab: `S.showTab(id, 'period' | 'day', ngày?)`. Link cũ `#total-days`, `#s-days` vẫn mở được.
 - Tab Theo ngày mở ở **hôm nay** (`SD.dayStats.current`); hôm nay chưa có số thì ngày gần nhất có số, kèm cảnh báo `V.staleDay`. Ngày người dùng chọn nằm ở `S.dayPick[id]`, đổi trang hay đổi tab thì về hôm nay. Ngày chưa hết thì không tính phần trăm tăng giảm.
 - `common/day-controls.js`: `V.viewTabs(mode, onPick)` (class `.viewtabs`), `V.dayCard({ dates, day, onDay, base, onBase, bases? }, ...hàng lọc)` (`bases`: trang có ít mốc so hơn thì truyền danh sách riêng) thẻ điều khiển duy nhất của tab (class `.daybar`: ngày và mốc cùng hàng; điện thoại chỉ còn ngày và nút bộ lọc), bên trong dùng `V.dayNav` (‹ ngày ›) và `V.baseRow` (So với), `V.staleDay(day, today, picked)`. Thanh ghim do `common/filter-pin.js` làm cho mọi thẻ lọc; thẻ ngày góp phần đầu là ‹ ngày › và ô So với (`card.pinHead`).
@@ -162,7 +163,7 @@ Cơ sở: hướng dẫn bottom sheet và progressive disclosure của Nielsen N
 
 ## Khối trang nhập file
 
-Định nghĩa trong `assets/js/ui-import.js`. Trang nhập xếp theo thứ tự: hướng dẫn và tình trạng, ô thả file, xem trước, lưới tháng, nhật ký, dữ liệu trên máy. Chọn file xong chưa ghi, phải bấm "Ghi vào hệ thống".
+Định nghĩa trong `assets/js/ui-import.js`. Trang nhập xếp theo thứ tự: ô thả file, nút ghi (`V.applyBar`), xem trước, hướng dẫn và tình trạng, lưới tháng, nhật ký, dữ liệu trên máy. Nút ghi đứng trên bản xem trước để khỏi kéo xuống. Chọn file xong chưa ghi, phải bấm "Ghi vào hệ thống".
 
 | Component | Dùng khi | Cách gọi | Class | Trang đang dùng |
 |---|---|---|---|---|

@@ -90,12 +90,12 @@
         const baseName = NS.baseName(base, flt.base);
         const o = { all, series, day: day.d, src: got, onDay: go };
         const items = NS.items(S, cur, base);
-        /* thứ tự khối: từng ngày trong tháng, 30 ngày, bán gì từng nguồn, bản đồ nhiệt, rồi các báo cáo còn lại.
+        /* thứ tự khối: bán gì từng nguồn, từng ngày trong tháng, 30 ngày, bản đồ nhiệt, rồi các báo cáo còn lại.
            Bảng cũng xếp vào chart vì khung trang luôn đặt lay.table sau biểu đồ */
+        lay.chart(NS.soldBySource({ S, days, day, base, baseName, got, keep }));
         const rows = all.filter((x) => x.d.slice(0, 7) === day.d.slice(0, 7) && (x.sd !== null || x.mo !== null)).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
         lay.chart(h('div', { style: gap }, NS.dayTable(day.d.slice(0, 7), rows, got, (d) => { go(d); root.scrollIntoView(); })));
         lay.chart(h('div', { style: gap }, NS.recent(o)));
-        lay.chart(NS.soldBySource({ S, days, day, base, baseName, got, keep }));
         lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Chưa VAT: ' + join(got) })));
         lay.chart(h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));
         const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);

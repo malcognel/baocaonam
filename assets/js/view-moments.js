@@ -456,6 +456,8 @@
           data: { labels: days.map(label), datasets: [{ type: 'bar', label: 'Doanh thu', data: days.map((d) => (j.days[d] ? dayOf(j.days[d]).r : null)), backgroundColor: days.map((d) => (d === selD ? '#1f8f98' : '#a9e0e4')), borderRadius: 4 }] },
           options: { onHover: pointer, onClick: (e, els) => { if (els.length && j.days[days[els[0].index]]) { SD.drill.closeAll(); pick(days[els[0].index]); draw(); window.scrollTo(0, 0); } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${U.vnd(c.parsed.y) + ' đ'}` } } }, scales: { y: { ticks: { callback: U.shortAxis } } } },
         }, 'sm');
+        /* bán gì đứng đầu */
+        if (A.items.length) lay.chart(grid2(topItemsChart(A.items, `${U.dateVN(selD)}`), itemTable(A.items, 'moments-mat-hang-' + selD, 10, 'Doanh thu món = thành tiền trừ khuyến mại. Δ so hôm trước.', T.itemCols(selD, P && P.cov ? P.items : null))));
         lay.chart(grid2(
           V.card('14 ngày gần nhất', 'Cột đậm = ngày đang xem. Bấm cột để chuyển ngày', bar(win, (d) => wdOf(d) + ' ' + dom(d))),
           V.card(`8 tuần cùng ${wdOf(selD)}`, 'Cùng thứ trong tuần, cột đậm = ngày đang xem', bar(wk8, U.dateS))));
@@ -465,7 +467,6 @@
         const bc = branchCards(branchesOf(j, [selD], ids));
         if (bc.length) lay.chart(grid2(...bc));
 
-        if (A.items.length) lay.chart(grid2(topItemsChart(A.items, `${U.dateVN(selD)}`), itemTable(A.items, 'moments-mat-hang-' + selD, 10, 'Doanh thu món = thành tiền trừ khuyến mại. Δ so hôm trước.', T.itemCols(selD, P && P.cov ? P.items : null))));
         SD.momDayExtras(lay, S, selD, localToday(), toDay);
       }
     }
