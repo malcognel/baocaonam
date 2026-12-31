@@ -73,6 +73,7 @@
       if (!lost.length && S.perms.manageData && unsent.length) { // lần trước đẩy lỗi thì tự đẩy lại; lỗi nữa thì vẫn vẽ số vừa tải
         try { await this.push(S); on = S.onDrive; } catch (e) { SD.u.toast('Chưa đẩy được số nhập trên máy này lên Drive: ' + e.message, 6000); }
       }
+      if (S.perms.manageData && on && SD.bills) SD.bills.push(S).catch(() => {}); // hóa đơn còn nợ: đẩy ngầm, lỗi thì lần sau
       const changed = on !== S.onDrive;
       S.onDrive = on;
       if (need.length && !lost.length) SD.u.toast('Đã tải dữ liệu mới hơn từ Drive.');

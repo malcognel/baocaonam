@@ -87,7 +87,10 @@
         const last = days.find((x) => x.d === SD.tday.lastYear(day.d));
         const ly = last ? [...DM.sum(last, cm, keep).bySku.values()] : null;
         const soldRows = items.filter((x) => x.q || x.r || x.km);
-        lay.chart(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), SD.tday.versus(day.d, soldRows, ly, { partial: day.partial }), U.dataTable({
+        const chans = new Set([0, 1, 2].filter((i) => cm & (1 << i)));
+        const openBills = (codes, x) => SD.bills.open({ S, day: day.d, chans, codes: codes && new Set(codes), title: x ? x.name : 'Hóa đơn' });
+        const sub = h('span', null, SD.tday.versus(day.d, soldRows, ly, { partial: day.partial }), ' · ', h('button', { type: 'button', class: 'linkbtn', onclick: () => openBills(null) }, 'Xem hóa đơn'));
+        lay.chart(h('div', { style: gap }, V.card('Bán gì ' + U.dateVN(day.d), sub, U.dataTable({
           rows: soldRows, sort: { k: 'r', dir: 'desc' }, pageSize: 50, csv: 'sunday-ban-ngay-' + day.d,
           search: (x) => x.sku + ' ' + x.name, searchPh: 'Tìm mã, tên…',
           cols: [
@@ -95,7 +98,7 @@
             { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
             { k: 'group', label: 'Nhóm', get: (x) => x.group },
             { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
-            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+            { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: (v, x) => SD.tday.money(v, { code: x.sku, name: x.name }, openBills) },
             SD.tday.kmCol,
           ] }).el)));
 

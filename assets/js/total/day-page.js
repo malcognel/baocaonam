@@ -96,7 +96,7 @@
         const rows = all.filter((x) => x.d.slice(0, 7) === day.d.slice(0, 7) && (x.sd !== null || x.mo !== null)).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
         lay.chart(h('div', { style: gap }, NS.dayTable(day.d.slice(0, 7), rows, got, (d) => { go(d); root.scrollIntoView(); })));
         lay.chart(h('div', { style: gap }, NS.recent(o)));
-        lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day: day.d, onDay: go, hint: '. Chưa VAT: ' + join(got) })));
+        lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, g: x.g, partial: x.partial })), vat: true, day: day.d, onDay: go, hint: '. Gồm: ' + join(got) })));
         lay.chart(h('div', { class: 'grid g21', style: gap }, NS.season(o), NS.week(o)));
         const before = days.filter((x) => x.d < day.d && x.d >= S_.shift(day.d, -28) && !x.partial);
         const hourCards = [];

@@ -1,5 +1,5 @@
 /* Bản đồ nhiệt tháng × ngày (dùng chung trang Theo ngày của SUNDAY và Tổng quan chung).
-   SD.vc.dayHeat({ rows: [{ d, r, partial }], day: ngày đang chọn, onDay, hint: ghi chú thêm }). Số trong ô tính bằng triệu đồng.
+   SD.vc.dayHeat({ rows: [{ d, r, g, partial }], day: ngày đang chọn, onDay, hint: ghi chú thêm, vat: r là số chưa VAT, hiện công tắc (g: gồm VAT nếu nguồn có) }). Số trong ô tính bằng triệu đồng.
    Chọn chip Tháng hoặc Năm để chỉ xem các tháng đó, có cột Tổng. SD.vc.dayHeatMonths có test. */
 (function () {
   'use strict';
@@ -18,8 +18,12 @@
 
   V.dayHeat = (o) => {
     const months = [...new Set(o.rows.map((x) => x.d.slice(0, 7)))].sort().reverse();
-    const by = new Map(o.rows.map((x) => [x.d, x]));
-    const paint = o.paint || V.heatBg(Math.max(1, ...o.rows.map((x) => x.r)));
+    let rows, by, paint; // theo số đang chọn xem, tính lại mỗi lần đổi công tắc VAT
+    const read = () => {
+      rows = o.vat ? o.rows.map((x) => Object.assign({}, x, { r: V.vat.of(x.r, x.g), net: x.r, gross: x.g === undefined ? x.r * SD.calc.VAT : x.g })) : o.rows;
+      by = new Map(rows.map((x) => [x.d, x]));
+      paint = o.paint || V.heatBg(Math.max(1, ...rows.map((x) => x.r)));
+    };
     const years = [...new Set(months.map((k) => k.slice(0, 4)))];
     const has = [...new Set(months.map((k) => k.slice(5)))].sort();
     const dates = o.rows.map((x) => x.d).sort();
@@ -27,7 +31,7 @@
     const last = dates[dates.length - 1] || '';
     /* tổng cả tháng; * khi tháng chưa đủ ngày (tháng đầu, tháng cuối của dữ liệu) */
     const total = (m) => {
-      const list = o.rows.filter((x) => x.d.startsWith(m));
+      const list = rows.filter((x) => x.d.startsWith(m));
       const end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
       const short = list.some((x) => x.partial) || (last.startsWith(m) && last < end) || (first.startsWith(m) && first > m + '-01');
       const sum = list.reduce((a, x) => a + x.r, 0);
@@ -38,7 +42,8 @@
       const d = m + '-' + String(day).padStart(2, '0');
       const x = by.get(d);
       if (!x) return h('td', { class: 'num' });
-      const tip = `${U.dateVN(d)}: ${o.tip ? o.tip(x) : U.vnd(x.r) + ' đ'}${x.partial ? ' (chưa hết ngày)' : ''}`;
+      const both = o.vat ? `chưa VAT ${U.vnd(x.net)} đ · gồm VAT ${U.vnd(x.gross)} đ · chênh ${U.vnd(x.gross - x.net)} đ` : U.vnd(x.r) + ' đ';
+      const tip = `${U.dateVN(d)}: ${o.tip ? o.tip(x) : both}${x.partial ? ' (chưa hết ngày)' : ''}`;
       return h('td', { class: 'num', style: { background: paint(x.r), cursor: 'pointer', fontWeight: d === o.day ? '800' : '' }, title: tip, onclick: () => o.onDay(d) }, (o.text ? o.text(x) : Math.round(x.r / 1e6)) + (x.partial ? '*' : ''));
     };
     const nums = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -50,12 +55,14 @@
     const more = older.length ? h('button', { class: 'btn', type: 'button', style: { marginTop: '10px' }, onclick: () => { all = open = !all; paintRows(); } }) : null;
 
     const paintRows = () => {
+      read();
       /* bỏ lựa chọn không có trong dữ liệu của trang này, để không lọc bởi một chip không nhìn thấy */
       const m = new Set([...pick.m].filter((v) => has.includes(v)));
       const y = new Set([...pick.y].filter((v) => years.includes(v)));
       const on = m.size + y.size > 0;
       const chip = (set, key, text) => V.chip(text, { tag: 'button', on: set.has(key), onClick: () => { if (!pick[set === m ? 'm' : 'y'].delete(key)) pick[set === m ? 'm' : 'y'].add(key); paintRows(); } });
       picker.replaceChildren(
+        ...(o.vat ? [V.vat.chips(paintRows)] : []),
         h('div', { class: 'sfrow' }, V.lbl('Tháng'), has.map((v) => chip(m, v, 'T' + +v))),
         h('div', { class: 'sfrow' }, V.lbl('Năm'), years.map((v) => chip(y, v, v)), on ? V.clearBtn(() => { pick.m.clear(); pick.y.clear(); paintRows(); }) : null));
       const list = on ? V.dayHeatMonths(months, m, y) : all ? months : months.slice(0, SHOWN);

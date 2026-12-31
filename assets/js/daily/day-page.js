@@ -75,7 +75,8 @@
         const items = NS.merge('', day.items, list.map((x) => ({ q: 0, r: 0, n: 0, bySku: x.items })), (sku) => ({ name: names.get(sku) || sku }));
         const last = days.find((x) => x.d === NS.lastYear(day.d));
         const ly = last ? [...last.items.values()] : null;
-        lay.chart(h('div', { style: gap }, NS.itemTable(day.d, items, ly, { partial: day.partial, hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d) })));
+        lay.chart(h('div', { style: gap }, NS.itemTable(day.d, items, ly, { partial: day.partial, hide: ['chain', 'group'], csv: csv('online-ban-ngay-' + day.d),
+          open: (codes, x) => listOrders(x.name + ' · ' + U.dateVN(day.d), new Set(picks.lines.filter((l) => codes.includes(l.sku)).map((l) => l.key))) })));
         lay.chart(h('div', { style: gap }, NS.recent({ all: series, series, day: day.d, stack, onDay: go })),
           h('div', { class: 'grid g21', style: gap }, NS.season({ series, day: day.d }), NS.week({ series, day: day.d })));
 

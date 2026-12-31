@@ -28,7 +28,7 @@
     if (movers) lay.chart(h('div', { style: gap }, movers));
     const grid = NS.hourGrid(days, day, src);
     if (grid) lay.chart(h('div', { style: gap }, grid));
-    lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, partial: x.partial })), day, onDay, hint: '. Chưa VAT' })));
+    lay.chart(h('div', { style: gap }, V.dayHeat({ rows: series.map((x) => ({ d: x.d, r: x.v, g: x.g, partial: x.partial })), vat: true, day, onDay })));
     const month = day.slice(0, 7);
     const rows = series.filter((x) => x.d.slice(0, 7) === month).map((x) => Object.assign({ lv: S_.LEVEL[S_.level(series, x.d)] || '' }, x));
     lay.table(h('div', { style: gap }, NS.dayTable(month, rows, src, onDay, { cols: [{ k: 'moN', label: 'Hóa đơn', num: true, get: (x) => x.moN, fmt: U.int }] })));

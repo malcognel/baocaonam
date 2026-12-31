@@ -73,13 +73,17 @@
       now.km === null || !lyR ? '' : then.km === null ? ', năm trước chưa có số' : `, năm trước ${U.short(then.km)} (${kmShare(then.km, lyR)})`);
   };
 
-  const kidTable = (x) => {
+  /* ô doanh thu bấm được khi có open(mã, dòng); dòng tổng cộng không có mã nên để chữ thường */
+  const money = (v, x, open) => (open && x.code !== undefined ? SD.u.h('button', { type: 'button', class: 'linkbtn', title: 'Xem hóa đơn', onclick: (e) => { e.stopPropagation(); open(x.kids ? x.kids.map((k) => k.code) : [x.code], x); } }, U.vnd(v)) : U.vnd(v));
+  NS.money = money;
+
+  const kidTable = (x, open) => {
     const { h } = SD.u;
     const head = ['Mã hàng', 'Tên (màu, thuộc tính, size)', 'SL', 'Doanh thu', 'Khuyến mãi'];
     return h('div', { class: 'kidwrap' }, h('table', { class: 't kid' },
       h('thead', null, h('tr', null, head.map((t, i) => h('th', { class: i > 1 ? 'num' : '' }, t)))),
       h('tbody', null, x.kids.map((k) => h('tr', null, h('td', null, k.code), h('td', { class: 'wrap' }, k.name),
-        [U.int(k.q), U.vnd(k.r), kmCell(k.km, k)].map((v) => h('td', { class: 'num' }, v)))))));
+        [U.int(k.q), money(k.r, k, open), kmCell(k.km, k)].map((v) => h('td', { class: 'num' }, v)))))));
   };
 
   /* mã bán trong một ngày, gọn để nằm trong dòng bung: mã cha (từ SD.tday.byParent), bấm + hiện mã con ngay dưới */
@@ -113,28 +117,32 @@
       const bill = (x) => (x && x.mo ? { r: x.mo.x, km: x.mo.disc } : null);
       const none = k === 'mo' && !(day.mo.items && day.mo.items.size);
       if (!rows.length && !none) return null;
+      const at = SD.parse.CHANNELS.findIndex((c) => c.id === k); // moments không có hóa đơn từng món
+      const open = at < 0 ? null : (codes, x) => SD.bills.open({ S, day: day.d, chans: new Set([at]), codes: codes && new Set(codes), title: name + (x ? ' · ' + x.name : ' · hóa đơn') });
       return SD.u.h('div', { style: { marginTop: '14px' } }, none ? V.banner('info', 'moments ngày này chỉ có tổng hóa đơn, chưa có chi tiết món.')
-        : NS.itemTable(day.d, rows, ly, { title: name + ' · bán gì', pageSize: 10, partial: day.partial, bill: k === 'mo' ? { now: bill(day), then: bill(last) } : null, hide: k === 'mo' ? ['chain', 'group', 'km'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d }));
+        : NS.itemTable(day.d, rows, ly, { title: name + ' · bán gì', pageSize: 10, partial: day.partial, bill: k === 'mo' ? { now: bill(day), then: bill(last) } : null, hide: k === 'mo' ? ['chain', 'group', 'km'] : ['chain'], csv: 'ban-ngay-' + k + '-' + day.d, open, openAll: open && (() => open(null)) }));
     });
   };
 
-  /* ly: các dòng của đúng ngày này năm trước (null = chưa có). opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất), partial, bill (xem versus). Bảng cả kỳ (sold-period.js): head, sub thay tiêu đề và dòng đầu, day và ly để null */
+  /* ly: các dòng của đúng ngày này năm trước (null = chưa có). opt: title (mặc định "Bán gì"), pageSize, hide (khóa cột không dùng), csv (null = không cho xuất), partial, bill (xem versus), open(mã, dòng) khi bấm ô doanh thu, openAll khi bấm "Xem hóa đơn". Bảng cả kỳ (sold-period.js): head, sub thay tiêu đề và dòng đầu, day và ly để null */
   NS.kidTable = kidTable;
   NS.hasKids = hasKids;
   NS.itemTable = (day, all, ly, opt = {}) => {
     const sold = (x) => x.q || x.r || x.km; // món chỉ bán ở ngày mốc không thành dòng
     const rows = all.filter(sold).map((x) => (x.kids ? Object.assign({}, x, { kids: x.kids.filter(sold) }) : x));
     const tree = rows.some(hasKids);
-    return V.card(opt.head || (opt.title || 'Bán gì') + ' ' + U.dateVN(day), opt.sub || NS.versus(day, rows, ly, opt), U.dataTable({
+    let sub = opt.sub || NS.versus(day, rows, ly, opt);
+    if (opt.openAll) sub = SD.u.h('span', null, sub, ' · ', SD.u.h('button', { type: 'button', class: 'linkbtn', onclick: opt.openAll }, 'Xem hóa đơn'));
+    return V.card(opt.head || (opt.title || 'Bán gì') + ' ' + U.dateVN(day), sub, U.dataTable({
       rows, sort: { k: 'r', dir: 'desc' }, pageSize: opt.pageSize || 30, csv: opt.csv === undefined ? 'ban-ngay-' + day : opt.csv, search: (x) => [x, ...(x.kids || [])].map((k) => k.code + ' ' + k.name).join(' ') + ' ' + x.chain, searchPh: 'Tìm mã, tên, chuỗi…',
-      rowId: (x) => x.chain + ' ' + x.code, expand: tree ? kidTable : null, canExpand: hasKids,
+      rowId: (x) => x.chain + ' ' + x.code, expand: tree ? (x) => kidTable(x, opt.open) : null, canExpand: hasKids,
       cols: [
         { k: 'chain', label: 'Chuỗi', get: (x) => x.chain },
         { k: 'code', label: 'Mã', get: (x) => x.code },
         { k: 'name', label: 'Tên hàng', get: (x) => x.name, cls: 'wrap' },
         { k: 'group', label: 'Nhóm', get: (x) => x.group },
         { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
-        { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
+        { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: (v, x) => money(v, x, opt.open) },
         NS.kmCol,
       ].filter((c) => !(opt.hide || []).includes(c.k)) }).el);
   };

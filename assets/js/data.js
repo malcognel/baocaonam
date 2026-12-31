@@ -210,6 +210,8 @@
   async function resetLocal(keepUndo, keep = []) {
     if (keepUndo) await idbSet('reset_backup', { sales: await idbGet('sales'), inv: await idbGet('inv'), unpushed: await idbGet('unpushed') });
     else await idbDel('reset_backup');
+    /* hóa đơn từng tháng: còn Hoàn tác hoặc còn chưa gửi thì giữ, mốc lần nhập lệch thì web tự bỏ qua */
+    if (!keepUndo && !keep.includes('unpushed') && root.IDBKeyRange) { await idbDel(root.IDBKeyRange.bound('bills:', 'bills:\uffff')); await idbDel('unpushed_bills'); }
     for (const k of ['sales', 'inv', 'cloud_products', 'cloud_orders', 'cloud_customers', 'orders_base', 'orders_rev', 'cloud_marketing', 'cloud_targets', 'cloud_adtags', 'mkt_todo', 'unpushed']) if (!keep.includes(k)) await idbDel(k);
   }
   async function undoReset() {

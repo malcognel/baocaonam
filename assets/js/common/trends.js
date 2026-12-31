@@ -52,7 +52,7 @@
     const H = V.trendHover(ser, { metric, noteOf: o.noteOf, gross: o.gross });
     const guide = (...lines) => V.trendGuide(lines.concat(o.guide || []));
 
-    root.append(V.monthHeat(ser, { metric, H, label: mt[0], guide: o.guide }));
+    root.append(V.monthHeat(ser, { metric, H, label: mt[0], guide: o.guide, vat: o.gross }));
 
     /* so sánh các năm + lũy kế */
     const line = (y, data, extra) => Object.assign({ label: y, data, borderColor: yColor(y), backgroundColor: yColor(y), borderWidth: y === years[years.length - 1] ? 3 : 2 }, extra);

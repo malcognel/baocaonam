@@ -41,7 +41,7 @@
   };
 
   NS.heat = (o) => {
-    const vat = o.days.some((x) => x.m < '2026') ? '. Chưa VAT (trước 2026 = số trong file chia 1,08)' : '';
-    return V.dayHeat({ rows: o.days.map((x) => ({ d: x.d, r: DM.sum(x, o.cm, o.keep).r, partial: x.partial })), day: o.day, onDay: o.onDay, hint: vat });
+    const note = o.days.some((x) => x.m < '2026') ? '. Trước 2026, số chưa VAT = số trong file chia 1,08' : '';
+    return V.dayHeat({ rows: o.days.map((x) => ({ d: x.d, r: DM.sum(x, o.cm, o.keep).r, partial: x.partial })), vat: true, day: o.day, onDay: o.onDay, hint: note });
   };
 })();

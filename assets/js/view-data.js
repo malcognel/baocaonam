@@ -95,6 +95,7 @@
     if (SD.cloud.cfg()) { try { lost = await SD.cloud.freshen(S); } catch (e) { return U.toast('Chưa kiểm được Drive nên chưa ghi gì, để tránh đè số mới hơn. Bấm ghi lại sau: ' + e.message, 7000); } }
     const now = SD.cloud.stamp(S);
     const bad = (preview) => preview.issues.find((i) => i.level === 'error');
+    const billed = []; // các tháng vừa ghi, để giữ hóa đơn của chúng
     for (const it of pending) {
       if (!it.include) continue;
       if (it.kind === 'sales') {
@@ -104,15 +105,16 @@
         const before = S.sales.months[it.parsed.month];
         it.parsed.cover = { from: it.parsed.cover.from, to: it.to };
         D.applySales(S.sales, it.parsed, now);
+        billed.push(it.parsed);
         done.push(`Doanh thu ${U.monthVN(it.parsed.month)}: ${before ? U.dateVN(before.cover.to) + ' → ' : ''}${U.dateVN(it.to)} (${it.info.isNew ? 'mới ' : ''}${U.vnd(it.info.newRev)} đ)`);
       } else if (it.kind === 'multi') {
         const items = [];
         const skipped = [];
         let dayOnly = 0;
         for (const x of it.parsed.items) {
-          if (D.daysOnly(S.sales, x)) { D.addDays(S.sales, x, now); dayOnly += 1; }
+          if (D.daysOnly(S.sales, x)) { D.addDays(S.sales, x, now); billed.push(x); dayOnly += 1; }
           else if (bad(D.previewSales(S.sales, x))) skipped.push(U.monthVN(x.month)); // giữ số đang có
-          else { D.applySales(S.sales, x, now); items.push(x); }
+          else { D.applySales(S.sales, x, now); items.push(x); billed.push(x); }
         }
         if (dayOnly) done.push(`Thêm số theo ngày cho ${dayOnly} tháng đã đủ, giữ nguyên số tháng và mã hàng đang có`);
         if (items.length) done.push(`Nhiều tháng: ${items.length} tháng (${U.monthVN(items[0].month)} → ${U.monthVN(items[items.length - 1].month)})` + (skipped.length ? `, bỏ qua ${skipped.join(', ')} vì số đang có mới hơn hoặc có số theo ngày` : ''));
@@ -126,6 +128,8 @@
     if (lost.length) done.push('Máy khác đã ghi số mới hơn lên Drive: số nhập trước đó trên máy này chưa đẩy được nên đã bị thay. Hãy nhập lại file đó.');
     await D.saveSales(S.sales);
     await D.saveInv(S.inv);
+    const bills = await SD.bills.keep(billed, now);
+    if (bills) done.push(`Hóa đơn: ${bills} tháng, bấm vào doanh thu ở tab Theo ngày để xem`);
     const wrote = ['sales', 'inv'].filter((w) => S[w].updatedAt === now); // chỉ phần vừa ghi mới phải nhớ đẩy
     if (SD.cloud.cfg()) await SD.cloud.keep(wrote);
     S.from.sales = 'local'; S.from.inv = 'local';
@@ -134,7 +138,15 @@
     pending = [];
     lastResult = done;
     S.render();
-    if (SD.cloud.cfg()) { try { await SD.cloud.push(S); U.toast(S.onDrive ? 'Đã ghi và đồng bộ lên Drive.' : 'Đã ghi trên máy này. Drive đang có bản mới hơn nên chưa đẩy: hãy nhập lại file.', 6000); } catch (e) { U.toast('Đã ghi trên máy này, nhưng lỗi đồng bộ Drive: ' + e.message, 6000); } } else U.toast('Đã cập nhật dữ liệu.');
+    if (SD.cloud.cfg()) { try { await SD.cloud.push(S); U.toast(S.onDrive ? 'Đã ghi và đồng bộ lên Drive.' : 'Đã ghi trên máy này. Drive đang có bản mới hơn nên chưa đẩy: hãy nhập lại file.', 6000); if (S.onDrive) await sendBills(S); } catch (e) { U.toast('Đã ghi trên máy này, nhưng lỗi đồng bộ Drive: ' + e.message, 6000); } } else U.toast('Đã cập nhật dữ liệu.');
+  }
+
+  /* hóa đơn đẩy sau số tổng, mỗi tháng một lần gửi; lỗi thì web tự đẩy lại lúc đồng bộ sau */
+  async function sendBills(S) {
+    try {
+      const n = await SD.bills.push(S, (i, all) => { if (all > 1) U.toast(`Đang đẩy hóa đơn lên Drive ${i}/${all}, đừng đóng trang…`, 4000); });
+      if (n > 1) U.toast(`Đã đẩy hóa đơn ${n} tháng lên Drive.`);
+    } catch (e) { U.toast('Số liệu đã lên Drive, hóa đơn thì chưa: ' + e.message, 8000); }
   }
 
   /* ---------- trang ---------- */
@@ -251,7 +263,7 @@
       url, key,
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } },
         h('button', { class: 'btn', onclick: run(async () => { const m = await SD.cloud.meta(); return `Kết nối được. Drive: doanh thu cập nhật ${m.sales && m.sales.updatedAt ? U.dtVN(m.sales.updatedAt) : 'chưa có'}.`; }) }, 'Kiểm tra'),
-        h('button', { class: 'btn', onclick: run(async () => { const sent = await SD.cloud.push(S); return sent.length ? 'Đã tải lên Drive.' : S.onDrive ? 'Drive đã có bản này.' : 'Không đẩy: Drive đang có bản mới hơn máy này.'; }) }, U.ico('up'), ' Đẩy lên Drive'),
+        h('button', { class: 'btn', onclick: run(async () => { const sent = await SD.cloud.push(S); if (S.onDrive) await sendBills(S); return sent.length ? 'Đã tải lên Drive.' : S.onDrive ? 'Drive đã có bản này.' : 'Không đẩy: Drive đang có bản mới hơn máy này.'; }) }, U.ico('up'), ' Đẩy lên Drive'),
         h('button', { class: 'btn', onclick: run(async () => { await SD.cloud.pull(S); S.render(); return 'Đã tải từ Drive.'; }) }, U.ico('down'), ' Lấy từ Drive')),
       msg,
       shareBox());

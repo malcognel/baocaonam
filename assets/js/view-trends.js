@@ -8,7 +8,7 @@
   let metric = 'r';
 
   SD.views.trends = (S) => {
-    const months = C.series(S.M, { cm: S.flt.cm, groups: S.flt.groups });
+    const months = C.series(S.M, { cm: S.flt.cm, groups: S.flt.groups }).map((s) => Object.assign({ gross: s.r * C.VAT }, s));
     const root = h('div');
     const channel = (k, label, i) => ({ k, label, num: true, get: (r) => r.s.ch[i], fmt: U.vnd });
     const draw = () => {
@@ -16,7 +16,7 @@
       root.replaceChildren();
       V.trendReport(root, { months, metric, onMetric: (k) => { metric = k; draw(); },
         note: 'Áp dụng bộ lọc kênh / nhóm hàng ở trên. Ô có dấu * là tháng chưa đủ ngày.',
-        count: 'Số lượng', countShort: 'SL', perCount: 'Giá TB', csv: 'doanh-thu-theo-thang',
+        count: 'Số lượng', countShort: 'SL', perCount: 'Giá TB', gross: true, csv: 'doanh-thu-theo-thang',
         guide: ['Số chưa VAT. Trước 01/2026 số trong file đã gồm VAT 8%, web chia 1,08 để so được giữa các năm.'],
         extraCols: [...V.CH_ORDER.map((i) => channel('c' + i, V.CH_NAME[i], i * 2 + 1)),
           { k: 'po', label: '% Online', num: true, get: (r) => (r.s.r ? r.s.ch[5] / r.s.r : 0), fmt: (v) => U.pct0(v) }] });

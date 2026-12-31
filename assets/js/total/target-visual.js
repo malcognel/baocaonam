@@ -85,13 +85,13 @@
   }
 
   /* bản đồ nhiệt cửa hàng × tháng. cell(dòng tháng, nguồn) → { text, bg } | null */
-  function heat(title, hint, parts, cell) {
-    return SD.vc.card(title, hint, h('div', { class: 'tw heat', style: { maxHeight: 'none' } }, h('table', { class: 't' },
+  function heat(title, hint, parts, cell, top) {
+    return SD.vc.card(title, hint, [top || null, h('div', { class: 'tw heat', style: { maxHeight: 'none', marginTop: top ? '10px' : null } }, h('table', { class: 't' },
       h('thead', null, h('tr', null, h('th', null, 'Cửa hàng'), parts[0].rows.map((r) => h('th', { class: 'num' }, 'T' + Number(r.m.slice(5)))))),
       h('tbody', null, parts.map((p) => h('tr', null, h('td', null, h('b', null, name(p.src))), p.rows.map((r) => {
         const c = cell(r, p);
         return h('td', { class: 'h', style: c ? { background: c.bg } : null }, c ? c.text : '–');
-      })))))));
+      }))))))]);
   }
 
   /* mục tiêu từng tháng đặt cạnh cùng tháng các năm trước, theo nguồn đang chọn ở bộ lọc */
@@ -116,6 +116,15 @@
     }));
   }
 
+  /* bản đồ số tiền mục tiêu có công tắc VAT; bản đồ mức đạt là tỷ lệ nên không cần */
+  function targetMap(year, parts, bg) {
+    const box = h('div');
+    const draw = () => box.replaceChildren(heat(`Bản đồ nhiệt: mục tiêu ${year}`, `Màu đậm = tháng cao điểm của chính cửa hàng đó. ${SD.vc.vat.on() ? 'Gồm VAT' : 'Chưa VAT'}`, parts,
+      (r, p) => (r.target ? { text: U.short(SD.vc.vat.of(r.target)), bg: bg(p)(r.target) } : null), SD.vc.vat.chips(draw)));
+    draw();
+    return box;
+  }
+
   TG.visual = (o) => {
     const { year, parts } = o;
     const peak = parts.map((p) => [p, Math.max(...p.rows.map((r) => r.target || 0))]);
@@ -125,7 +134,7 @@
       top: [h('div', { style: { marginBottom: '14px' } }, history(o)), donuts(o), columns(o)],
       bottom: [
         monthly(o),
-        heat(`Bản đồ nhiệt: mục tiêu ${year}`, 'Màu đậm = tháng cao điểm của chính cửa hàng đó', parts, (r, p) => (r.target ? { text: U.short(r.target), bg: bg(p)(r.target) } : null)),
+        targetMap(year, parts, bg),
         parts.some((p) => p.rows.some((r) => done(r) !== null))
           ? heat(`Bản đồ nhiệt: mức đạt ${year}`, `Xanh = đạt, vàng = từ ${U.pct0(TG.LIMITS.pace)}, đỏ = chưa đạt. Tháng đang chạy so theo nhịp`, parts,
             (r) => (done(r) === null ? null : { text: U.pct0(done(r)), bg: GRADE_BG[TG.grade(done(r))[2]] })) : '',

@@ -34,7 +34,7 @@
     };
 
     const monthInfo = (s) => ({
-      level: 'info', title: `${U.monthVN(s.m)}: ${fmt(T.value(s))}${o.metric === 'd' ? '/ngày' : ''}`,
+      level: 'info', title: `${U.monthVN(s.m)}: ${fmt(T.value(s))}${o.metric === 'd' ? '/ngày' : ''}${o.gross && o.metric !== 'q' ? ' chưa VAT' : ''}`,
       rows: [o.gross ? ['Gồm VAT', U.vnd(s.gross) + ' đ'] : null, ...rows(s.m, true)].filter(Boolean),
       notes: T.notes(s.m),
     });

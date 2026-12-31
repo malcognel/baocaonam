@@ -3,6 +3,9 @@
   'use strict';
   const SD = root.SD || (root.SD = {});
 
+  /* số đã nhập (doanh thu, tồn, hóa đơn) chưa đẩy được lên Drive */
+  const notSent = async () => (SD.data.kvGet ? (await Promise.all(['unpushed', 'unpushed_bills'].map((k) => SD.data.kvGet(k).catch(() => null)))).flatMap((x) => x || []) : []);
+
   async function clearCache() {
     await SD.data.resetLocal();
     await SD.data.saveOrders({ orders: {}, files: [], updatedAt: null });
@@ -18,14 +21,14 @@
   /* câu kể phần máy này chưa gửi lên Drive, rỗng là không còn gì: dùng trước khi đăng xuất, đổi người */
   async function left() {
     const n = await pending();
-    const dirty = SD.data.kvGet ? await SD.data.kvGet('unpushed').catch(() => null) : null;
-    return [n ? `${n} đơn hoặc chỉnh sửa` : '', dirty && dirty.length ? 'số doanh thu, tồn kho đã nhập' : ''].filter(Boolean).join(' và ');
+    const dirty = await notSent();
+    return [n ? `${n} đơn hoặc chỉnh sửa` : '', dirty.length ? 'số doanh thu, tồn kho đã nhập' : ''].filter(Boolean).join(' và ');
   }
   /* mã hết hiệu lực: không để số liệu, khách nằm lại trên máy. Đơn, số nhập chưa gửi thì giữ để đăng nhập lại gửi tiếp */
   async function expire() {
     const n = await unsent();
-    const dirty = SD.data.kvGet ? await SD.data.kvGet('unpushed').catch(() => null) : null;
-    await SD.data.resetLocal(false, [...(n ? ['orders_base'] : []), ...(dirty && dirty.length ? ['sales', 'inv', 'unpushed'] : [])]).catch(() => {});
+    const dirty = await notSent();
+    await SD.data.resetLocal(false, [...(n ? ['orders_base'] : []), ...(dirty.length ? ['sales', 'inv', 'unpushed'] : [])]).catch(() => {});
     if (!n) await SD.data.saveOrders({ orders: {}, files: [], updatedAt: null }).catch(() => {});
     SD.data.setSettings(Object.assign(SD.data.getSettings(), { cloudKey: '', cloudRole: null, cloudPerms: null, cloudUser: null, cloudExpired: true }));
   }

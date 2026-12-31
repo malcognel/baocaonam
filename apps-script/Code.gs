@@ -24,6 +24,9 @@
  */
 
 const FILES = { sales: 'sales.json', inv: 'inventory.json', moments: 'moments-sales.json', products: 'products.json', orders: 'orders.json', customers: 'customers.json', marketing: 'marketing.json', targets: 'targets.json', adtags: 'ad-tags.json' };
+/* hóa đơn SUNDAY: mỗi tháng một tệp bills-YYYY-MM.json, chỉ đọc khi bấm xem hóa đơn */
+const BILLS = /^bills-\d{4}-(0[1-9]|1[0-2])$/;
+function fileName_(what) { return FILES[what] || (BILLS.test(what) ? what + '.json' : null); }
 const RECORDS = ['products', 'orders', 'customers', 'targets', 'adtags']; // tệp dạng { items: { id: bản ghi } }, ghi từng bản ghi bằng "patch"
 
 /* ---------- hai máy sửa cùng một bản ghi: gộp theo từng ô ---------- */
@@ -223,10 +226,11 @@ function doPost(e) {
 
   const p = req.payload || {};
   if (req.action === 'get') { // đọc không cần khóa: tệp lớn đọc lâu sẽ chặn mọi lần ghi
-    if (!FILES[p.what]) return out_({ ok: false, error: 'Thiếu "what"' });
+    const name = fileName_(p.what);
+    if (!name) return out_({ ok: false, error: 'Thiếu "what"' });
     if (!canRead_(perms, p.what)) return out_(denied);
     try {
-      const f = file_(FILES[p.what], false);
+      const f = file_(name, false);
       if (!f) return out_({ ok: true, data: null });
       const found = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
       return out_({ ok: true, data: redact_(perms, p.what, p.what === 'marketing' ? withHistory_(found) : found) });
@@ -246,9 +250,13 @@ function doPost(e) {
     }
     if (req.action === 'accounts') return out_(perms.accounts ? { ok: true, accounts: accountList_() } : denied);
     if (req.action === 'accountSave') return out_(perms.accounts ? accountSave_(p, who.id) : denied);
-    if (!FILES[p.what] && req.action !== 'meta') return out_({ ok: false, error: 'Thiếu "what"' });
+    if (!fileName_(p.what)) return out_({ ok: false, error: 'Thiếu "what"' });
     if (req.action === 'put') {
       if (!p.data || typeof p.data !== 'object') return out_({ ok: false, error: 'Thiếu dữ liệu' });
+      if (BILLS.test(p.what)) { // dựng lại được từ file Excel nên không giữ bản lùi
+        file_(fileName_(p.what), true).setContent(JSON.stringify(p.data));
+        return out_({ ok: true });
+      }
       const f = file_(FILES[p.what], true);
       // giữ lại một bản trước đó để lỡ ghi nhầm còn lùi được
       const prevName = FILES[p.what].replace('.json', '.prev.json');
@@ -289,4 +297,4 @@ function doPost(e) {
   }
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { rebase: rebase_, applyPatch: applyPatch_ };
+if (typeof module !== 'undefined' && module.exports) module.exports = { rebase: rebase_, applyPatch: applyPatch_, fileName: fileName_ };

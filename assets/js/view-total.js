@@ -242,7 +242,7 @@
         /* bản đồ nhiệt tháng × năm: nằm dưới Cơ cấu theo nguồn; mọi năm, theo nguồn đang chọn (không theo ô Kỳ) */
         const monthMap = () => {
           const ms = main ? SD.total.monthSeries(S, flt) : null;
-          if (ms && ms.months.length) lay.chart(h('div', { style: { marginTop: '14px' } }, V.monthHeat(ms.months, { H: V.trendHover(ms.months, { metric: 'r', noteOf: ms.noteOf, gross: true }), guide: ms.guide })));
+          if (ms && ms.months.length) lay.chart(h('div', { style: { marginTop: '14px' } }, V.monthHeat(ms.months, { H: V.trendHover(ms.months, { metric: 'r', noteOf: ms.noteOf, gross: true }), guide: ms.guide, vat: true })));
         };
         if (!parts.length || !histRows().length) return monthMap();
         histData = () => {
