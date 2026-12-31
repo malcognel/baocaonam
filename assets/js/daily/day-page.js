@@ -22,7 +22,7 @@
       const lay = V.page(root);
       const note = D.syncNote();
       if (note) lay.alert(note);
-      const all = D.flatten(store.orders, store.edits);
+      const all = D.reportLines(store.orders, store.edits);
       if (!all.length) { lay.alert(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', S.perms.orders.import ? h('a', { href: '#d-import' }, 'Nhập đơn hàng') : null))); return; }
       const channels = SD.orders.analysis.group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
       flt.ch = flt.ch.filter((c) => channels.includes(c));
@@ -49,13 +49,13 @@
       const listOrders = (title, keys) => SD.orders.listPopup({ title, may: S.perms.orders, rows: D.orderRows(SD.dailyEdits.apply(store.orders, store.edits)).filter((o) => keys.has(o.key)) });
       const before_ = new Set(list.map((x) => x.d));
       const picks = { lines: lines.filter((l) => l.d === day.d), base: list.length ? lines.filter((l) => before_.has(l.d)) : null, div: list.length, baseName, partial: day.partial, hours: day.hours, open: listOrders,
-        note: `Ngày ${U.dateVN(day.d)}, ${flt.ch.length ? 'kênh ' + flt.ch.join(' + ') : 'mọi kênh'}, trạng thái: ${D.STATUS[flt.st][0]}.` };
+        note: `Ngày ${U.dateVN(day.d)}, ${flt.ch.length ? 'kênh ' + flt.ch.join(' + ') : 'mọi kênh'}, trạng thái: ${D.STATUS[flt.st][0]}. ${D.vatNote()}` };
       const kpi = (title, get, fmt, key, more) => SD.drill.kpi(Object.assign({ title, value: fmt(get(day)) }, vs(get(day), avg(get)), more), () => Object.assign(SD.dailyDrill.build(picks, key), { reports: (l) => reports(l, (d) => { SD.drill.closeAll(); go(d); }) }));
       const series = days.map((x) => ({ d: x.d, v: x.v, partial: x.partial, ch: x.ch }));
       const open = () => listOrders('Đơn ' + U.dateVN(day.d), day.keys);
-      const opt = { note: 'Đơn hàng Online, sau giảm giá.', onDay: go };
+      const opt = { note: `Đơn hàng Online, sau giảm giá, ${SD.vat.word()}.`, onDay: go };
       lay.kpi(V.kpiGrid({},
-        kpi('Doanh thu sau giảm giá · ' + U.dateVN(day.d), (x) => x.v, U.short, 'net', { hero: true, sub: U.vnd(day.v) + ' đ' }),
+        kpi(`Doanh thu sau giảm giá (${SD.vat.word()}) · ` + U.dateVN(day.d), (x) => x.v, U.short, 'net', { hero: true, sub: U.vnd(day.v) + ' đ' }),
         NS.levelKpi(series, day.d, day.partial, opt),
         kpi('Số đơn', (x) => x.n, U.int, 'orders'),
         kpi('Trung bình mỗi đơn', (x) => (x.n ? x.v / x.n : 0), U.short, 'aov'),

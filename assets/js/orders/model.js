@@ -100,6 +100,22 @@
     }
     return out;
   }
+  /* công tắc Chưa VAT / Gồm VAT của các trang báo cáo Online: giá đơn mshopkeeper (và đơn gõ tay) đã gồm VAT, KiotViet chưa VAT.
+     Chỉ đổi bản dùng để tính báo cáo; đơn lưu, trang Đơn hàng và phiếu hóa đơn giữ số tiền thật */
+  const NET_SRC = 'KiotViet';
+  const MONEY = ['price', 'gross', 'disc', 'unit', 'total', 'voucher', 'net'];
+  function vatLines(lines, gross, rate) {
+    return lines.map((l) => {
+      const has = l.src === NET_SRC ? 1 : rate, want = gross ? rate : 1;
+      if (has === want) return l;
+      const out = Object.assign({}, l, { listPrice: l.price }); // giá thật trên đơn, dùng khi khai sản phẩm mới từ đơn
+      for (const k of MONEY) if (out[k]) out[k] = (out[k] * want) / has;
+      return out;
+    });
+  }
+  /* dòng hàng theo cơ sở VAT đang chọn; chỉ gọi ở trang có công tắc (route.vat) */
+  const reportLines = (orders, edits) => vatLines(flatten(orders, edits), SD.vat.on(), SD.vat.RATE);
+  const vatNote = () => `Số ${SD.vat.word()}: giá đơn mshopkeeper và đơn gõ tay đã gồm VAT 8%, đơn KiotViet là giá chưa VAT.`;
   const isCancel = (st) => /hủy|huỷ|hoàn trả|trả hàng|thất bại/i.test(st);
   /* mshopkeeper: hàng chuyển hoàn là một phiếu riêng số âm, cộng vào thì trừ đúng doanh thu. Đơn số dương mang trạng thái này coi như đã hủy.
      x: dòng hàng hoặc đơn (cần st, q) */
@@ -172,7 +188,7 @@
   const STATUSES = ['Hoàn thành', 'Lưu tạm', 'Chờ giao hàng', 'Đang giao hàng', 'Chờ thu COD', 'Đã hủy'];
   const CHANNELS = ['Facebook', 'Instagram', 'Zalo', 'Website', 'Shopee', 'TikTok', 'Lazada'];
 
-  SD.daily = { MANUAL, STATUSES, CHANNELS, parse, flatten, orderRows, replaceMonths, plan, stamp, isCancel, isReturn, dropped, isDraft };
+  SD.daily = { MANUAL, STATUSES, CHANNELS, parse, flatten, vatLines, reportLines, vatNote, orderRows, replaceMonths, plan, stamp, isCancel, isReturn, dropped, isDraft };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.daily;
 })(typeof window !== 'undefined' ? window : globalThis);
 

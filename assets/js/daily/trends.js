@@ -14,7 +14,8 @@
     for (let t = Date.parse(have[0] + 'T00:00:00Z'); t <= Date.parse(have[have.length - 1] + 'T00:00:00Z'); t += 86400000) {
       const d = new Date(t).toISOString().slice(0, 10);
       const list = by[d] || [];
-      out.push({ d, r: list.reduce((a, l) => a + l.net, 0), q: orderKeys(list).length });
+      const r = list.reduce((a, l) => a + l.net, 0);
+      out.push({ d, r, gross: SD.vat.other(r), q: orderKeys(list).length });
     }
     return out;
   }
@@ -31,16 +32,16 @@
       root.replaceChildren();
       const sync = SD.daily.syncNote();
       if (sync) root.append(sync);
-      const all = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
+      const all = SD.daily.reportLines(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
       if (!all.length) { root.append(V.banner('info', 'Chưa có đơn hàng nào.')); return; }
       const channels = SD.orders.analysis.group(all, (l) => l.ch).sort((a, b) => b.net - a.net).map((x) => x.key);
       flt.ch = flt.ch.filter((c) => channels.includes(c));
       const chip = (v, name) => V.chip(name, { on: v === 'all' ? !flt.ch.length : flt.ch.includes(v), onClick: () => { flt.ch = v === 'all' ? [] : SD.pickList(flt.ch, v, channels); draw(); } });
       root.append(V.filterCard(V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)))));
       const days = perDay(flt.ch.length ? all.filter((l) => flt.ch.includes(l.ch)) : all, SD.orders.analysis.orderKeys);
-      V.trendReport(root, { days, metric: flt.metric, onMetric: (k) => { flt.metric = k; draw(); }, note: 'Đã bỏ đơn hủy, gồm đơn tạm. Ô có dấu * là tháng chưa đủ ngày.',
+      V.trendReport(root, { days, metric: flt.metric, onMetric: (k) => { flt.metric = k; draw(); }, note: `Đã bỏ đơn hủy, gồm đơn tạm, ${SD.vat.word()}. Ô có dấu * là tháng chưa đủ ngày.`, gross: true,
         count: 'Số đơn', countShort: 'Số đơn', perCount: 'TB/đơn', csv: 'online-doanh-thu-theo-thang',
-        guide: ['Đã bỏ đơn hủy, gồm đơn tạm.', 'Ngày không có đơn tính là 0; ngày chưa nhập file cũng ra 0.'] });
+        guide: [SD.daily.vatNote(), 'Đã bỏ đơn hủy, gồm đơn tạm.', 'Ngày không có đơn tính là 0; ngày chưa nhập file cũng ra 0.'] });
     };
     draw();
     SD.daily.load().then(() => { if (root.isConnected) draw(); SD.daily.watch(root, () => { if (root.isConnected) draw(); }); });

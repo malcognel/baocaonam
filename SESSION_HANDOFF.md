@@ -3,9 +3,10 @@
 Đọc mục này trước. Phần "Lịch sử" bên dưới (15–16/12) giữ nguyên để tra cứu, nhiều việc trong đó có thể đã cũ. File này nằm trong repo công khai: không ghi số liệu kinh doanh hay dữ liệu khách.
 
 ## Điểm tiếp nối (31/12, đọc mục này trước)
-- Web: `main` đã đẩy bản mới nhất (xem `version.json`); 314/314 test đạt. Apps Script Deploy Version 26 (lỗi thì chọn lại 25).
+- Web: `main` đã đẩy bản mới nhất (xem `version.json`); 316/316 test đạt. Apps Script Deploy Version 26 (lỗi thì chọn lại 25).
 - 31/12, **đã đẩy**: "Khoảng ngày" cho SUNDAY và moments theo kỳ (`sunday/range.js`, `moments/range.js`, xem `COMPONENTS.md`). Trang con SUNDAY chưa có mục này. Chưa thử trên điện thoại thật.
-- Việc còn lại: công tắc VAT cho trang Doanh số Online, chờ người dùng cho biết giá đơn đã gồm VAT chưa.
+- 31/12, **đã đẩy**: công tắc Chưa VAT / Gồm VAT cho Doanh số Online (Tổng quan, Theo ngày, Sản phẩm, Khuyến mãi, Xu hướng). Người dùng chốt: giá đơn mshopkeeper (và đơn gõ tay) gồm VAT, KiotViet chưa VAT. Đã thử trên máy. Mặc định chưa VAT nên số Online thấp hơn trước.
+- Việc còn lại: Marketing Online chưa có công tắc (cần người dùng cho biết tiền quảng cáo và trần chi/doanh thu tính theo VAT hay chưa); Khách hàng giữ tiền khách thật trả.
 - API MISA eShop (phần mềm bán hàng SUNDAY): đã được cho dùng, form tạo kết nối bắt khai IP máy chủ. Apps Script không có IP cố định; chờ người dùng hỏi MISA bỏ giới hạn IP hoặc cho khai dải CIDR. Khóa API để trong Script Properties, không vào repo.
 - 31/12: hóa đơn SUNDAY của 48 tháng (01/2023 đến 12/2026) đã ghi lên hệ thống từ file Excel cũ, người dùng không phải nhập lại.
 - Chưa commit, giữ nguyên có chủ ý: `DASHBOARD_SPEC.md` (chờ duyệt), `SPEC.md`, `tools/serve-api.mjs`.

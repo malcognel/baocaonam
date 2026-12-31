@@ -1,6 +1,7 @@
-/* Công tắc Chưa VAT / Gồm VAT chung cho mọi dashboard doanh thu (route có vat: true; Doanh số Online chưa có).
+/* Công tắc Chưa VAT / Gồm VAT chung cho mọi dashboard doanh thu (route có vat: true).
    "Số chính" là số đang chọn xem, "số còn lại" là số kia. Dữ liệu lưu không đổi.
    SUNDAY: k() nhân vào chỗ quy số file về chưa VAT (calc.js, sunday/day-model.js, total/sold-period.js).
+   Doanh số Online: orders/model.js vatLines() đổi từng dòng đơn theo phần mềm bán hàng.
    moments: pick(chưa VAT, gồm VAT) lấy số thật của CukCuk; ratio() ước tính cho tiền món (CukCuk chỉ gửi chưa VAT).
    Mục tiêu đặt và lưu bằng chưa VAT: tính trong base(), hiện bằng lens(). Trang không có công tắc (scope false) luôn là chưa VAT. */
 (function (root) {

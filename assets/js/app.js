@@ -113,7 +113,7 @@
     /* công tắc Chưa VAT / Gồm VAT: chỉ trang route.vat; đổi cơ sở thì dựng lại mô hình SUNDAY */
     SD.vat.scope(!!route.vat);
     if (S.M && S.M.k !== SD.vat.k()) { S.M = C.buildModel(S.sales, S.inv); S.R = null; }
-    const vatSwitch = (cls) => (route.vat && S.perms.data ? SD.vat.toggle(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, cls) : null);
+    const vatSwitch = (cls) => (route.vat ? SD.vat.toggle(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, cls) : null);
     const fresh = SD.freshness.badge(S, route.id), top = h('div', { class: 'topbar' },
       h('div', { class: 'row1' },
         h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)), fresh.el,

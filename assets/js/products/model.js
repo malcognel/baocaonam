@@ -92,7 +92,7 @@
     const p = Object.assign(blank(), { sku: code, name: splitName(lines[0].name)[0], price: lines[0].price });
     const bySku = new Map(lines.map((l) => [l.sku, l]));
     if (bySku.size > 1 || !bySku.has(code)) {
-      p.variants = [...bySku.values()].map((l) => { const [, color, size] = splitName(l.name); return { sku: l.sku, barcode: '', color, size, cost: 0, price: l.price }; });
+      p.variants = [...bySku.values()].map((l) => { const [, color, size] = splitName(l.name); return { sku: l.sku, barcode: '', color, size, cost: 0, price: l.listPrice || l.price }; });
       p.colors = [...new Set(p.variants.map((v) => v.color).filter(Boolean))];
       p.sizes = [...new Set(p.variants.map((v) => v.size).filter(Boolean))];
     }

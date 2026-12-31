@@ -39,7 +39,8 @@
       const lay = V.page(rootEl);
       const note = SD.daily.syncNote();
       if (note) lay.alert(note);
-      const all = flatten(store.orders, store.edits);
+      /* Tổng quan và Sản phẩm theo công tắc VAT; Đơn hàng giữ số tiền thật */
+      const all = kind === 'orders' ? flatten(store.orders, store.edits) : SD.daily.reportLines(store.orders, store.edits);
       if (!all.length && goods) { goods.setSales([]); lay.table(goods.el); return; }
       if (!all.length && sheet) { sheet.setKeys(new Set()); lay.table(sheet.el); return; }
       if (!all.length) { lay.alert(V.banner('info', h('span', null, 'Chưa có đơn hàng nào. ', S.perms.orders.import ? h('a', { href: '#d-import' }, 'Nhập đơn hàng') : null))); return; }
@@ -67,7 +68,8 @@
           V.field('Từ ngày', dateInput('from'), { tag: 'div' }),
           V.field('Đến ngày', dateInput('to'), { tag: 'div' }),
           V.field('Trạng thái', V.select(Object.entries(STATUS).map(([v, s]) => [v, s[0]]), flt.st, (v) => { flt.st = v; draw(); }))),
-        goods ? clear && V.chipRow(null, clear) : V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)), clear)));
+        goods ? clear && V.chipRow(null, clear) : V.chipRow('Kênh', chip('all', 'Tất cả'), channels.map((c) => chip(c, c)), clear),
+        kind === 'overview' ? V.filterSum(h('span', { class: 'mute' }, SD.daily.vatNote())) : null));
 
       /* % so kỳ chỉ tính những ngày đã đủ đơn (cut); số trên thẻ và bảng vẫn là cả kỳ */
       const K = SD.compare;
@@ -106,10 +108,10 @@
         pick ? { spark: U.spark(sparkDays.map((d) => (perDay.has(d) ? pick(perDay.get(d)) || 0 : 0))) } : {});
       const draftPrev = prev ? same.filter((l) => isDraft(l.st) && inPrev(l)) : [];
       const picks = { lines: list, base: prev, cmpLines: prev ? upTo(list) : null, baseName: prev ? span(range.from, range.to) : '', curName: prev ? span(flt.from, cut) : '', open: (title, keys) => open(title, keys),
-        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch.length ? 'kênh ' + ch.join(' + ') : 'mọi kênh'}, trạng thái: ${STATUS[flt.st][0]}.${prev && cut < end ? ` Phần so kỳ chỉ tính ${span(flt.from, cut)}, không tính ngày chưa đủ đơn.` : ''}` };
+        note: `Kỳ ${U.dateVN(flt.from)} → ${U.dateVN(flt.to)}, ${ch.length ? 'kênh ' + ch.join(' + ') : 'mọi kênh'}, trạng thái: ${STATUS[flt.st][0]}. ${SD.daily.vatNote()}${prev && cut < end ? ` Phần so kỳ chỉ tính ${span(flt.from, cut)}, không tính ngày chưa đủ đơn.` : ''}` };
       const card = (o, key, more) => SD.drill.kpi(o, () => Object.assign(SD.dailyDrill.build(Object.assign({}, picks, more), key), { reports: more ? null : reports }));
       lay.kpi(V.kpiGrid(gap,
-        card(Object.assign({ hero: true, title: 'Doanh thu sau giảm giá', value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(now && now.net, measured && measured.net)), 'net'),
+        card(Object.assign({ hero: true, title: `Doanh thu sau giảm giá (${SD.vat.word()})`, value: U.short(net), sub: U.vnd(net) + ' đ' }, trend(now && now.net, measured && measured.net)), 'net'),
         card(Object.assign({ title: 'Số đơn', value: U.int(n), sub: `${U.int(sum(list, 'q'))} sản phẩm` }, trend(now && now.orders, measured && measured.orders, (r) => r.orders)), 'orders'),
         card(Object.assign({ title: 'Trung bình mỗi đơn', value: n ? U.short(net / n) : '–' }, trend(now && now.aov, measured && measured.aov, (r) => r.aov)), 'aov'),
         card(Object.assign({ title: 'Giảm giá', value: U.short(disc), sub: gross ? U.pct0(disc / gross) + ' tiền hàng' : '', invert: true }, trend(now && now.disc, measured && measured.disc)), 'disc'),
@@ -141,7 +143,7 @@
         const shownCh = channels.filter((c) => list.some((l) => l.ch === c));
         const byCh = A.group(list, (l) => l.ch).sort((a, b) => b.net - a.net);
         lay.chart(h('div', { class: 'grid g21', style: gap },
-          V.card('Doanh thu theo ngày', 'Sau giảm giá, chia theo kênh', U.chart({
+          V.card('Doanh thu theo ngày', `Sau giảm giá, ${SD.vat.word()}, chia theo kênh`, U.chart({
             type: 'bar',
             data: { labels: shownDays.map(U.dateS), datasets: shownCh.map((c) => ({ label: c, backgroundColor: color(c), data: shownDays.map((d) => Math.round(sum(list.filter((l) => l.d === d && l.ch === c), 'net'))) })) },
             options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: U.moneyTip }, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: U.shortAxis } } } },

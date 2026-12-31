@@ -133,7 +133,7 @@
           { k: 'type', label: 'Loại hàng hóa', filter: M.TYPES.map((t) => [t, t]), get: (r) => (r.unlisted ? '' : r.type) },
           { k: 'state', label: 'Trạng thái', filter: [['on|new', 'Chưa ngừng bán'], ...M.STATES], get: M.stateOf, fmt: (v) => (v === 'new' ? h('span', { class: 'pill' }, M.stateName(v)) : M.stateName(v)), csv: (r) => M.stateName(M.stateOf(r)) },
           sold('q', 'SL bán', U.int),
-          sold('net', 'Doanh thu', U.vnd),
+          sold('net', `Doanh thu (${SD.vat.word()})`, U.vnd),
           ...(prev ? [SD.compare.deltaCol('chg', 'Δ DT', (r) => (r && r.sale ? SD.compare.change(r.now || 0, r.was || 0) : undefined), { title: 'Doanh thu so ' + prev.vs })] : []),
           sold('orders', 'Số đơn', U.int),
           sold('gross', 'Tiền hàng', U.vnd),
@@ -148,7 +148,7 @@
     const notice = h('div');
     const box = h('div');
     const el = h('div', null, notice, h('div', { class: 'card' }, bar.el, panel.el, box,
-      h('div', { class: 'mute', style: { marginTop: '8px' } }, 'Số bán tính theo kỳ và bộ lọc ở trên. Dòng "Chưa có trong danh sách" là mã đã bán nhưng chưa khai báo, bấm vào để ' + (readOnly ? 'xem.' : 'thêm.'))));
+      h('div', { class: 'mute', style: { marginTop: '8px' } }, `Số bán tính theo kỳ và bộ lọc ở trên. ${SD.daily.vatNote()} ` + 'Dòng "Chưa có trong danh sách" là mã đã bán nhưng chưa khai báo, bấm vào để ' + (readOnly ? 'xem.' : 'thêm.'))));
 
     function drawList() {
       shown = panel.apply(rows);

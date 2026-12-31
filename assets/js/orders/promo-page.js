@@ -104,7 +104,7 @@
       { k: 'promos', label: 'Chương trình khuyến mãi', type: 'multi', get: (r) => r.promos },
       { k: 'kinds', label: 'Hình thức khuyến mại', type: 'multi', get: (r) => r.kinds },
       { k: 'orders', label: 'Số đơn', type: 'range', get: (r) => r.orders },
-      { k: 'net', label: 'Doanh thu (đ)', type: 'range', get: (r) => Math.round(r.net) },
+      { k: 'net', label: `Doanh thu (đ, ${SD.vat.word()})`, type: 'range', get: (r) => Math.round(r.net) },
     ];
     const panel = U.filterPanel({ fields, state: detail, onChange: () => drawList() });
     const notice = h('div');
@@ -148,7 +148,7 @@
     function draw() {
       if (!SD.daily.cached()) { notice.replaceChildren(V.banner('info', 'Đang mở dữ liệu đã nhập…')); return; }
       const store = SD.daily.cached();
-      lines = SD.daily.flatten(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
+      lines = SD.daily.reportLines(store.orders, store.edits).filter((l) => !SD.daily.dropped(l));
       const last = lines.reduce((a, l) => (l.d > a ? l.d : a), '');
       all = S.report(lines, store.edits, last).map((s) => {
         const promos = S.promos(store.edits, s.id);
