@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const SD = window.SD;
-  const U = SD.u;
+  const U = SD.vat.lens(SD.u); // số ở đây là chưa VAT, lens đổi lúc hiện
   const { h } = U;
   const TG = SD.target;
   const QUARTERS = ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'];
@@ -53,7 +53,7 @@
       },
       options: { plugins: bottomLegend, scales: money },
     }));
-    const byQuarter = SD.vc.card(`Mục tiêu từng quý ${year}`, 'Cột chồng theo cửa hàng, chưa VAT', U.chart({
+    const byQuarter = SD.vc.card(`Mục tiêu từng quý ${year}`, 'Cột chồng theo cửa hàng, ' + SD.vat.word(), U.chart({
       type: 'bar',
       data: { labels: QUARTERS, datasets: parts.map((p) => ({ label: name(p.src), data: quarters(p.rows), backgroundColor: color(p.src) })) },
       options: { plugins: bottomLegend, scales: { x: { stacked: true }, y: Object.assign({ stacked: true }, money.y) } },
@@ -103,7 +103,7 @@
     };
     const tone = ['rgba(140,140,170,.45)', U.PAL[3], U.PAL[2]];
     const years = [year - 3, year - 2, year - 1].map((y, i) => ({ y, color: tone[i], data: rows.map((_, m) => month(y, m)) })).filter((x) => x.data.some((v) => v !== null));
-    return SD.vc.card(`Mục tiêu ${year} so cùng tháng các năm trước`, `${parts.map((p) => name(p.src)).join(', ')}. Chưa VAT; tháng chưa trọn để trống`, U.chart({
+    return SD.vc.card(`Mục tiêu ${year} so cùng tháng các năm trước`, `${parts.map((p) => name(p.src)).join(', ')}. ${SD.vat.Word()}; tháng chưa trọn để trống`, U.chart({
       type: 'line',
       data: {
         labels: rows.map((r) => 'T' + Number(r.m.slice(5))),
@@ -116,13 +116,9 @@
     }));
   }
 
-  /* bản đồ số tiền mục tiêu có công tắc VAT; bản đồ mức đạt là tỷ lệ nên không cần */
   function targetMap(year, parts, bg) {
-    const box = h('div');
-    const draw = () => box.replaceChildren(heat(`Bản đồ nhiệt: mục tiêu ${year}`, `Màu đậm = tháng cao điểm của chính cửa hàng đó. ${SD.vc.vat.on() ? 'Gồm VAT' : 'Chưa VAT'}`, parts,
-      (r, p) => (r.target ? { text: U.short(SD.vc.vat.of(r.target)), bg: bg(p)(r.target) } : null), SD.vc.vat.chips(draw)));
-    draw();
-    return box;
+    return h('div', null, heat(`Bản đồ nhiệt: mục tiêu ${year}`, `Màu đậm = tháng cao điểm của chính cửa hàng đó. ${SD.vat.Word()}`, parts,
+      (r, p) => (r.target ? { text: U.short(r.target), bg: bg(p)(r.target) } : null)));
   }
 
   TG.visual = (o) => {

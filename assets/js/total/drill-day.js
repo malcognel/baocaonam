@@ -21,7 +21,7 @@
     const split = (title, total, parts, more) => D.split(title, M.split(total, parts, { partial: day.partial }), Object.assign({}, o, more));
     const sections = [];
     if (kind === 'mo' || kind === 'moN') {
-      const key = bill ? 'n' : 'x';
+      const key = bill ? 'n' : 'r'; // drill-model: r là số đang chọn xem
       const at = (d, id) => (S.mom.days[d] ? M.momSum(S.mom.days, [d], id)[key] : null);
       sections.push(split('Theo chi nhánh', cur[bill ? 'moN' : 'mo'], M.momBranches(S.mom.days).map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: at(day.d, id), base: mean(base.map((x) => at(x.d, id))) })), { name: 'Chi nhánh' }));
     } else {
@@ -39,14 +39,14 @@
     const hours = {};
     if (sdIn && !keep) M.addHours(hours, DM.hours(day.sd, SD.totalDay.maskOf(got)));
     if (moIn) M.addHours(hours, day.mo.hours);
-    sections.push(D.hours(hours, { hint: 'Chưa VAT' + (sdIn && moIn ? ', cộng hai chuỗi.' : '.') }));
+    sections.push(D.hours(hours, { hint: SD.vat.Word() + (sdIn && moIn ? ', cộng hai chuỗi.' : '.') }));
     if (sdIn) sections.push(SD.sundayDrill.skuSection(S, cur.sdSum.bySku, 'SUNDAY: mã bán nhiều nhất'));
     if (moIn) sections.push(D.list('moments: món bán nhiều nhất', M.top([...cur.moItems.values()], (x) => x.r).map((x) => ({ name: x.name, value: U.vnd(x.r), sub: U.int(x.q) + ' món' })), { name: 'Món' }));
 
     const value = { all: cur.v, sd: cur.sd, mo: cur.mo, sdN: cur.sdN, moN: cur.moN }[kind];
     return {
       full: (bill ? U.int(value) + ' hóa đơn' : U.vnd(value) + ' đ'),
-      note: (bill ? 'Đếm hóa đơn ngày ' : 'Doanh thu chưa VAT ngày ') + U.dateVN(day.d) + ': ' + (chain === 'mo' ? 'hóa đơn CukCuk (moments).' : chain === 'sd' ? 'file chi tiết hóa đơn SUNDAY.' : 'SUNDAY từ file chi tiết hóa đơn, moments từ CukCuk.') + (ctx.baseName ? ' Mốc: ' + ctx.baseName + '.' : ''),
+      note: (bill ? 'Đếm hóa đơn ngày ' : `Doanh thu ${SD.vat.word()} ngày `) + U.dateVN(day.d) + ': ' + (chain === 'mo' ? 'hóa đơn CukCuk (moments).' : chain === 'sd' ? 'file chi tiết hóa đơn SUNDAY.' : 'SUNDAY từ file chi tiết hóa đơn, moments từ CukCuk.') + (ctx.baseName ? ' Mốc: ' + ctx.baseName + '.' : ''),
       sections,
     };
   };

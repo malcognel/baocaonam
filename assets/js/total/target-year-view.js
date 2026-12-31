@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const SD = window.SD;
-  const U = SD.u;
+  const U = SD.vat.lens(SD.u); // số ở đây là chưa VAT, lens đổi lúc hiện
   const { h } = U;
   const TG = SD.target;
   const CLS = { ok: 'ok', near: 'near', bad: 'over' };
@@ -34,7 +34,7 @@
       money('ly', 'Cùng kỳ năm trước'),
       { k: 'up', label: 'Mục tiêu so cùng kỳ', num: true, sum: false, get: (r) => (r.ly && r.target ? r.target / r.ly - 1 : null), fmt: (v) => (v === null ? '–' : U.delta(v)) },
     ];
-    return SD.vc.card(`12 tháng của ${year}`, canEdit ? 'Chưa VAT. Bấm một dòng để đặt hoặc sửa mục tiêu tháng đó' : 'Chưa VAT. Bấm một dòng để xem cách tính tháng đó',
+    return SD.vc.card(`12 tháng của ${year}`, SD.vat.Word() + '. ' + (canEdit ? 'Bấm một dòng để đặt hoặc sửa mục tiêu tháng đó' : 'Bấm một dòng để xem cách tính tháng đó'),
       U.dataTable({ rows, cols, quick: false, csv: 'muc-tieu-' + year, onRow: (r) => edit(r.m) }).el);
   }
 
@@ -72,7 +72,7 @@
         h('p', null, h('b', null, '3. Chia xuống tháng: '), (plan.last.length === 12 ? 'mỗi tháng tăng ít nhất một nửa mức chung so cùng tháng của nền, nửa còn lại dồn vào tháng đang thấp hơn nhịp mùa; nhịp mùa là ' : 'mục tiêu tháng = nền × hệ số × tỷ trọng tháng; tỷ trọng là ') + `${SHARE_FROM[plan.share.from]}. Cao nhất: tháng ${plan.share.list.indexOf(Math.max(...plan.share.list)) + 1} (${U.pct0(Math.max(...plan.share.list))} cả năm); thấp nhất: tháng ${plan.share.list.indexOf(Math.min(...plan.share.list)) + 1} (${U.pct0(Math.min(...plan.share.list))}).`));
     };
     if (!plans.length) return '';
-    return SD.vc.card(`Cách tính mục tiêu ${year}`, 'Chỉ dùng doanh thu thật đã đủ ngày, chưa VAT', h('div', null,
+    return SD.vc.card(`Cách tính mục tiêu ${year}`, 'Chỉ dùng doanh thu thật đã đủ ngày, ' + SD.vat.word(), h('div', null,
       plans.map(block),
       SD.vc.banner('warn', `Tháng 1 và 2: Tết ${year === 2027 ? '2027 rơi ngày 6/2, năm 2026 là 17/2' : 'rơi ngày khác nhau từng năm'}, nên so cùng kỳ dễ lệch; xem gộp hai tháng.`),
       h('div', { class: 'mute' }, 'Công thức không biết kế hoạch mở bán, đổi giá, ngân sách quảng cáo. Có thay đổi lớn thì sửa tay tháng đó.')));

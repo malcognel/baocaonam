@@ -1,12 +1,12 @@
 /* Số theo ngày của cả hai chuỗi (không dùng DOM, có test): SUNDAY từ SD.dayModel, moments từ dữ liệu CukCuk.
-   Số tiền chưa VAT; g là số gồm VAT. src: Set nguồn đang chọn ('off', 'kg', 'onl', 'mo'), keep: lọc mã theo nhóm SUNDAY */
+   v là số đang chọn xem (chưa VAT hoặc gồm VAT), g là số còn lại. src: Set nguồn đang chọn ('off', 'kg', 'onl', 'mo'), keep: lọc mã theo nhóm SUNDAY */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
   const DM = SD.dayModel || require('../sunday/day-model.js');
 
   const CH = ['off', 'kg', 'onl'];
-  const VAT = 1.08;
+  const vat = () => root.SD.vat;
   const maskOf = (src) => CH.reduce((m, k, i) => (src.has(k) ? m | (1 << i) : m), 0);
   const localDate = (at) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -16,17 +16,19 @@
     const items = new Map();
     for (const b of Object.values(e.b || {})) {
       n += b.n; x += b.amt - b.disc; g += b.tot || 0; disc += b.disc || 0;
+      const up = vat() ? vat().ratio(b.amt - b.disc, b.tot || 0) : 1;
       for (const [code, it] of Object.entries(b.it || {})) {
         /* món không có mã: CukCuk gộp nhiều món khác nhau vào một dòng */
         const o = items.get(code) || { name: code === 'undefined' ? 'Món không có mã (gộp nhiều món)' : it[0], q: 0, r: 0 };
-        o.q += it[1]; o.r += it[2] - it[3];
+        o.q += it[1]; o.r += (it[2] - it[3]) * up;
         items.set(code, o);
         q += it[1];
       }
     }
-    const k = g ? x / g : 0;
+    const [main, other] = vat() ? vat().pick(x, g) : [x, g];
+    const k = g ? main / g : 0;
     const hours = e.h ? Object.fromEntries(Object.entries(e.h).map(([hh, [c, a]]) => [hh, [c, a * k]])) : null;
-    return { n, x, g, q, disc, items, hours };
+    return { n, x: main, g: other, q, disc, items, hours };
   }
 
   /* mom: { days, updatedAt } hoặc null. Ngày không nguồn nào có số thì không có trong danh sách */
@@ -59,7 +61,7 @@
     ch.mo = mo ? mo.x : null;
     const v = (sd ? sd.r : 0) + (mo ? mo.x : 0);
     return {
-      d: day.d, partial: day.partial, v, g: (sd ? sd.r * VAT : 0) + (mo ? mo.g : 0),
+      d: day.d, partial: day.partial, v, g: (sd ? (vat() ? vat().other(sd.r) : sd.r * 1.08) : 0) + (mo ? mo.g : 0),
       ch, sd: sd ? sd.r : null, mo: mo ? mo.x : null, sdN: sd ? sd.n : null, moN: mo ? mo.n : null, sdSum: sd, moItems: mo ? mo.items : null,
     };
   }

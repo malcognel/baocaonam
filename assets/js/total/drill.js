@@ -1,5 +1,5 @@
 /* Nội dung popup chi tiết cho thẻ số Tổng quan chung · Theo kỳ.
-   ctx: S, flt, months (tháng đang chọn), tot, prev, cmpName. f: 'x' chưa VAT, 'r' gồm VAT */
+   ctx: S, flt, months (tháng đang chọn), tot, prev, cmpName. f: 'x' số đang chọn xem, 'r' số còn lại (common/vat.js). drill-model của moments dùng tên ngược: momKey */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -12,11 +12,13 @@
 
   const NAMES = { all: 'Tổng', sd: 'SUNDAY', mo: 'moments', oth: 'Khác', off: V.CH_NAME[0], kg: V.CH_NAME[1], onl: V.CH_NAME[2] };
   const CH = ['off', 'kg', 'onl'];
-  const vatName = (f) => (f === 'x' ? 'chưa VAT' : 'gồm VAT');
+  const vatName = (f) => (f === 'x' ? SD.vat.word() : SD.vat.alt());
+  const momKey = (f) => (f === 'x' ? 'r' : 'x');
 
   NS.note = (k, f) => {
-    const sd = f === 'x' ? 'SUNDAY lấy từ file doanh thu tháng đã nhập, chưa VAT (trước 01/2026 số file chia 1,08)' : 'SUNDAY gồm VAT = số chưa VAT × 1,08';
-    const mo = f === 'x' ? 'moments lấy từ hóa đơn CukCuk, chưa VAT = tiền hàng trừ giảm giá' : 'moments gồm VAT = tổng thanh toán trên CukCuk';
+    const net = (f === 'x') !== SD.vat.on();
+    const sd = net ? 'SUNDAY lấy từ file doanh thu tháng đã nhập, chưa VAT (trước 01/2026 số file chia 1,08)' : 'SUNDAY gồm VAT = số chưa VAT × 1,08';
+    const mo = net ? 'moments lấy từ hóa đơn CukCuk, chưa VAT = tiền hàng trừ giảm giá' : 'moments gồm VAT = tổng thanh toán trên CukCuk';
     return (k === 'all' ? 'Tổng SUNDAY và moments. ' + sd + '; ' + mo : k === 'mo' ? mo : sd) + '.';
   };
 
@@ -38,7 +40,7 @@
     const o = { fmt: U.vnd, label: 'Doanh thu', baseName: cmp ? cmp.baseLabel : '', curName: cmp ? cmp.label : '', lyName: cmp ? cmp.lyName : '', perDay, hint };
     if (k === 'mo') {
       const ids = M.momBranches(S.mom.days);
-      const of = (id) => M.momSum(S.mom.days, Object.keys(S.mom.days).filter((d) => ctx.months.includes(d.slice(0, 7))), id)[f];
+      const of = (id) => M.momSum(S.mom.days, Object.keys(S.mom.days).filter((d) => ctx.months.includes(d.slice(0, 7))), id)[momKey(f)];
       return D.split('Theo chi nhánh', M.split(value(tot, k), ids.map((id, i) => ({ name: 'Chi nhánh ' + (i + 1), v: of(id) }))), Object.assign({}, o, { hint: '' }));
     }
     if (k !== 'all' && k !== 'sd') return null;
@@ -83,16 +85,16 @@
         n += s.n; r += s.r; have++;
         M.addHours(hours, SD.dayModel.hours(x.sd, src.cm));
       }
-      if (n) bills.push({ name: 'SUNDAY', value: U.int(n), sub: `TB ${U.vnd((r / n) * (f === 'x' ? 1 : C.VAT))} đ · ${have} ngày có file chi tiết` });
+      if (n) bills.push({ name: 'SUNDAY', value: U.int(n), sub: `TB ${U.vnd((r / n) * (f === 'x' ? 1 : SD.vat.other(1)))} đ · ${have} ngày có file chi tiết` });
     }
-    if (mo && mo.n) bills.push({ name: 'moments', value: U.int(mo.n), sub: `TB ${U.vnd(mo[f] / mo.n)} đ` });
+    if (mo && mo.n) bills.push({ name: 'moments', value: U.int(mo.n), sub: `TB ${U.vnd(mo[momKey(f)] / mo.n)} đ` });
     sections.push(D.list('Hóa đơn', bills, { name: 'Chuỗi', label: 'Số hóa đơn' }));
     if (mo) for (const x of days) if (x.mo) M.addHours(hours, x.mo.hours);
-    sections.push(D.hours(hours, { hint: 'Chưa VAT, cộng các ngày có giờ bán.' }));
+    sections.push(D.hours(hours, { hint: SD.vat.Word() + ', cộng các ngày có giờ bán.' }));
 
     if (src.cm) {
       const by = new Map();
-      const k8 = f === 'x' ? 1 : C.VAT;
+      const k8 = f === 'x' ? 1 : SD.vat.other(1);
       for (const m of months) for (const F of S.M.byMonth[m] || []) {
         if (flt.groups && !flt.groups.has(F.group)) continue;
         const r = src.cm === 7 ? F.r : [0, 1, 2].reduce((a, i) => a + (src.cm & (1 << i) ? F.c[i * 2 + 1] : 0), 0);
@@ -101,7 +103,7 @@
       const list = [...by].filter(([code]) => S.M.parents[code] && !S.M.parents[code].isOther);
       sections.push(D.list('SUNDAY: mã cha bán nhiều nhất', M.top(list, (x) => x[1]).map(([code, v]) => ({ name: code + ' · ' + S.M.parents[code].name, value: U.vnd(v), open: () => V.openProduct(S, code) })), { name: 'Mã cha', hint: vatName(f) }));
     }
-    if (mo) sections.push(D.list('moments: món bán nhiều nhất', M.top(mo.items, (x) => x.v).map((x) => ({ name: x.name, value: U.vnd(x.v), sub: U.int(x.q) + ' món' })), { name: 'Món', hint: 'Chưa VAT, thành tiền trừ khuyến mại.' }));
+    if (mo) sections.push(D.list('moments: món bán nhiều nhất', M.top(mo.items, (x) => x.v).map((x) => ({ name: x.name, value: U.vnd(x.v), sub: U.int(x.q) + ' món' })), { name: 'Món', hint: SD.vat.Word() + ', thành tiền trừ khuyến mại.' }));
     return { full: tot[k] ? U.vnd(tot[k][f]) + ' đ' : '', note: NS.note(k, f), sections };
   };
 

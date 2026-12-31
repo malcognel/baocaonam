@@ -184,3 +184,9 @@ table.t.pl .inp{min-width:72px}
 .page{display:flex;flex-direction:column;gap:14px}
 .page>*{margin:0!important;min-width:0}
 .page>:empty{display:none}
+/* công tắc Chưa VAT / Gồm VAT (common/vat.js): máy tính ở thanh tiêu đề (.dt), màn hẹp ở đầu trang (.mb) */
+.vatsw{display:flex;gap:4px;flex:none}
+.vatsw.mb{display:none;margin-bottom:10px}
+@media(max-width:1100px){.vatsw.mb{display:flex}.topbar .vatsw.dt{display:none}}
+@media(max-width:700px){.vatsw .chip{min-height:44px}}
+@media print{.vatsw{display:none}}

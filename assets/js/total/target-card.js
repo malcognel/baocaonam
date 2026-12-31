@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SD = window.SD;
-  const U = SD.u;
+  const U = SD.vat.lens(SD.u); // số ở đây là chưa VAT, lens đổi lúc hiện
   const { h } = U;
   const V = SD.vc;
   const TG = SD.target;
@@ -81,7 +81,7 @@
         S, src: have[0], sources: have, month: m, months: [m, TG.back(m, -1)], saved: (x) => goals().items()[x], canEdit,
         onSave: (changes) => goals().save(changes, 'Đã lưu mục tiêu doanh thu', draw),
       }));
-      box.replaceChildren(goals().undoBanner(draw) || '', V.card('Mục tiêu ' + U.monthVN(m), 'Chưa VAT. Nhịp = đã đạt so với mức nên có đến cùng ngày.',
+      box.replaceChildren(goals().undoBanner(draw) || '', V.card('Mục tiêu ' + U.monthVN(m), SD.vat.Word() + '. Nhịp = đã đạt so với mức nên có đến cùng ngày.',
         h('div', null, goals().problem() ? V.banner('warn', goals().problem()) : '', alerts.map(([kind, text]) => V.banner(kind, text)), blocks), open));
     };
 

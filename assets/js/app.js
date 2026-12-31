@@ -100,11 +100,16 @@
       root.replaceChildren(h('div', { class: 'app' }, SD.sidebarPlain(), h('div', { class: 'main' }, h('div', { class: 'content' }, body))));
       return;
     }
+    /* công tắc Chưa VAT / Gồm VAT: chỉ trang route.vat; đổi cơ sở thì dựng lại mô hình SUNDAY */
+    SD.vat.scope(!!route.vat);
+    if (S.M && S.M.k !== SD.vat.k()) { S.M = C.buildModel(S.sales, S.inv); S.R = null; }
+    const vatSwitch = (cls) => (route.vat && S.perms.data ? SD.vat.toggle(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, cls) : null);
     const fresh = SD.freshness.badge(S, route.id), top = h('div', { class: 'topbar' },
       h('div', { class: 'row1' },
         h('div', null, h('h1', null, route.title || route.label), h('div', { class: 'sub' }, route.sub)), fresh.el,
         h('span', { class: 'sp' }),
         S.perms.data && (route.parent || route.id) !== 'daily' && hasData() && S.M.info[S.M.lastMonth].partial ? h('span', { class: 'pill', style: { background: 'var(--warn-bg)', color: 'var(--warn)' }, title: 'Tháng mới nhất chưa đủ ngày' }, U.ico('warn'), ` ${U.monthVN(S.M.lastMonth)} mới có ${S.M.info[S.M.lastMonth].days}/${S.M.info[S.M.lastMonth].dim} ngày`) : null,
+        vatSwitch('dt'),
         S.perms.data && h('button', { class: 'btn srchbtn dt', title: 'Tìm nhanh sản phẩm (phím /)', onclick: () => SD.search.open(S) }, U.ico('search'), ' Tìm sản phẩm…', h('kbd', null, '/')),
         h('button', { class: 'btn orb dt', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')),
         S.perms.data && h('button', { class: 'btn dt', onclick: () => window.print() }, U.ico('print'), ' In / PDF'))); // in ra PDF là xuất file, tài khoản nhân viên không có
@@ -119,7 +124,7 @@
       S.perms.data && h('button', { class: 'btn msrch', 'aria-label': 'Tìm sản phẩm', onclick: () => SD.search.open(S) }, U.ico('search'), ' ', h('span', null, 'Tìm sản phẩm')),
       h('button', { class: 'btn orb', title: 'Đổi sáng / tối', onclick: toggleTheme }, U.ico(S.theme === 'dark' ? 'sun' : 'moon')));
     const scrim = h('div', { class: 'scrim', onclick: () => appEl.classList.remove('nav-open') });
-    appEl.append(mbar, scrim, SD.sidebar(S), SD.sideGrip(), h('div', { class: 'main', role: 'main' }, top, h('div', { class: 'content' }, tabs, bar.filters ? filterBar(bar) : null, content)));
+    appEl.append(mbar, scrim, SD.sidebar(S), SD.sideGrip(), h('div', { class: 'main', role: 'main' }, top, h('div', { class: 'content' }, vatSwitch('mb'), tabs, bar.filters ? filterBar(bar) : null, content)));
     root.replaceChildren(appEl); fresh.watch(appEl.querySelector('.content'));
     window.scrollTo(0, 0);
   }

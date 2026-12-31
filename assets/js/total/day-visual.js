@@ -37,7 +37,7 @@
     const last = sorted[sorted.length - 1];
     const dates = [];
     for (let d = sorted[0]; d <= last; d = S.shift(d, 1)) dates.push(d);
-    return barCard(o.title, 'Chưa VAT, chia theo nguồn. Cột nhạt là ngày chưa hết. Bấm cột để mở ngày', o, by, dates, bars(o, by, dates, (d) => !(by.get(d) || {}).partial));
+    return barCard(o.title, SD.vat.Word() + ', chia theo nguồn. Cột nhạt là ngày chưa hết. Bấm cột để mở ngày', o, by, dates, bars(o, by, dates, (d) => !(by.get(d) || {}).partial));
   };
 
   NS.baseName = (list, mode) => (!list.length ? '' : mode === 'avg7' ? `TB ${list.length} ngày trước` : mode === 'year' || mode === 'date' ? U.dateVN(list[0].d) : U.dateS(list[0].d));

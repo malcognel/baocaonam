@@ -1,5 +1,5 @@
 /* SUNDAY · Theo kỳ: hai bảng cuối trang (chi tiết mặt hàng theo mã cha, doanh thu từng ngày), cùng kiểu với trang moments.
-   days không dùng DOM (có test). Doanh thu chưa VAT */
+   days không dùng DOM (có test). Doanh thu theo công tắc VAT */
 (function (root) {
   'use strict';
   const SD = root.SD || (root.SD = {});
@@ -68,13 +68,13 @@
         { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v, x) => [U.dateVN(v), x.partial ? U.h('small', { class: 'mute', style: { display: 'block' } }, 'chưa hết ngày') : null] },
         { k: 'n', label: 'Hóa đơn', num: true, get: (x) => x.n, fmt: (v) => (v === null ? '–' : U.int(v)) },
         { k: 'r', label: 'Doanh thu', num: true, get: (x) => x.r, fmt: U.vnd },
-        { k: 'g', label: 'Gồm VAT', num: true, get: (x) => x.r * C.VAT, fmt: U.vnd },
+        { k: 'g', label: SD.vat.Alt(), num: true, get: (x) => SD.vat.other(x.r), fmt: U.vnd },
         { k: 'b', label: 'TB/hóa đơn', num: true, get: (x) => (x.n ? x.r / x.n : null), fmt: (v) => (v === null ? '–' : U.vnd(v)) },
         { k: 'q', label: 'SL', num: true, get: (x) => x.q, fmt: U.int },
         { k: 'd1', label: 'Δ hôm trước', num: true, get: (x) => x.d1, fmt: delta },
         { k: 'w1', label: 'Δ tuần trước', num: true, get: (x) => x.w1, fmt: delta },
       ],
-      footer: (rs) => ['Tổng', U.int(sum(rs, 'n')), U.vnd(sum(rs, 'r')), U.vnd(sum(rs, 'r') * C.VAT), '', U.int(sum(rs, 'q')), '', ''],
+      footer: (rs) => ['Tổng', U.int(sum(rs, 'n')), U.vnd(sum(rs, 'r')), U.vnd(SD.vat.other(sum(rs, 'r'))), '', U.int(sum(rs, 'q')), '', ''],
     }).el);
     return [items, byDay];
   }

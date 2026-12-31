@@ -1,4 +1,4 @@
-/* Lấy số cho phần mục tiêu từ dữ liệu đang có: chuỗi tháng đủ ngày, tháng đang chạy, từng ngày moments. Chưa VAT. */
+/* Lấy số cho phần mục tiêu từ dữ liệu đang có: chuỗi tháng đủ ngày, tháng đang chạy, từng ngày moments. Luôn chưa VAT, kể cả khi đang bật Gồm VAT (chỉ lúc hiện mới đổi). */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -9,7 +9,13 @@
   const SOURCES = Object.assign({ sd: { name: 'SUNDAY', keys: T.CHAN.map((c) => c.k) } },
     Object.fromEntries(T.CHAN.map((c) => [c.k, { name: c.name, keys: [c.k] }])), { mo: { name: 'moments', keys: [T.MOM.k] } });
 
-  const row = (S, src, m) => T.monthRow(S, m, { src: new Set(SOURCES[src].keys), groups: null });
+  /* S.M dựng theo công tắc VAT (S.M.k) nên số SUNDAY phải chia lại; moments đọc thẳng số chưa VAT */
+  function row(S, src, m) {
+    const r = SD.vat.base(() => T.monthRow(S, m, { src: new Set(SOURCES[src].keys), groups: null }));
+    const k = src === 'mo' ? 1 : S.M.k || 1;
+    if (k !== 1 && r[src]) r[src] = { x: r[src].x / k };
+    return r;
+  }
   const momDates = (S) => (S.mom ? Object.keys(S.mom.days).sort() : []);
   /* từng ngày moments trước hôm nay: x = chưa VAT, r = gồm VAT, a = tiền hàng, disc = giảm giá */
   function momDay(S, k) {
@@ -64,7 +70,7 @@
     const all = momDates(S).filter((k) => k < today);
     if (!all.length) return {};
     const date = all[all.length - 1];
-    const totals = Object.fromEntries(all.slice(-40).map((k) => [k, momDay(S, k).r]));
+    const totals = Object.fromEntries(all.slice(-40).map((k) => [k, momDay(S, k).x]));
     const sums = momMonth(S, m, today).reduce((t, k) => { const d = momDay(S, k); return { a: t.a + d.a, disc: t.disc + d.disc }; }, { a: 0, disc: 0 });
     const day = TG.weekday(totals, date);
     return { date, day, promo: sums.a ? sums.disc / sums.a : null };

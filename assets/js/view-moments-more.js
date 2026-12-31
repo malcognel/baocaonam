@@ -1,5 +1,5 @@
 /* Các mục con của moments, bố cục như các trang SUNDAY: Xu hướng & mùa vụ, Nhóm hàng, Mã hàng, Biến động.
-   Chưa VAT là số chính. Doanh thu món = thành tiền trừ khuyến mại (chưa VAT), chỉ có ở các ngày CukCuk đã kéo chi tiết món. */
+   Số chính theo công tắc VAT (common/vat.js). Doanh thu món = thành tiền trừ khuyến mại, chỉ có ở các ngày CukCuk đã kéo chi tiết món. */
 (function () {
   'use strict';
   const { h } = SD.u;
@@ -29,7 +29,8 @@
   const day = (j, k) => {
     let n = 0, x = 0, r = 0;
     for (const b of Object.values(j.days[k].b || {})) { n += b.n; x += b.amt - b.disc; r += b.tot || 0; }
-    return { d: k, n, x, r };
+    const [main, other] = SD.vat.pick(x, r); // x = số đang chọn xem, r = số còn lại
+    return { d: k, n, x: main, r: other };
   };
   const hasItems = (j, k) => dayHasItems(j.days[k]);
   const itemDays = (j) => Object.keys(j.days).filter((k) => hasItems(j, k)).sort();
@@ -38,11 +39,12 @@
     const m = {};
     days.forEach((k) => {
       for (const b of Object.values(j.days[k].b || {})) {
+        const up = SD.vat.ratio(b.amt - b.disc, b.tot || 0);
         for (const [code, it] of Object.entries(b.it || {})) {
           const o = (m[code] = m[code] || { code, q: 0, x: 0 });
           o.name = code === NO_CODE ? 'Món không có mã (gộp nhiều món)' : it[0];
           o.group = groupOf(code);
-          o.q += it[1]; o.x += it[2] - it[3];
+          o.q += it[1]; o.x += (it[2] - it[3]) * up;
         }
       }
     });
@@ -76,9 +78,9 @@
   let metric = 'r';
   SD.views['m-trends'] = page((j, root, draw) => {
     const days = Object.keys(j.days).sort().map((k) => { const o = day(j, k); return { d: o.d, r: o.x, gross: o.r, q: o.n }; });
-    V.trendReport(root, { days, metric, onMetric: (k) => { metric = k; draw(); }, note: 'Số tiền chưa VAT. Ô có dấu * là tháng chưa đủ ngày.',
+    V.trendReport(root, { days, metric, onMetric: (k) => { metric = k; draw(); }, note: `Số tiền ${SD.vat.word()}. Ô có dấu * là tháng chưa đủ ngày.`,
       count: 'Số hóa đơn', countShort: 'Số HĐ', perCount: 'TB/HĐ', gross: true, csv: 'moments-doanh-thu-theo-thang',
-      guide: ['Số chính chưa VAT.', 'Ngày chưa kéo từ CukCuk về làm tháng đó thấp hơn thực tế.'] });
+      guide: [`Số chính ${SD.vat.word()}.`, 'Ngày chưa kéo từ CukCuk về làm tháng đó thấp hơn thực tế.'] });
   });
 
   /* ================= bộ lọc kỳ dùng cho ba trang theo món ================= */
@@ -146,7 +148,7 @@
     const cmp = f.cmp === 'none' ? '' : p.prev.length
       ? ` So với ${p.prevName} (${p.prev.length} ngày)` + (p.cur.length !== p.prev.length ? `, quy về cùng ${p.cur.length} ngày.` : '.')
       : ' Kỳ so sánh không có chi tiết món nên không so được.';
-    return V.banner('info', h('b', null, `Kỳ này: ${p.name} (${p.cur.length} ngày có chi tiết).`), cmp + ' Doanh thu món chưa VAT. ' + gaps);
+    return V.banner('info', h('b', null, `Kỳ này: ${p.name} (${p.cur.length} ngày có chi tiết).`), cmp + ` Doanh thu món ${SD.vat.word()}. ` + gaps);
   }
 
   /* doanh thu bình quân/ngày theo từng tháng có chi tiết, cho biểu đồ nhỏ và hộp chi tiết */
@@ -189,7 +191,7 @@
     const best = [...rows].sort((a, b) => b.r - a.r)[0];
     const sumR = sum(rows, 'r'), cmpText = base ? 'vs ' + p.prevName : '';
     lay.kpi(V.kpiGrid({},
-      V.kpi({ hero: true, title: 'Doanh thu món (chưa VAT)', value: U.short(sumR), sub: U.vnd(sumR) + ' đ', delta: base ? C.pct(sumR, sum(rows, 'p')) : undefined, cmpText }),
+      V.kpi({ hero: true, title: `Doanh thu món (${SD.vat.word()})`, value: U.short(sumR), sub: U.vnd(sumR) + ' đ', delta: base ? C.pct(sumR, sum(rows, 'p')) : undefined, cmpText }),
       V.kpi({ title: 'Số lượng bán', value: U.int(sum(rows, 'q')), unit: 'món' }),
       V.kpi({ title: 'Nhóm có bán', value: U.int(rows.filter((x) => x.r > 0).length) }),
       V.kpi({ title: 'Nhóm dẫn đầu', value: best ? best.key : '–', sub: best && sumR ? U.pct0(best.r / sumR) + ' doanh thu' : '' })));
@@ -278,7 +280,7 @@
     lay.table(V.card('Danh sách món', 'Bấm một dòng để xem theo tháng', U.dataTable({
       rows, cols, sort: { k: 'r', dir: 'desc' }, pageSize: 30, csv: 'moments-mon',
       search: (o) => o.code + ' ' + o.name + ' ' + o.group, searchPh: 'Tìm mã, tên, nhóm…',
-      onRow: (o) => U.modal(o.name, V.card('Doanh thu bình quân/ngày theo tháng', 'Các tháng có chi tiết món, chưa VAT', historyChart(p.months, sp.get(o.code) || [])), { width: '700px' }),
+      onRow: (o) => U.modal(o.name, V.card('Doanh thu bình quân/ngày theo tháng', `Các tháng có chi tiết món, ${SD.vat.word()}`, historyChart(p.months, sp.get(o.code) || [])), { width: '700px' }),
       footer: (rs) => cols.map((c, i) => (i === 1 ? 'Tổng ' + U.int(rs.length) : c.k === 'r' ? U.vnd(sum(rs, 'x')) : c.k === 'q' ? U.int(sum(rs, 'q')) : '')),
       toolbar: [
         V.select([['all', 'Mọi hạng ABC'], ['A', 'Hạng A'], ['B', 'Hạng B'], ['C', 'Hạng C']], iAbc, (v) => { iAbc = v; draw(); }),

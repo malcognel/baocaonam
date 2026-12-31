@@ -23,7 +23,7 @@
   const flt = { unit: 'month', preset: 'last', from: null, to: null, dayFrom: null, dayTo: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null, year: 'all' };
 
   const cell = (v, strong) => (v
-    ? [h(strong ? 'b' : 'div', { style: { display: 'block' } }, U.vnd(v.x)), h('small', { class: 'mute', style: { display: 'block' }, title: 'Gồm VAT' }, U.vnd(v.r))]
+    ? [h(strong ? 'b' : 'div', { style: { display: 'block' } }, U.vnd(v.x)), h('small', { class: 'mute', style: { display: 'block' }, title: SD.vat.Alt() }, U.vnd(v.r))]
     : '–');
 
   SD.views.total = (S) => {
@@ -100,7 +100,7 @@
           V.field('So với', V.select(V.CMP, flt.cmp, (v) => { flt.cmp = v; draw(); }))),
         SD.total.sourceRow(S, flt, draw,
           dirty ? V.clearBtn(() => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); }) : null),
-        V.filterSum(h('span', { class: 'mute' }, 'Số chính chưa VAT, số nhỏ gồm VAT 8%. SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).'))));
+        V.filterSum(h('span', { class: 'mute' }, `Số chính ${SD.vat.word()}, số nhỏ ${SD.vat.alt()} (VAT 8%). SUNDAY trước 01/2026: chưa VAT = số trong file chia 1,08 (ước tính).`))));
 
       /* --- cảnh báo --- */
       if (failed) lay.alert(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
@@ -110,9 +110,9 @@
       if (flt.groups && flt.src.has('mo')) lay.alert(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- chỉ số --- */
-      /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
+      /* hai hàng thẻ giống nhau: số đang chọn xem (f = 'x') ở trên, số còn lại (f = 'r') ở dưới */
       const ctx = { S: data, flt, months: sel, tot, prev, cmpName, cmp };
-      /* thẻ chưa VAT kèm: so cùng kỳ năm trước (khi đang so kỳ trước) và tiến độ mục tiêu (khi xem một tháng) */
+      /* hàng trên kèm: so cùng kỳ năm trước (khi đang so kỳ trước) và tiến độ mục tiêu (khi xem một tháng) */
       const goal = SD.total.goalLine(S, flt, !R && flt.unit === 'month' && sel.length === 1 ? sel[0] : null);
       const extra = (k) => {
         const d = flt.cmp === 'prev' && cmp && cmp.ly ? change(cmp.ly.cur, cmp.ly.base, k, 'x') : null;
@@ -131,7 +131,7 @@
           kpi('Tổng', 'all', true), kpi('SUNDAY', 'sd'), kpi('moments', 'mo'),
           SD.drill.kpi({ title: 'Bình quân/ngày ' + vat, value: dayNow ? U.short(dayNow) : '–', delta: dayCmp === null ? undefined : dayCmp, cmpText: vs }, () => Object.assign(SD.totalDrill.perDay(ctx, f), { reports: (l) => reports(l, null) })));
       };
-      lay.kpi(kpiRow('x', 'chưa VAT'), kpiRow('r', 'gồm VAT'));
+      lay.kpi(kpiRow('x', SD.vat.word()), kpiRow('r', SD.vat.alt()));
 
       tables(lay, true);
       /* ngay dưới bản đồ nhiệt: bán gì trong kỳ, gộp các nguồn đang chọn; popup chi tiết không có */
@@ -179,7 +179,7 @@
         ];
         const more = SD.total.moreCols({ S, flt, unit, rows: all, periodRow, monthsOf });
         tcols.splice(2, 0, ...more.cols);
-        if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: 'Tổng chưa VAT ' + chgName.toLowerCase(), get: (r) => r.chg,
+        if (step) tcols.splice(2, 0, { k: 'chg', label: chgName, num: true, title: `Tổng ${SD.vat.word()} ` + chgName.toLowerCase(), get: (r) => r.chg,
           fmt: (d, r) => (d === null || d === undefined ? '–' : [U.delta(d), r.chgNote ? small(r.chgNote) : null]) });
 
         const parts = cols.filter((c) => !c.strong);
@@ -205,7 +205,7 @@
         });
 
         const csv = () => {
-          const head = [unit.name, ...cols.flatMap((c) => [c.name + ' (chưa VAT)', c.name + ' (gồm VAT)']), ...(step ? [chgName] : []), ...more.head, 'Ghi chú'];
+          const head = [unit.name, ...cols.flatMap((c) => [`${c.name} (${SD.vat.word()})`, `${c.name} (${SD.vat.alt()})`]), ...(step ? [chgName] : []), ...more.head, 'Ghi chú'];
           const body = shown().map((r) => [unit.label(r.key), ...cols.flatMap((c) => (r[c.k] ? [Math.round(r[c.k].x), Math.round(r[c.k].r)] : ['', ''])),
             ...(step ? [r.chg === null || r.chg === undefined ? '' : U.pctF(r.chg)] : []), ...more.csv(r), r.notes.join('; ')]);
           U.download('tong-hop-doanh-thu.csv', U.toCsv(head, body), 'text/csv;charset=utf-8');
@@ -225,7 +225,7 @@
           options: {
             interaction: { mode: 'index', intersect: false },
             plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: U.moneyTip.callbacks.label,
-              footer: (items) => { const r = prog[items[0].dataIndex]; return r ? 'Tổng ' + U.vnd(r.all.x) + ' đ · gồm VAT ' + U.vnd(r.all.r) + ' đ' : ''; } } } },
+              footer: (items) => { const r = prog[items[0].dataIndex]; return r ? 'Tổng ' + U.vnd(r.all.x) + ` đ · ${SD.vat.alt()} ` + U.vnd(r.all.r) + ' đ' : ''; } } } },
             scales: { x: { stacked: true }, y: { stacked: true, grace: '10%', ticks: { callback: U.shortAxis } } },
           },
         }) : null;
@@ -241,7 +241,7 @@
           if (histCard) { setData(histBox, histData()); histCard.querySelector('.hint').textContent = histHint(); }
         }
         if (progBox) lay.chart(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
-          'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
+          SD.vat.Word() + ' · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
         /* tỷ trọng từng chi nhánh của kỳ đang chọn; popup chi tiết không có */
         if (main && tot.all) lay.chart(h('div', { style: { marginTop: '14px' } }, SD.total.shareCard('Tỷ trọng doanh thu ' + selName,
           parts.map((c) => ({ name: c.name, value: (tot[c.k] || { x: 0 }).x, color: c.color })))));
@@ -260,14 +260,14 @@
         /* bản đồ nhiệt tháng × năm: nằm dưới Cơ cấu theo nguồn; mọi năm, theo nguồn đang chọn (không theo ô Kỳ) */
         function monthMap() {
           const ms = main ? SD.total.monthSeries(S, flt) : null;
-          if (ms && ms.months.length) lay.chart(h('div', { style: { marginTop: '14px' } }, V.monthHeat(ms.months, { H: V.trendHover(ms.months, { metric: 'r', noteOf: ms.noteOf, gross: true }), guide: ms.guide, vat: true })));
+          if (ms && ms.months.length) lay.chart(h('div', { style: { marginTop: '14px' } }, V.monthHeat(ms.months, { H: V.trendHover(ms.months, { metric: 'r', noteOf: ms.noteOf, gross: true }), guide: ms.guide })));
         }
         if (!parts.length || !histRows().length) return monthMap();
         histData = () => {
           const rows = histRows();
           return { labels: rows.map((r) => unit.short(r.key)), datasets: parts.map((c) => ({ label: c.name, data: rows.map((r) => (r[c.k] ? Math.round(r[c.k].x) : 0)), backgroundColor: c.color })) };
         };
-        histHint = () => { const rows = histRows(); return 'Chưa VAT · ' + span(rows[0].key, rows[rows.length - 1].key); };
+        histHint = () => { const rows = histRows(); return SD.vat.Word() + ' · ' + span(rows[0].key, rows[rows.length - 1].key); };
         histBox = U.chart({
           type: 'bar',
           data: histData(),

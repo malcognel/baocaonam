@@ -65,7 +65,7 @@
           reports(l, keys ? new Set(keys.filter((k) => got.has(k))) : got, (d) => { SD.drill.closeAll(); go(d); });
         },
       }));
-      const opt = { note: 'Chưa VAT: ' + join(got) + '.', onDay: go };
+      const opt = { note: SD.vat.Word() + ': ' + join(got) + '.', onDay: go };
       const chain = (name, v, k) => (v === null ? null : card(Object.assign({ title: name, value: U.short(v), sub: base.length ? undefined : 'chưa có ngày làm mốc' }, vs(v, mean(base, k))), k));
       const bills = (name, n, money, kn, kv) => {
         if (n === null) return null;
@@ -73,7 +73,7 @@
         return card(Object.assign({ title: 'Hóa đơn ' + name, value: U.int(n), sub: n ? 'TB ' + U.short(money / n) + ' mỗi hóa đơn' + (bn ? ' (mốc ' + U.short(bv / bn) + ')' : '') : undefined }, vs(n, bn)), kn);
       };
       lay.kpi(V.kpiGrid({},
-        card(Object.assign({ hero: true, title: (missing.size ? 'Chỉ ' + join(got) : 'Doanh thu') + ' · ' + U.dateVN(day.d), value: U.short(cur.v), sub: 'gồm VAT ' + U.short(cur.g) }, vs(cur.v, mean(base, 'v'))), 'all'),
+        card(Object.assign({ hero: true, title: (missing.size ? 'Chỉ ' + join(got) : 'Doanh thu') + ' · ' + U.dateVN(day.d), value: U.short(cur.v), sub: SD.vat.alt() + ' ' + U.short(cur.g) }, vs(cur.v, mean(base, 'v'))), 'all'),
         NS.levelKpi(series, day.d, day.partial, opt),
         chain('SUNDAY', cur.sd, 'sd'), noSd && cur.sd === null ? V.kpi({ title: 'SUNDAY', value: '–', sub: 'chưa có số theo ngày, chưa cộng vào tổng' }) : null, chain('moments', cur.mo, 'mo'),
         bills('SUNDAY', cur.sdN, cur.sd, 'sdN', 'sd'), bills('moments', cur.moN, cur.mo, 'moN', 'mo'),

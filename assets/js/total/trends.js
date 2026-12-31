@@ -28,7 +28,7 @@
     const out = [];
     const both = SD.total.hasChan(f) && f.src.has('mo') && !f.groups; // đang chọn cả hai chuỗi
     if (both && !s.src.includes('+')) out.push(`Tháng này chỉ có ${NAMES[s.src]}.`);
-    if (s.src.includes('sd') && s.m < '2026-01') out.push('SUNDAY trước 01/2026 là số ước tính (số trong file chia 1,08).');
+    if (!SD.vat.on() && s.src.includes('sd') && s.m < '2026-01') out.push('SUNDAY trước 01/2026 là số ước tính (số trong file chia 1,08).');
     return out;
   }
 
@@ -38,7 +38,7 @@
     const who = SD.total.sourceName(f);
     const scope = (who === 'Tất cả' ? 'SUNDAY + moments' : who) + (f.groups ? `, ${f.groups.size} nhóm hàng` : '');
     const both = months.some((s) => s.sd !== null) && months.some((s) => s.mo !== null);
-    const guide = both ? ['Số gộp SUNDAY và moments, chưa VAT.', 'Tháng chỉ có một chuỗi không được so với tháng có cả hai; cột So với năm trước chỉ tính các tháng so được.'] : [`Chỉ tính ${scope}, chưa VAT.`];
+    const guide = both ? [`Số gộp SUNDAY và moments, ${SD.vat.word()}.`, 'Tháng chỉ có một chuỗi không được so với tháng có cả hai; cột So với năm trước chỉ tính các tháng so được.'] : [`Chỉ tính ${scope}, chưa VAT.`];
     return { months, scope, both, guide, noteOf: (s) => noteOf(s, f) };
   };
 
@@ -61,7 +61,7 @@
       const { months, scope, both, guide, noteOf: notes } = SD.total.monthSeries(S, flt);
       if (!months.length) { root.append(V.banner('info', 'Không có dữ liệu cho bộ lọc đang chọn.')); return; }
       V.trendReport(root, { months, metric: flt.metric, metrics: ['r', 'd'], onMetric: (k) => { flt.metric = k; draw(); },
-        note: scope + ', chưa VAT. Ô có dấu * là tháng chưa đủ ngày.', gross: true, csv: 'tong-doanh-thu-theo-thang', noteOf: notes,
+        note: scope + `, ${SD.vat.word()}. Ô có dấu * là tháng chưa đủ ngày.`, gross: true, csv: 'tong-doanh-thu-theo-thang', noteOf: notes,
         guide,
         extraCols: both ? [part('sd'), part('mo')] : [] });
     };

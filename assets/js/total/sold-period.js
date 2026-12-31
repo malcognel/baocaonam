@@ -28,7 +28,7 @@
     const cm = CH.reduce((m, k, i) => (src.has(k) ? m | (1 << i) : m), 0);
     const by = new Map();
     for (const m of cm ? months : []) {
-      const net = m < C.NET_FROM ? 1 / C.VAT : 1;
+      const net = (m < C.NET_FROM ? 1 / C.VAT : 1) * (SD.vat ? SD.vat.k() : 1);
       for (const row of (sales.months[m] || { rows: [] }).rows) {
         if (keep && !keep(row[0])) continue;
         const v = pickRow(row, cm);
@@ -115,7 +115,7 @@
     };
     return SD.tday.dayTable(months[0], list, src, openDay(S), {
       title: 'Bán hàng từng ngày · ' + ctx.label, level: false, expand: sold,
-      hint: 'Số chưa VAT, mới nhất trên cùng. Bấm + xem ngày đó bán gì, bấm dòng để mở ngày.',
+      hint: `Số ${SD.vat.word()}, ` + 'mới nhất trên cùng. Bấm + xem ngày đó bán gì, bấm dòng để mở ngày.',
       csv: 'tung-ngay-' + months[0] + (months.length > 1 ? '-den-' + months[months.length - 1] : ''),
       cols: [
         { k: 'sdN', label: 'HĐ SUNDAY', num: true, get: (x) => x.sdN, fmt: (v) => (v === null ? '–' : U.int(v)) },

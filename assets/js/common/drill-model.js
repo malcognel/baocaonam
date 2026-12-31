@@ -37,8 +37,9 @@
   }
   const hourRows = (hours) => Object.keys(hours || {}).sort().map((hh) => ({ hh, n: hours[hh][0], r: hours[hh][1] }));
 
-  /* moments: gộp các ngày (mọi chi nhánh, hoặc chỉ chi nhánh id). r gồm VAT, x chưa VAT */
+  /* moments: gộp các ngày (mọi chi nhánh, hoặc chỉ chi nhánh id). r là số đang chọn xem, x là số còn lại (common/vat.js) */
   function momSum(days, dates, id) {
+    const V = SD.vat;
     const out = { days: 0, r: 0, x: 0, n: 0, a: 0, disc: 0, q: 0, hours: {} };
     const items = {};
     for (const d of dates) {
@@ -48,14 +49,22 @@
       for (const [bid, b] of Object.entries(e.b || {})) {
         if (id && bid !== id) continue;
         out.n += b.n; out.a += b.amt; out.disc += b.disc; out.r += b.tot || 0; out.x += b.amt - b.disc;
+        const up = V ? V.ratio(b.amt - b.disc, b.tot || 0) : 1;
         for (const [code, it] of Object.entries(b.it || {})) {
           const o = items[code] || (items[code] = { code, name: it[0], q: 0, v: 0 });
           o.q += it[1];
-          o.v += it[2] - it[3];
+          o.v += (it[2] - it[3]) * up;
           out.q += it[1];
         }
       }
       if (!id) addHours(out.hours, e.h);
+    }
+    if (V) {
+      const gross = out.r, up = V.ratio(out.x, out.r);
+      out.disc *= up; out.a *= up;
+      [out.r, out.x] = V.pick(out.x, out.r);
+      const f = gross ? out.r / gross : 1; // giờ gửi theo số gồm VAT
+      for (const hh of Object.keys(out.hours)) out.hours[hh] = [out.hours[hh][0], out.hours[hh][1] * f];
     }
     out.items = Object.values(items);
     return out;

@@ -154,7 +154,7 @@
     { k: 'moN', label: 'HĐ moments', num: true, get: (x) => x.moN, fmt: (v) => (v === null ? '–' : U.int(v)) },
   ];
   /* opt: cols, hint, csv (null = không cho xuất), title, level (false = không có cột Mức), expand, footer */
-  NS.dayTable = (month, rows, src, onDay, opt = {}) => V.card(opt.title || 'Từng ngày trong ' + U.monthVN(month), opt.hint || 'Số chưa VAT. Bấm một dòng để xem ngày đó', U.dataTable({
+  NS.dayTable = (month, rows, src, onDay, opt = {}) => V.card(opt.title || 'Từng ngày trong ' + U.monthVN(month), opt.hint || `Số ${SD.vat.word()}. ` + 'Bấm một dòng để xem ngày đó', U.dataTable({
     rows, sort: { k: 'd', dir: 'desc' }, pageSize: 31, csv: opt.csv === undefined ? 'tung-ngay-' + month : opt.csv, onRow: (x) => onDay(x.d), rowId: (x) => x.d, expand: opt.expand, footer: opt.footer,
     cols: [
       { k: 'd', label: 'Ngày', get: (x) => x.d, fmt: (v) => U.dateVN(v) },

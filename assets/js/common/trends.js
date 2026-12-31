@@ -23,7 +23,7 @@
 
   /* các ngày của một tháng, mới nhất ở trên */
   function daysTable(o, m) {
-    const head = [['Ngày'], ['Thứ'], ['Doanh thu', true], o.gross ? ['Gồm VAT', true] : null, [o.countShort, true], [o.perCount, true]].filter(Boolean);
+    const head = [['Ngày'], ['Thứ'], ['Doanh thu', true], o.gross ? [SD.vat.Alt(), true] : null, [o.countShort, true], [o.perCount, true]].filter(Boolean);
     const num = (v) => h('td', { class: 'num' }, v);
     const rows = o.days.filter((x) => x.d.slice(0, 7) === m).slice().reverse().map((x) => h('tr', null, h('td', null, U.datePlain(x.d)), h('td', null, SD.dayWord(x.d)),
       num(U.vnd(x.r)), o.gross ? num(U.vnd(x.gross)) : null, num(U.int(x.q)), num(x.q ? U.vnd(x.r / x.q) : '–')));
@@ -102,7 +102,7 @@
         { k: 'm', label: 'Tháng', get: (r) => r.s.m, fmt: (v, r) => U.monthVN(v) + (r.s.partial ? ' *' : '') },
         { k: 'd', label: 'Ngày DL', num: true, get: (r) => r.s.dataDays || r.s.days, fmt: (v, r) => (r.s.partial ? `${v}/${C.dIM(r.s.m)}` : v) },
         { k: 'r', label: 'Doanh thu', num: true, get: (r) => r.s.r, fmt: U.vnd },
-        o.gross ? { k: 'gross', label: 'Gồm VAT', num: true, get: (r) => r.s.gross, fmt: U.vnd } : null,
+        o.gross ? { k: 'gross', label: SD.vat.Alt(), num: true, get: (r) => r.s.gross, fmt: U.vnd } : null,
         { k: 'pd', label: 'DT/ngày', num: true, get: (r) => r.s.perDay, fmt: U.vnd },
         counted ? { k: 'q', label: o.countShort, num: true, get: (r) => r.s.q, fmt: U.int } : null,
         counted ? { k: 'asp', label: o.perCount, num: true, sum: false, get: (r) => (r.s.q ? r.s.r / r.s.q : 0), fmt: U.vnd } : null,

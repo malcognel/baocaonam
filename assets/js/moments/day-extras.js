@@ -1,5 +1,5 @@
 /* Phần bổ sung của moments · Theo ngày, dùng chung khối với Tổng quan chung: mức đông vắng, thời vụ, món tăng giảm,
-   giờ nào đông theo thứ, bản đồ nhiệt, từng ngày trong tháng. Số chưa VAT, chỉ nguồn moments */
+   giờ nào đông theo thứ, bản đồ nhiệt, từng ngày trong tháng. Số theo công tắc VAT, chỉ nguồn moments */
 (function () {
   'use strict';
   const SD = window.SD;
@@ -19,7 +19,7 @@
     if (!cur) return;
     const base = SD.dayModel.baseDays(series, day, 'avg7');
     const baseName = `TB ${base.length} ngày trước`;
-    const opt = { note: 'moments, chưa VAT (CukCuk).', onDay: (d) => { SD.drill.closeAll(); onDay(d); } };
+    const opt = { note: `moments, ${SD.vat.word()} (CukCuk).`, onDay: (d) => { SD.drill.closeAll(); onDay(d); } };
     lay.kpi(V.kpiGrid({ marginBottom: '14px' }, NS.levelKpi(series, day, cur.partial, opt),
       NS.weekKpis(series, day, cur.partial, opt)));
     lay.chart(h('div', { style: gap }, NS.season({ series, day })));

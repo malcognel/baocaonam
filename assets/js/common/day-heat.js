@@ -1,5 +1,5 @@
 /* Bản đồ nhiệt tháng × ngày (dùng chung trang Theo ngày của SUNDAY và Tổng quan chung).
-   SD.vc.dayHeat({ rows: [{ d, r, g, partial }], day: ngày đang chọn, onDay, hint: ghi chú thêm, vat: r là số chưa VAT, hiện công tắc (g: gồm VAT nếu nguồn có) }). Số trong ô tính bằng triệu đồng.
+   SD.vc.dayHeat({ rows: [{ d, r, g, partial }], day: ngày đang chọn, onDay, hint: ghi chú thêm, vat: r theo công tắc VAT chung, hộp rê chuột ghi cả hai (g: số còn lại nếu nguồn có) }). Số trong ô tính bằng triệu đồng.
    Chọn chip Tháng hoặc Năm để chỉ xem các tháng đó, có cột Tổng. SD.vc.dayHeatMonths có test. */
 (function () {
   'use strict';
@@ -20,7 +20,7 @@
     const months = [...new Set(o.rows.map((x) => x.d.slice(0, 7)))].sort().reverse();
     let rows, by, paint; // theo số đang chọn xem, tính lại mỗi lần đổi công tắc VAT
     const read = () => {
-      rows = o.vat ? o.rows.map((x) => Object.assign({}, x, { r: V.vat.of(x.r, x.g), net: x.r, gross: x.g === undefined ? x.r * SD.calc.VAT : x.g })) : o.rows;
+      rows = o.vat ? o.rows.map((x) => { const g = x.g === undefined ? SD.vat.other(x.r) : x.g; return Object.assign({}, x, SD.vat.on() ? { net: g, gross: x.r } : { net: x.r, gross: g }); }) : o.rows;
       by = new Map(rows.map((x) => [x.d, x]));
       paint = o.paint || V.heatBg(Math.max(1, ...rows.map((x) => x.r)));
     };
@@ -62,7 +62,6 @@
       const on = m.size + y.size > 0;
       const chip = (set, key, text) => V.chip(text, { tag: 'button', on: set.has(key), onClick: () => { if (!pick[set === m ? 'm' : 'y'].delete(key)) pick[set === m ? 'm' : 'y'].add(key); paintRows(); } });
       picker.replaceChildren(
-        ...(o.vat ? [V.vat.chips(paintRows)] : []),
         h('div', { class: 'sfrow' }, V.lbl('Tháng'), has.map((v) => chip(m, v, 'T' + +v))),
         h('div', { class: 'sfrow' }, V.lbl('Năm'), years.map((v) => chip(y, v, v)), on ? V.clearBtn(() => { pick.m.clear(); pick.y.clear(); paintRows(); }) : null));
       const list = on ? V.dayHeatMonths(months, m, y) : all ? months : months.slice(0, SHOWN);

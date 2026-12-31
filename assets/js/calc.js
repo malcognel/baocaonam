@@ -55,13 +55,14 @@
     const info = {};
     const byMonth = {};
     const facts = [];
+    const k = SD.vat ? SD.vat.k() : 1; // công tắc Gồm VAT (common/vat.js)
     for (const m of months) {
       const mo = sales.months[m];
       const cover = mo.cover;
       const days = Number(cover.to.slice(8, 10)) - Number(cover.from.slice(8, 10)) + 1;
       const partial = cover.to < m + '-' + String(dIM(m)).padStart(2, '0');
       let rev = 0, qty = 0;
-      const net = m < NET_FROM ? 1 / VAT : 1;
+      const net = (m < NET_FROM ? 1 / VAT : 1) * k;
       const arr = (byMonth[m] = []);
       for (const r of mo.rows) {
         const p = getProd(r[0]);
@@ -94,7 +95,7 @@
     }
     const groups = [...new Set(Object.values(parents).map((p) => p.group))].sort((a, b) => a.localeCompare(b));
 
-    const M = { months, info, byMonth, facts, prod, parents, groups, sales, inv, invName };
+    const M = { months, info, byMonth, facts, prod, parents, groups, sales, inv, invName, k };
     M.lastMonth = months[months.length - 1];
     M.firstMonth = months[0];
     M.asOfSales = months.length ? info[M.lastMonth].cover.to : null;

@@ -62,7 +62,7 @@
 
       const ctx = { S, day, cm, keep, baseList, baseName };
       const card = (o, key) => SD.drill.kpi(o, () => Object.assign(SD.sundayDrill.day(ctx, key), { reports: (l) => reports(l, (d) => { SD.drill.closeAll(); go(d); }) }));
-      const opt = { note: 'SUNDAY, chưa VAT.', onDay: go };
+      const opt = { note: `SUNDAY, ${SD.vat.word()}.`, onDay: go };
       lay.kpi(V.kpiGrid({},
         card(Object.assign({ hero: true, title: 'Doanh thu ' + U.dateVN(day.d), value: U.short(cur.r) }, vs(cur.r, base && base.r)), 'r'),
         card(Object.assign({ title: 'Số lượng bán', value: U.int(cur.q), unit: 'cái' }, vs(cur.q, base && base.q)), 'q'),

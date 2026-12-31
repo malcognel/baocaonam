@@ -11,7 +11,7 @@
   let pulledAt = 0;
 
   (SD.views = SD.views || {})['total-target'] = (S) => {
-    const U = SD.u;
+    const U = SD.vat.lens(SD.u); // số ở đây là chưa VAT, lens đổi lúc hiện
     const { h } = U;
     const V = SD.vc;
     const goals = SD.hub.goals;
@@ -60,7 +60,7 @@
           total[src] = (total[src] || 0) + v;
         });
       }
-      const what = Object.entries(total).map(([src, v]) => `${TG.SOURCES[src].name} ${U.short(v)}`).join(', ');
+      const what = Object.entries(total).map(([src, v]) => `${TG.SOURCES[src].name} ${SD.u.short(v)}`).join(', ');
       const late = flt.year <= year0 ? ' Đây là mục tiêu lập hồi cứu, chỉ dùng số đến 31/12 năm trước.' : '';
       if (!what) return U.toast('Không có tháng nào để lưu.');
       if (!confirm(`Lưu mục tiêu ${flt.year}, mức ${level.name}: ${what} (chưa VAT)?${late} Mục tiêu đã đặt được giữ nguyên. Ngay sau đó có thể Hoàn tác.`)) return undefined;
@@ -99,7 +99,8 @@
         V.chipRow('Mức đề xuất', [['safe', 'Chắc chắn'], ['mid', 'Cân bằng'], ['push', 'Thách thức']].map(([k, n]) => chip('level', k, n))));
       const loading = failed ? V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Số bên dưới chỉ có SUNDAY.')
         : S.mom ? '' : V.banner('info', 'Đang tải dữ liệu moments… Số bên dưới tạm thời chỉ có SUNDAY.');
-      if (!picked.length) { root.replaceChildren(filters, loading, V.banner('info', 'Nguồn này chưa có tháng nào đủ số để tính.')); return; }
+      const vatNote = SD.vat.on() ? V.banner('info', 'Gồm VAT ở trang này = số chưa VAT × 1,08. Mục tiêu đặt và lưu bằng chưa VAT; ô nhập và file CSV cũng vậy.') : '';
+      if (!picked.length) { root.replaceChildren(filters, loading, vatNote, V.banner('info', 'Nguồn này chưa có tháng nào đủ số để tính.')); return; }
 
       const plans = picked.map((src) => ({ src, plan: TG.yearPlan(TG.series(S, src), flt.year) })).filter((p) => p.plan);
       /* mỗi nguồn đang có số: 12 tháng; báo cáo theo cửa hàng dùng đủ, phần đầu trang theo ô Nguồn */
@@ -122,7 +123,7 @@
       root.replaceChildren();
       const lay = V.page(root);
       lay.filter(filters);
-      lay.alert(loading, goals.undoBanner(draw), goals.problem() ? V.banner('warn', goals.problem()) : '', unsaved);
+      lay.alert(vatNote, loading, goals.undoBanner(draw), goals.problem() ? V.banner('warn', goals.problem()) : '', unsaved);
       const planMonth = { name: `mức ${({ safe: 'Chắc chắn', mid: 'Cân bằng', push: 'Thách thức' })[flt.level]} của kế hoạch ${flt.year}`, value: (src, m) => {
         const p = every.find((x) => x.src === src);
         const r = p && p.rows.find((x) => x.m === m);

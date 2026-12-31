@@ -39,7 +39,7 @@
     const ctx = { S, f, cf: base ? cf : null, cmpName: base ? S.cmpLabel() : '', same };
     const card = (o, key) => SD.drill.kpi(o, () => Object.assign(SD.sundayDrill.period(ctx, key), { reports }));
     lay.kpi(V.kpiGrid({ marginBottom: '14px' },
-      card({ hero: true, title: 'Doanh thu (chưa VAT)', value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: B ? C.pct(A.r, B.r) : undefined, cmpText }, 'r'),
+      card({ hero: true, title: `Doanh thu (${SD.vat.word()})`, value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: B ? C.pct(A.r, B.r) : undefined, cmpText }, 'r'),
       card({ title: 'Doanh thu bình quân / ngày', value: U.short(perDay), sub: `${rate.days} ngày ${rate === T ? 'có dữ liệu' : 'đã hết'}`, delta: perDay0 ? C.pct(A.r / A.days, B.r / B.days) : undefined, cmpText }, 'perDay'),
       card({ title: 'Số lượng bán', value: U.int(T.q), unit: 'cái', delta: B ? C.pct(A.q, B.q) : undefined, cmpText, spark: line((t) => t.q) }, 'q'),
       card({ title: 'Giá bán bình quân', value: U.vnd(T.q ? T.r / T.q : 0), unit: 'đ/cái', delta: B && B.q && A.q ? C.pct(A.r / A.q, B.r / B.q) : undefined, cmpText, spark: line((t) => (t.q ? t.r / t.q : 0)) }, 'price'),

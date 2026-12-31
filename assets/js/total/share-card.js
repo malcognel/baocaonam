@@ -5,7 +5,7 @@
   const U = SD.u;
   const { h } = U;
 
-  /* parts: [{ name, value, color }]; value là doanh thu chưa VAT của kỳ đang chọn */
+  /* parts: [{ name, value, color }]; value là doanh thu (theo công tắc VAT) của kỳ đang chọn */
   function shareCard(title, parts) {
     const list = [...parts].sort((a, b) => b.value - a.value);
     const total = list.reduce((a, p) => a + Math.max(0, p.value), 0);
@@ -16,7 +16,7 @@
         h('span', { class: 'share-track' }, h('span', { style: { width: share * 100 + '%', background: p.color } })),
         h('span', { class: 'share-val' }, h('b', null, U.pct0(share, 1)), ' · ' + U.short(p.value)));
     });
-    return SD.vc.card(title, 'Chưa VAT · tổng ' + U.short(total), h('div', { class: 'share' }, rows));
+    return SD.vc.card(title, SD.vat.Word() + ' · tổng ' + U.short(total), h('div', { class: 'share' }, rows));
   }
 
   SD.total.shareCard = shareCard;

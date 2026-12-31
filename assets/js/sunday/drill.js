@@ -9,7 +9,7 @@
   const M = SD.drillModel;
   const NS = (SD.sundayDrill = {});
 
-  const SRC = 'SUNDAY, chưa VAT. ';
+  const srcNote = () => `SUNDAY, ${SD.vat.word()}. `;
   /* cm: mặt nạ kênh đang lọc */
   const channels = (cm) => V.CH_ORDER.map((i) => ({ name: V.CH_NAME[i], bit: 1 << i })).filter((c) => cm & c.bit);
 
@@ -17,7 +17,7 @@
   NS.skuSection = (S, bySku, title = 'Mã bán nhiều nhất') => D.list(title, M.top([...bySku || []], (x) => x[1].r).map(([sku, v]) => {
     const p = S.M.prod[sku];
     return { name: (S.sales.products[sku] || [sku])[0], value: U.vnd(v.r), sub: U.int(v.q) + ' cái', open: p && S.M.parents[p.parent] ? () => V.openProduct(S, p.parent) : null };
-  }), { name: 'Mã hàng', hint: SRC.trim() });
+  }), { name: 'Mã hàng', hint: srcNote().trim() });
 
   /* một số đo từ tổng kỳ t (C.totals) */
   const METRIC = {
@@ -81,7 +81,7 @@
     sections.push(D.list('Theo nhóm hàng', M.top(groups, rank, 8).map((x) => line(x, x.key)), { name: 'Nhóm' }));
     const par = C.groupBy(Mo, f, (F) => F.parent).filter((p) => !Mo.parents[p.key].isOther);
     sections.push(D.list('Mã cha bán nhiều nhất', M.top(par, rank).map((x) => line(x, x.key + ' · ' + Mo.parents[x.key].name, () => V.openProduct(S, x.key))), { name: 'Mã cha' }));
-    return { full: key === 'online' ? U.vnd(at(f, 4).r) + ' đ trên ' + U.vnd(whole) + ' đ' : m.fmt(whole), note: m.how + '. ' + SRC + 'Kỳ ' + U.monthVN(f.from) + (f.to !== f.from ? ' → ' + U.monthVN(f.to) : '') + '; trước 01/2026 số file chia 1,08.', sections };
+    return { full: key === 'online' ? U.vnd(at(f, 4).r) + ' đ trên ' + U.vnd(whole) + ' đ' : m.fmt(whole), note: m.how + '. ' + srcNote() + 'Kỳ ' + U.monthVN(f.from) + (f.to !== f.from ? ' → ' + U.monthVN(f.to) : '') + (SD.vat.on() ? '.' : '; trước 01/2026 số file chia 1,08.'), sections };
   };
   NS.openPeriod = (ctx, key, name) => {
     const m = METRIC[key], t = C.totals(ctx.S.M, ctx.f);
@@ -98,7 +98,7 @@
     const cur = DM.sum(day, cm, keep);
     return {
       full: fmt(get(cur)) + (key === 'r' || key === 'bill' ? ' đ' : ''),
-      note: SRC + 'Lấy từ file chi tiết hóa đơn, ngày ' + U.dateVN(day.d) + (ctx.baseName ? '; mốc là ' + ctx.baseName : '') + '.' + (key === 'bill' ? ' TB/hóa đơn = doanh thu chia số hóa đơn.' : ''),
+      note: srcNote() + 'Lấy từ file chi tiết hóa đơn, ngày ' + U.dateVN(day.d) + (ctx.baseName ? '; mốc là ' + ctx.baseName : '') + '.' + (key === 'bill' ? ' TB/hóa đơn = doanh thu chia số hóa đơn.' : ''),
       sections: [
         D.split('Theo kênh', M.split(get(cur), parts, { partial: day.partial, additive: key !== 'bill' && parts.length > 1 }), { name: 'Kênh', label, fmt, baseName: ctx.baseName }),
         keep ? null : D.hours(DM.hours(day, cm)),

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const SD = window.SD;
-  const U = SD.u;
+  const U = SD.vat.lens(SD.u); // số ở đây là chưa VAT, lens đổi lúc hiện
   const { h } = U;
   const TG = SD.target;
   const CHANNELS = ['off', 'kg', 'onl'];
@@ -49,7 +49,7 @@
   const label = { k: 'label', label: 'Cửa hàng', get: (r) => r.label, fmt: (v, r) => (r && r.strong ? h('b', null, v) : v) };
 
   function summaryCard(rows, year) {
-    return card(`Mục tiêu ${year} theo cửa hàng`, 'Chưa VAT. Nền = 12 tháng đủ ngày gần nhất. Nhịp = đã đạt so với mức nên có đến nay', rows, [
+    return card(`Mục tiêu ${year} theo cửa hàng`, SD.vat.Word() + '. Nền = 12 tháng đủ ngày gần nhất. Nhịp = đã đạt so với mức nên có đến nay', rows, [
       label, col('target', 'Mục tiêu năm'), col('part', 'Tỷ trọng', pct), col('base', 'Nền 12 tháng'), col('up', 'Mục tiêu so nền', (v) => (v === null ? '–' : U.delta(v))),
       col('actual', 'Đã đạt'), col('done', '% mục tiêu', pct), col('ratio', 'Nhịp', pct), { k: 'grade', label: 'Đánh giá', get: (r) => (r.grade ? r.grade[1] : ''), fmt: (v, r) => (r ? badge(r.grade) : '') },
       col('forecast', 'Dự phóng'), col('per', 'Cần mỗi tháng còn lại'),
@@ -69,7 +69,7 @@
       return Object.assign(r, { up2: before && target ? target / before - 1 : null });
     });
     const delta = (v) => (v === null ? '–' : U.delta(v));
-    return card(`Mục tiêu ${year} so với các năm trước`, 'Chưa VAT. Doanh thu thật các năm; năm có ghi số tháng là mới đủ ngày từng ấy tháng', rows, [
+    return card(`Mục tiêu ${year} so với các năm trước`, SD.vat.Word() + '. Doanh thu thật các năm; năm có ghi số tháng là mới đủ ngày từng ấy tháng', rows, [
       label, ...years.map((y) => col('y' + y, count(y) < 12 ? `Năm ${y} (${count(y)} tháng)` : 'Năm ' + y)),
       col('base', '12 tháng gần nhất'), col('target', 'Mục tiêu ' + year), col('up', 'So 12 tháng gần nhất', delta),
       ...(count(year - 2) === 12 ? [col('up2', 'So năm ' + (year - 2), delta)] : []),
@@ -108,7 +108,7 @@
         ] }).el);
     };
     draw();
-    return SD.vc.card(`Xem từng tháng ${year}, theo cửa hàng`, 'Chưa VAT. Chọn tháng; % đạt so với mục tiêu cả tháng', box);
+    return SD.vc.card(`Xem từng tháng ${year}, theo cửa hàng`, SD.vat.Word() + '. Chọn tháng; % đạt so với mục tiêu cả tháng', box);
   }
 
   /* bảng 12 tháng × cửa hàng. value(dòng tháng) → số; total(dòng năm) cho dòng cuối */
@@ -144,10 +144,10 @@
     return {
       top: [historyCard(lines, year), summaryCard(rows, year), monthCard(lines, year)],
       bottom: [
-        matrix({ title: `Mục tiêu 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT. Tháng chưa lưu là số đề xuất', lines, year, value: (r) => r.target, total: (rs) => add(rs, 'target'), fmt: money, csv: `muc-tieu-thang-${year}` }),
-        matrix({ title: `Thực đạt 12 tháng ${year} theo cửa hàng`, sub: 'Chưa VAT', lines, year, value: (r) => r.actual, total: (rs) => add(rs, 'actual'), fmt: money, csv: `thuc-dat-thang-${year}` }),
+        matrix({ title: `Mục tiêu 12 tháng ${year} theo cửa hàng`, sub: SD.vat.Word() + '. Tháng chưa lưu là số đề xuất', lines, year, value: (r) => r.target, total: (rs) => add(rs, 'target'), fmt: money, csv: `muc-tieu-thang-${year}` }),
+        matrix({ title: `Thực đạt 12 tháng ${year} theo cửa hàng`, sub: SD.vat.Word(), lines, year, value: (r) => r.actual, total: (rs) => add(rs, 'actual'), fmt: money, csv: `thuc-dat-thang-${year}` }),
         matrix({ title: `% đạt từng tháng ${year} theo cửa hàng`, sub: 'Thực đạt / mục tiêu cả tháng', lines, year, value: (r) => (r.actual !== null && r.target ? r.actual / r.target : null), fmt: pct, csv: `ty-le-dat-thang-${year}` }),
-        matrix({ title: `Cùng kỳ năm trước theo cửa hàng`, sub: `Doanh thu thật từng tháng của ${year - 1}, chưa VAT`, lines, year: year - 1, value: (r) => r.ly, total: (rs) => add(rs, 'ly'), fmt: money, csv: `doanh-thu-${year - 1}-theo-cua-hang` }),
+        matrix({ title: `Cùng kỳ năm trước theo cửa hàng`, sub: `Doanh thu thật từng tháng của ${year - 1}, ${SD.vat.word()}`, lines, year: year - 1, value: (r) => r.ly, total: (rs) => add(rs, 'ly'), fmt: money, csv: `doanh-thu-${year - 1}-theo-cua-hang` }),
         logCard(log),
       ],
     };

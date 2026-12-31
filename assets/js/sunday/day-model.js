@@ -13,9 +13,20 @@
   };
 
   /* trước 01/2026 số trong file đã gồm VAT 8%: quy về chưa VAT như calc.js */
-  const net = (m, rows) => (m < '2026-01' ? rows.map((r) => r.map((v, i) => (i && (i >= 9 || i % 2 === 0) ? v / 1.08 : v))) : rows);
+  /* công tắc Gồm VAT (common/vat.js) nhân thêm 1,08 */
+  const money = (m) => {
+    const div = m < '2026-01' ? 1.08 : 1, k = SD.vat ? SD.vat.k() : 1;
+    return div === 1 && k === 1 ? null : (v) => (v / div) * k;
+  };
+  const net = (m, rows) => {
+    const f = money(m);
+    return f ? rows.map((r) => r.map((v, i) => (i && (i >= 9 || i % 2 === 0) ? f(v) : v))) : rows;
+  };
 
-  const netHours = (m, h) => (h && m < '2026-01' ? Object.fromEntries(Object.entries(h).map(([k, a]) => [k, a.map((v, i) => (i % 2 ? v / 1.08 : v))])) : h || null);
+  const netHours = (m, h) => {
+    const f = h && money(m);
+    return f ? Object.fromEntries(Object.entries(h).map(([k, a]) => [k, a.map((v, i) => (i % 2 ? f(v) : v))])) : h || null;
+  };
 
   /* giờ bán của một ngày theo kênh: { giờ: [hóa đơn, doanh thu] }, file cũ không có giờ thì null */
   function hours(day, cm) {

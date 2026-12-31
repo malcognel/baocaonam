@@ -5,9 +5,8 @@
   const U = SD.u;
   const C = SD.calc;
 
-  /* mô hình đã quy hết về chưa VAT (calc.js) */
-  const VAT = C.VAT;
-  const pair = (m, v) => ({ x: v, r: v * VAT });
+  /* x = số đang chọn xem (chưa VAT hoặc gồm VAT, common/vat.js), r = số còn lại */
+  const pair = (m, v) => ({ x: v, r: SD.vat.other(v) });
 
   /* c = vị trí doanh thu trong F.c của model (off, ký gửi, online) */
   const CHAN = [
@@ -22,7 +21,7 @@
 
   const add = (a, b) => (b ? { x: (a ? a.x : 0) + b.x, r: (a ? a.r : 0) + b.r } : a);
 
-  /* một tháng theo bộ lọc: mỗi nguồn là {x: chưa VAT, r: gồm VAT} hoặc null nếu không có dữ liệu / bị lọc bỏ */
+  /* một tháng theo bộ lọc: mỗi nguồn là {x: số chính, r: số còn lại} hoặc null nếu không có dữ liệu / bị lọc bỏ */
   /* flt = { src: Set nguồn đang chọn, groups: Set nhóm hàng SUNDAY hoặc null } */
   function monthRow(S, m, flt) {
     const row = { m, notes: [], partial: false, sdDays: 0, moDays: 0 };
@@ -49,7 +48,8 @@
     if (days.length) {
       const a = { x: 0, r: 0 };
       for (const k of days) for (const b of Object.values(S.mom.days[k].b || {})) { a.x += b.amt - b.disc; a.r += b.tot || 0; }
-      row.mo = a;
+      const [x, r] = SD.vat.pick(a.x, a.r);
+      row.mo = { x, r };
       row.moDays = days.length;
       if (days.length < C.dIM(m)) { row.partial = true; row.notes.push(`moments ${days.length}/${C.dIM(m)} ngày`); }
     }

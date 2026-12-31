@@ -1,12 +1,12 @@
 /* Tiến độ mục tiêu của tab Theo kỳ: trong thẻ chỉ số (Tổng, SUNDAY, moments) và trong cột Đạt mục tiêu của bảng theo tháng.
-   Chỉ khi tính theo đúng một tháng, không lọc nhóm hàng, và có quyền d-hub. Chưa VAT.
+   Chỉ khi tính theo đúng một tháng, không lọc nhóm hàng, và có quyền d-hub. Tính bằng chưa VAT.
    SD.total.goalOf(S, flt, month, khóa 'all' | 'sd' | 'mo') → số liệu hoặc null; goalBar(số liệu) → thanh đã đạt có vạch nhịp.
    SD.total.goalLine(S, flt, month) → (khóa) → phần tử cho thẻ hoặc null.
    SD.total.loadGoals(S, done): tải mục tiêu đã lưu rồi gọi done để vẽ lại. */
 (function () {
   'use strict';
   const SD = window.SD;
-  const U = SD.u;
+  const U = SD.vat.lens(SD.u); // số ở đây là chưa VAT, lens đổi lúc hiện
   const { h } = U;
   let pulledAt = 0;
 
