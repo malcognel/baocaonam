@@ -37,7 +37,7 @@
       if (!mo.days) continue;
       const last = [mo.cover.to, ...Object.keys(mo.days)].sort().pop();
       const imported = mo.at ? localDate(mo.at) : '9999';
-      for (let d = m + '-01'; d <= last; d = shift(d, 1)) {
+      for (let d = mo.from || m + '-01'; d <= last; d = shift(d, 1)) { // mo.from: tháng đã cắt theo khoảng ngày
         const e = mo.days[d];
         out.push({ d, m, n: e ? e.n : [0, 0, 0], rows: e ? net(m, e.rows) : [], h: e ? netHours(m, e.h) : null, partial: d >= imported });
       }

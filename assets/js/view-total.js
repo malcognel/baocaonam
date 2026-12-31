@@ -19,7 +19,8 @@
     year: { name: 'Năm', low: 'năm', len: 12, key: (m) => m.slice(0, 4), start: (k) => k + '-01', label: (k) => 'Năm ' + k, short: (k) => k },
   };
 
-  const flt = { unit: 'month', preset: 'last', from: null, to: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null, year: 'all' };
+  /* preset 'range': khoảng ngày dayFrom..dayTo (total/range.js) */
+  const flt = { unit: 'month', preset: 'last', from: null, to: null, dayFrom: null, dayTo: null, cmp: 'prev', src: new Set(SOURCES.map((s) => s.k)), groups: null, year: 'all' };
 
   const cell = (v, strong) => (v
     ? [h(strong ? 'b' : 'div', { style: { display: 'block' } }, U.vnd(v.x)), h('small', { class: 'mute', style: { display: 'block' }, title: 'Gồm VAT' }, U.vnd(v.r))]
@@ -57,32 +58,45 @@
       const quickKeys = fits[flt.unit].filter((k) => SD.periods.monthsIn(k, months).length);
       if (quickKeys.includes(flt.preset)) { const q = SD.periods.monthsIn(flt.preset, months); flt.from = unit.key(q[0]); flt.to = unit.key(q[q.length - 1]); }
 
-      const selKeys = periods.filter((k) => k >= flt.from && k <= flt.to);
-      const shift = flt.cmp === 'prev' ? -selKeys.length * unit.len : flt.cmp === 'yoy' ? -12 : 0;
+      /* khoảng ngày: data là dữ liệu đã cắt, mọi số bên dưới cộng lại từ nó */
+      const R = flt.preset === 'range' ? SD.totalRange.of(S, flt) : null;
+      const data = R ? R.S : S;
+      const selKeys = R ? [] : periods.filter((k) => k >= flt.from && k <= flt.to);
+      const shift = R ? 0 : flt.cmp === 'prev' ? -selKeys.length * unit.len : flt.cmp === 'yoy' ? -12 : 0;
       const cmpKeys = shift ? selKeys.map((k) => unit.key(C.addMonths(unit.start(k), shift))) : [];
-      const sel = selKeys.flatMap(monthsOf);
-      SD.total.rankStores(S, sel, flt.groups); // tính trên mọi cửa hàng để bấm lọc không làm chip nhảy chỗ
-      const tot = sumRows(sel.map((m) => monthRow(S, m)));
-      const prev = shift ? sumRows(cmpKeys.flatMap(monthsOf).map((m) => monthRow(S, m))) : null;
-      const perDay = tot.partial || (prev ? prev.partial || tot.n !== prev.n : false);
+      const sel = R ? R.months : selKeys.flatMap(monthsOf);
+      SD.total.rankStores(data, sel, flt.groups); // tính trên mọi cửa hàng để bấm lọc không làm chip nhảy chỗ
+      const tot = sumRows(sel.map((m) => monthRow(data, m)));
+      const prev = R ? R.cmp && R.cmp.base : shift ? sumRows(cmpKeys.flatMap(monthsOf).map((m) => monthRow(S, m))) : null;
+      const perDay = !R && (tot.partial || (prev ? prev.partial || tot.n !== prev.n : false));
       const cmpName = flt.cmp === 'yoy' ? 'cùng kỳ năm trước' : 'kỳ trước';
-      const cmp = shift ? SD.total.compare(S, flt, sel, cmpKeys.flatMap(monthsOf)) : null;
+      const cmp = R ? R.cmp : shift ? SD.total.compare(S, flt, sel, cmpKeys.flatMap(monthsOf)) : null;
       const vs = cmp && cmp.same ? `${cmp.label} so ${cmp.baseLabel}` : 'vs ' + cmpName;
       const cmpText = cmp && cmp.same ? vs : (perDay ? 'BQ/ngày ' : '') + vs;
       const moved = (k, f) => (cmp ? change(cmp.cur, cmp.base, k, f) : null);
       const span = (a, b) => (a === b ? unit.label(a) : unit.label(a) + ' → ' + unit.label(b));
+      const selName = R ? R.label : span(flt.from, flt.to);
 
       /* --- bộ lọc --- */
       const periodSel = (val, onPick) => V.select(periods.slice().reverse().map((k) => [k, unit.label(k)]), val,
         (v) => { flt.preset = 'custom'; flt.year = 'all'; onPick(v); draw(); });
+      /* chọn khoảng ngày: mở sẵn đúng kỳ đang xem để đổi tiếp */
+      const pickKind = (v) => {
+        if (v === 'range') {
+          const d = SD.totalRange.start(S, unit.start(flt.from), C.addMonths(unit.start(flt.to), unit.len - 1));
+          Object.assign(flt, { dayFrom: d.from, dayTo: d.to, unit: 'month' });
+        } else if (flt.preset === 'range') flt.from = flt.to = periods[periods.length - 1];
+        flt.preset = v; flt.year = 'all'; draw();
+      };
+      const dayBox = (key) => V.dateInput(flt[key], (v) => { flt[key] = v; if (flt.dayFrom > flt.dayTo) flt[key === 'dayFrom' ? 'dayTo' : 'dayFrom'] = v; draw(); }, R.limits);
       const dirty = flt.unit !== 'month' || flt.preset !== 'last' || flt.cmp !== 'prev' || flt.groups || flt.src.size !== SOURCES.length;
 
       lay.filter(V.filterCard(
         V.fields(
-          V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset !== 'lastfull') flt.preset = 'last'; draw(); })),
-          V.field('Kỳ', V.periodSelect(['last', ...quickKeys, 'lastfull', 'custom'], flt.preset, (v) => { flt.preset = v; flt.year = 'all'; draw(); }, { last: unit.name + ' mới nhất', lastfull: unit.name + ' đủ gần nhất' })),
-          V.field('Từ ' + unit.low, periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
-          V.field('Đến ' + unit.low, periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
+          R ? null : V.field('Xem theo', V.select(Object.entries(UNITS).map(([v, u]) => [v, u.name]), flt.unit, (v) => { flt.unit = v; if (flt.preset !== 'lastfull') flt.preset = 'last'; draw(); })),
+          V.field('Kỳ', V.periodSelect(['last', ...quickKeys, 'lastfull', 'range', 'custom'], flt.preset, pickKind, { last: unit.name + ' mới nhất', lastfull: unit.name + ' đủ gần nhất' })),
+          R ? V.field('Từ ngày', dayBox('dayFrom'), { tag: 'div' }) : V.field('Từ ' + unit.low, periodSel(flt.from, (v) => { flt.from = v; if (flt.to < v) flt.to = v; })),
+          R ? V.field('Đến ngày', dayBox('dayTo'), { tag: 'div' }) : V.field('Đến ' + unit.low, periodSel(flt.to, (v) => { flt.to = v; if (flt.from > v) flt.from = v; })),
           V.field('So với', V.select(V.CMP, flt.cmp, (v) => { flt.cmp = v; draw(); }))),
         SD.total.sourceRow(S, flt, draw,
           dirty ? V.clearBtn(() => { flt.unit = 'month'; flt.preset = 'last'; flt.cmp = 'prev'; flt.groups = null; SOURCES.forEach((s) => flt.src.add(s.k)); draw(); }) : null),
@@ -91,14 +105,15 @@
       /* --- cảnh báo --- */
       if (failed) lay.alert(V.banner('warn', 'Không tải được dữ liệu moments: ' + failed + '. Tổng bên dưới chỉ có SUNDAY.'));
       else if (!S.mom) lay.alert(V.banner('info', 'Đang tải dữ liệu moments… Tổng bên dưới tạm thời chỉ có SUNDAY.'));
-      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !S.M.info[m])) lay.alert(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !S.M.info[m]).map(U.monthVN).join(', ') + '.'));
+      if (R) R.notes.forEach((n) => lay.alert(V.banner(n[0], n[1])));
+      if (CHAN.some((c) => flt.src.has(c.k)) && sel.some((m) => !data.M.info[m])) lay.alert(V.banner('warn', 'SUNDAY chưa có dữ liệu: ' + sel.filter((m) => !data.M.info[m]).map(U.monthVN).join(', ') + '.'));
       if (flt.groups && flt.src.has('mo')) lay.alert(V.banner('info', 'Đang lọc nhóm hàng SUNDAY nên không tính moments.'));
 
       /* --- chỉ số --- */
       /* hai hàng thẻ giống nhau: chưa VAT (f = 'x') ở trên, gồm VAT (f = 'r') ở dưới */
-      const ctx = { S, flt, months: sel, tot, prev, cmpName, cmp };
+      const ctx = { S: data, flt, months: sel, tot, prev, cmpName, cmp };
       /* thẻ chưa VAT kèm: so cùng kỳ năm trước (khi đang so kỳ trước) và tiến độ mục tiêu (khi xem một tháng) */
-      const goal = SD.total.goalLine(S, flt, flt.unit === 'month' && sel.length === 1 ? sel[0] : null);
+      const goal = SD.total.goalLine(S, flt, !R && flt.unit === 'month' && sel.length === 1 ? sel[0] : null);
       const extra = (k) => {
         const d = flt.cmp === 'prev' && cmp && cmp.ly ? change(cmp.ly.cur, cmp.ly.base, k, 'x') : null;
         const g = goal(k);
@@ -120,7 +135,7 @@
 
       tables(lay, true);
       /* ngay dưới bản đồ nhiệt: bán gì trong kỳ, gộp các nguồn đang chọn; popup chi tiết không có */
-      const soldCtx = { S, months: sel, src: flt.src, groups: flt.groups, label: span(flt.from, flt.to), total: tot.all && tot.all.x, delta: moved('all', 'x'), cmpText };
+      const soldCtx = { S: data, months: sel, src: flt.src, groups: flt.groups, label: selName, total: tot.all && tot.all.x, delta: moved('all', 'x'), cmpText };
       for (const card of [SD.soldPeriod.card(soldCtx), SD.soldPeriod.dayChart(soldCtx), SD.soldPeriod.dayCard(soldCtx)]) if (card) lay.chart(h('div', { style: { marginTop: '14px' } }, card));
 
       /* popup chi tiết gọi lại với một nguồn: đổi tạm nguồn đang chọn, số trong bảng và biểu đồ tính ngay lúc dựng */
@@ -130,6 +145,7 @@
         try { tables(box); } finally { flt.src = was; }
       }
       function tables(lay, main) {
+        if (R && !main) return; // popup chi tiết: biểu đồ theo tháng không khớp khoảng ngày
         /* --- bảng: tất cả các kỳ, Tổng đứng đầu, sắp xếp theo cột, lọc theo năm --- */
         /* mỗi dòng so với kỳ liền trước hoặc cùng kỳ năm trước của chính nó */
         const step = flt.cmp === 'prev' ? -unit.len : flt.cmp === 'yoy' ? -12 : 0;
@@ -227,9 +243,11 @@
         if (progBox) lay.chart(h('div', { style: { marginTop: '14px' } }, V.card('Tiến độ doanh thu theo ' + unit.low,
           'Chưa VAT · số trên cột là Tổng · cột nhạt là kỳ chưa đủ ngày · tối đa 12 ' + unit.low + ', theo năm chọn ở bảng hoặc đến kỳ đang chọn', progBox)));
         /* tỷ trọng từng chi nhánh của kỳ đang chọn; popup chi tiết không có */
-        if (main && tot.all) lay.chart(h('div', { style: { marginTop: '14px' } }, SD.total.shareCard('Tỷ trọng doanh thu ' + span(flt.from, flt.to),
+        if (main && tot.all) lay.chart(h('div', { style: { marginTop: '14px' } }, SD.total.shareCard('Tỷ trọng doanh thu ' + selName,
           parts.map((c) => ({ name: c.name, value: (tot[c.k] || { x: 0 }).x, color: c.color })))));
 
+        /* khoảng ngày: bảng và cơ cấu theo tháng không khớp kỳ đang chọn nên ẩn, giữ bản đồ nhiệt mọi tháng */
+        if (R) return monthMap();
         lay.table(h('div', { style: { marginTop: '14px' } }, V.card('Doanh thu theo ' + unit.low, 'Tất cả các ' + unit.low + ' · dòng tô nền là kỳ đang chọn · bấm tiêu đề cột để sắp xếp', dt.el,
           h('button', { class: 'btn', onclick: csv }, U.ico('down'), ' CSV'))));
         dt.el.classList.add('tong');
@@ -240,10 +258,10 @@
         const lo = flt.from < chartFrom ? flt.from : chartFrom;
         const histRows = () => all.filter((r) => (flt.year !== 'all' ? r.key.slice(0, 4) === flt.year : r.key >= lo && r.key <= flt.to)).reverse();
         /* bản đồ nhiệt tháng × năm: nằm dưới Cơ cấu theo nguồn; mọi năm, theo nguồn đang chọn (không theo ô Kỳ) */
-        const monthMap = () => {
+        function monthMap() {
           const ms = main ? SD.total.monthSeries(S, flt) : null;
           if (ms && ms.months.length) lay.chart(h('div', { style: { marginTop: '14px' } }, V.monthHeat(ms.months, { H: V.trendHover(ms.months, { metric: 'r', noteOf: ms.noteOf, gross: true }), guide: ms.guide, vat: true })));
-        };
+        }
         if (!parts.length || !histRows().length) return monthMap();
         histData = () => {
           const rows = histRows();

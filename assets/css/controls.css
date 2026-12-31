@@ -31,6 +31,10 @@ table.t tr.flt select.sel{min-width:92px;padding-inline:10px}
 button.sel{text-align:left;cursor:pointer}
 .dpick{position:fixed;z-index:75;width:284px;max-width:calc(100vw - 16px);padding:10px;background:var(--bg);color:var(--ink);
   border:1px solid var(--line);border-radius:var(--radius-s);box-shadow:var(--gshadow)}
+.dpick-type{display:flex;gap:6px;margin-bottom:8px}
+.dpick-type .inp{flex:1;min-width:0;border-color:var(--line)}
+.dpick-type .inp[aria-invalid]{border-color:var(--bad,#e5484d)}
+.dpick-bad:not(:empty){margin:-2px 0 8px;font-size:12px;color:var(--bad,#e5484d)}
 .dpick-head{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .dpick-head .sel{flex:1;min-width:0;border-color:var(--line)}
 .dpick-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}

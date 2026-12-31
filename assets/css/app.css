@@ -257,6 +257,10 @@ table.t tfoot td{position:sticky;bottom:0;background:var(--glass2);backdrop-filt
 .mcell.part{border-color:#f0b45c;background:var(--warn-bg)}
 .mcell.none{color:var(--ink3);border-style:dashed}
 .heat td.h{text-align:right;padding:8px 9px}
+/* bản đồ nhiệt: ghim cột đầu (Tháng, Năm, Cửa hàng, Thứ) để vuốt ngang vẫn biết đang ở dòng nào */
+.tw.heat table.t tr>:first-child{position:sticky;left:0;z-index:1;background:var(--pop-card);box-shadow:1px 0 0 var(--line),6px 0 10px -6px rgba(30,20,80,.25)}
+.tw.heat table.t thead tr>:first-child,.tw.heat table.t tfoot tr>:first-child{z-index:3}
+.tw.heat table.t tbody tr:hover>td:first-child{background:linear-gradient(var(--brand-soft),var(--brand-soft)),var(--pop-card)}
 .empty{padding:50px 20px;text-align:center;color:var(--ink3)}
 .toast{position:fixed;right:20px;bottom:20px;background:var(--glass2);backdrop-filter:var(--blur);border:1px solid var(--gborder);color:var(--ink);padding:13px 20px;border-radius:22px;z-index:99;box-shadow:0 14px 40px rgba(30,20,80,.3);max-width:420px}
 .pill{display:inline-block;padding:3px 12px;border-radius:var(--pill);background:var(--glass3);border:1px solid var(--line2);color:var(--ink2);font-size:12px;font-weight:650}

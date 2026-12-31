@@ -36,11 +36,11 @@
     return d >= first(m) ? d : null;
   }
 
-  /* một tháng doanh thu SUNDAY chỉ còn đến ngày to, cộng lại từ số theo ngày */
-  function trim(mo, to) {
+  /* một tháng doanh thu SUNDAY chỉ còn đến ngày to (và từ ngày from nếu có), cộng lại từ số theo ngày */
+  function trim(mo, to, from) {
     const by = new Map(), days = {};
     for (const [d, e] of Object.entries(mo.days)) {
-      if (d > to) continue;
+      if (d > to || (from && d < from)) continue;
       days[d] = e;
       for (const r of e.rows) {
         const t = by.get(r[0]);
@@ -48,7 +48,7 @@
         else by.set(r[0], r.slice());
       }
     }
-    return Object.assign({}, mo, { cover: { from: first(to.slice(0, 7)), to }, rows: [...by.values()], days });
+    return Object.assign({}, mo, { cover: { from: from || first(to.slice(0, 7)), to }, rows: [...by.values()], days }, from ? { from } : null);
   }
 
   /* data { sales, mom, today }; cur, base: các tháng xếp theo cặp; need { sd, mo }.

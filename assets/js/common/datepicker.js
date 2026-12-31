@@ -19,6 +19,16 @@
     return m[1].padStart(2, '0') + ':' + (m[2] || '00');
   }
 
+  /** ngày gõ tay: '24/12/26', '24/12/2026', '24-12', '241226', '2412' → 'yyyy-mm-dd'; thiếu năm thì dùng year; '' nếu sai */
+  function readDate(text, year) {
+    const t = String(text).trim();
+    const m = /^(\d{1,2})[/.\- ](\d{1,2})(?:[/.\- ](\d{2}|\d{4}))?$/.exec(t) || /^(\d{2})(\d{2})(\d{2}|\d{4})?$/.exec(t);
+    if (!m) return '';
+    const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : Number(year);
+    const d = iso(y, Number(m[2]) - 1, Number(m[1]));
+    return Number(d.slice(8)) === Number(m[1]) && Number(d.slice(5, 7)) === Number(m[2]) ? d : '';
+  }
+
   let open = null; // lịch đang mở: { anchor, close }
 
   function datePicker(anchor, o) {
@@ -51,12 +61,27 @@
     const pick = (v) => { close(); anchor.focus(); o.onPick(v); };
     const step = (n, text, label) => h('button', { type: 'button', class: 'dpick-nav', 'aria-label': label, onclick: () => { ym = shift(ym, n); draw(); } }, text);
 
+    /* gõ thẳng ngày: Enter hoặc nút Chọn; sai hoặc ngoài khoảng cho phép thì tô viền và báo */
+    const typed = h('input', { type: 'text', class: 'inp', inputmode: 'numeric', autocomplete: 'off', placeholder: 'Gõ ngày: dd/mm/yy', 'aria-label': 'Gõ ngày dạng ngày/tháng/năm' });
+    const bad = h('div', { class: 'dpick-bad', role: 'alert' });
+    const take = () => {
+      const d = readDate(typed.value, ym.slice(0, 4));
+      if (d && !out(d)) return pick(d);
+      typed.setAttribute('aria-invalid', 'true');
+      bad.textContent = d ? `Chỉ chọn được ${o.min ? 'từ ' + U.dateVN(o.min) : ''}${o.max ? ' đến ' + U.dateVN(o.max) : ''}` : 'Ngày không đúng, ví dụ 24/12/26';
+      place();
+    };
+    typed.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); take(); } });
+    typed.addEventListener('input', () => { typed.removeAttribute('aria-invalid'); bad.textContent = ''; });
+
     function draw() {
       const y = Number(ym.slice(0, 4));
       const first = Math.min(y, Number((o.min || '2020').slice(0, 4))), last = Math.max(y, Number((o.max || today).slice(0, 4)) + (o.max ? 0 : 1));
       const choose = (label, options, value, onPick) => h('select', { class: 'sel', 'aria-label': label, onchange: (e) => { ym = onPick(e.target.value); draw(); } },
         options.map(([v, t]) => h('option', { value: v, selected: v === value }, t)));
       box.replaceChildren(
+        h('div', { class: 'dpick-type' }, typed, h('button', { type: 'button', class: 'btn', onclick: take }, 'Chọn')),
+        bad,
         h('div', { class: 'dpick-head' }, step(-1, '‹', 'Tháng trước'),
           choose('Tháng', Array.from({ length: 12 }, (_, i) => [String(i + 1).padStart(2, '0'), 'Tháng ' + (i + 1)]), ym.slice(5), (m) => ym.slice(0, 5) + m),
           choose('Năm', Array.from({ length: last - first + 1 }, (_, i) => [String(first + i), String(first + i)]), ym.slice(0, 4), (v) => v + ym.slice(4)),
@@ -82,6 +107,6 @@
   }
 
   if (SD.u) SD.u.datePicker = datePicker;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { monthCells, shift, readTime };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { monthCells, shift, readTime, readDate };
   SD.time = { readTime };
 })(typeof window !== 'undefined' ? window : globalThis);

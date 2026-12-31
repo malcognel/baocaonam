@@ -96,7 +96,7 @@
       if (cut) cur.same = true;
       return { cur, base: sum(cut || S, months), cut };
     };
-    const names = (ms) => (ms.length === 1 ? U.monthVN(ms[0]) : U.monthS(ms[0]) + '–' + U.monthS(ms[ms.length - 1]));
+    const names = (ms) => (!ms.length ? '' : ms.length === 1 ? U.monthVN(ms[0]) : U.monthS(ms[0]) + '–' + U.monthS(ms[ms.length - 1]));
     const main = side(base);
     const today = SD.periods.today();
     if (!main.cut && today.slice(8) === '01' && sel[sel.length - 1] === today.slice(0, 7)) main.cur.noCmp = true;

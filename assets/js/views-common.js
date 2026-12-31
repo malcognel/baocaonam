@@ -64,7 +64,7 @@
 
   /* danh sách "Kỳ" chung: một thứ tự, một tên. Trang chỉ chọn những mục dữ liệu của mình tính được */
   V.PERIODS = [['last', 'Tháng mới nhất'], ...SD.periods.LIST, ['day', 'Ngày mới nhất'], ['d7', '7 ngày gần nhất'], ['d14', '14 ngày gần nhất'],
-    ['lastfull', 'Tháng đủ gần nhất'], ['l12', '12 tháng gần nhất'], ['all', 'Toàn bộ'], ['custom', 'Khác']];
+    ['lastfull', 'Tháng đủ gần nhất'], ['l12', '12 tháng gần nhất'], ['all', 'Toàn bộ'], ['range', 'Khoảng ngày'], ['custom', 'Khác']];
   /** ô chọn kỳ. labels: đổi tên mục theo đơn vị đang xem (quý, năm) */
   V.periodSelect = (keys, value, onPick, labels = {}) => V.select(V.PERIODS.filter(([k]) => keys.includes(k)).map(([k, t]) => [k, labels[k] || t]), value, onPick);
 
