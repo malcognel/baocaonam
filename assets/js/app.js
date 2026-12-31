@@ -9,7 +9,7 @@
     sales: null, inv: null, M: null, R: null, settings: SD.data.getSettings(), from: { sales: 'web', inv: 'web' },
     role: SD.data.getSettings().cloudRole, loading: false, gateMsg: null,
     perms: SD.perms.of(SD.data.getSettings().cloudRole, SD.data.getSettings().cloudPerms),
-    flt: { preset: 'last', from: null, to: null, cm: 7, groups: null, cmp: 'prev' },
+    flt: { preset: 'last', from: null, to: null, dayFrom: null, dayTo: null, cm: 7, groups: null, cmp: 'prev' },
     route: 'total', tab: {}, dayPick: {},
   });
   const ROUTES = SD.ROUTES;
@@ -19,6 +19,8 @@
   function applyPreset() {
     const M = S.M, f = S.flt;
     if (!M || !M.months.length) return;
+    /* khoảng ngày (SUNDAY › Theo kỳ): trang con vẫn lọc theo tháng nên from, to là các tháng chứa khoảng đó */
+    if (f.preset === 'range') { f.from = f.dayFrom.slice(0, 7); f.to = f.dayTo.slice(0, 7); return; }
     const last = M.lastMonth;
     const lastFull = [...M.months].reverse().find((m) => !M.info[m].partial) || last;
     const P = {
@@ -60,11 +62,19 @@
     const full = route.filters === true; // trang xu hướng chỉ lọc kênh và nhóm
     const dirty = f.groups || f.cm !== 7 || (full && (f.preset !== 'last' || f.cmp !== 'prev'));
     const clear = () => { f.groups = null; f.cm = 7; if (full) { f.preset = 'last'; f.cmp = 'prev'; applyPreset(); } render(); };
+    /* mục "Khoảng ngày" chỉ có ở SUNDAY › Theo kỳ; trang con đang giữ khoảng ngày thì hiện là "Khác" theo tháng */
+    const byDay = route.id === 'overview', inRange = byDay && f.preset === 'range';
+    const pick = (v) => {
+      if (v === 'range') { const d = SD.sundayRange.start(S.sales, f.from, f.to); f.dayFrom = d.from; f.dayTo = d.to; }
+      f.preset = v; applyPreset(); render();
+    };
+    const limits = { min: SD.sundayRange.firstDay(S.sales), max: SD.periods.today() };
+    const dayBox = (key) => V.dateInput(f[key], (v) => { f[key] = v; if (f.dayFrom > f.dayTo) f[key === 'dayFrom' ? 'dayTo' : 'dayFrom'] = v; applyPreset(); render(); }, limits);
     return V.filterCard(
       full ? V.fields(
-        V.field('Kỳ', V.periodSelect(['last', ...SD.periods.MONTHLY.filter((k) => SD.periods.monthsIn(k, M.months).length), 'lastfull', 'l12', 'all', 'custom'], f.preset, (v) => { f.preset = v; applyPreset(); render(); })),
-        V.field('Từ tháng', V.select(months, f.from, (v) => { f.from = v; f.preset = 'custom'; if (f.to < f.from) f.to = f.from; render(); })),
-        V.field('Đến tháng', V.select(months, f.to, (v) => { f.to = v; f.preset = 'custom'; if (f.to < f.from) f.from = f.to; render(); })),
+        V.field('Kỳ', V.periodSelect(['last', ...SD.periods.MONTHLY.filter((k) => SD.periods.monthsIn(k, M.months).length), 'lastfull', 'l12', 'all', ...(byDay ? ['range'] : []), 'custom'], f.preset === 'range' && !byDay ? 'custom' : f.preset, pick)),
+        inRange ? V.field('Từ ngày', dayBox('dayFrom'), { tag: 'div' }) : V.field('Từ tháng', V.select(months, f.from, (v) => { f.from = v; f.preset = 'custom'; if (f.to < f.from) f.to = f.from; render(); })),
+        inRange ? V.field('Đến ngày', dayBox('dayTo'), { tag: 'div' }) : V.field('Đến tháng', V.select(months, f.to, (v) => { f.to = v; f.preset = 'custom'; if (f.to < f.from) f.from = f.to; render(); })),
         V.field('So với', V.select(V.CMP, f.cmp, (v) => { f.cmp = v; render(); }))) : null,
       V.channelRow(f.cm, (cm) => { f.cm = cm; render(); }, { extra: [
         V.groupBtn(M.groups, f.groups, (s) => { f.groups = s; render(); }),

@@ -56,6 +56,12 @@
   }
 
   /* ---------- bản cho trang ---------- */
+  /* cảnh báo khi khoảng đang chọn có ngày chưa đủ số; SUNDAY và moments dùng chung */
+  const doneNotes = (from, to, done) => {
+    if (done >= to) return [];
+    return [['info', done >= from ? `Đã đủ số đến ${SD.u.dateVN(done)}. Phần so sánh chỉ tính đến ngày đó.` : 'Khoảng này chưa có ngày nào đủ số nên chưa so.']];
+  };
+
   const firstDay = (S) => {
     const m = S.M.months[0];
     const sd = m ? (S.sales.months[m].cover.from || m + '-01') : '9999';
@@ -98,14 +104,12 @@
         ly: y ? side(y) : null, lyName: 'Cùng kỳ ' + yearBack(to).slice(0, 4),
       });
     }
-    const notes = [];
+    const notes = doneNotes(from, to, done);
     const label = from === to ? SD.u.datePlain(from) : `${SD.u.datePlain(from)} → ${SD.u.datePlain(to)}`;
-    if (done < to && done >= from) notes.push(['info', `Đã đủ số đến ${SD.u.dateVN(done)}. Phần so sánh chỉ tính đến ngày đó.`]);
-    else if (done < from) notes.push(['info', 'Khoảng này chưa có ngày nào đủ số nên chưa so.']);
     notes.push(['info', 'Số theo ngày lấy từ file chi tiết nên có thể lệch nhẹ tổng tháng. Ký gửi chốt cuối tháng nên khoảng ngắn có thể chưa có.']);
     return { S: data(from, to), months: monthsOf(from, to), cmp, label, notes, limits: { min: first, max: today } };
   }
 
-  SD.totalRange = { cut, plan, lastDone, yearBack, count, start, of };
+  SD.totalRange = { cut, plan, lastDone, yearBack, count, start, of, notes: doneNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = SD.totalRange;
 })(typeof window !== 'undefined' ? window : globalThis);

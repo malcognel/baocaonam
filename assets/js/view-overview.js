@@ -7,26 +7,29 @@
   const V = SD.vc;
 
   SD.views.overview = (S) => {
-    const M = S.M, f = S.cur(), cf = S.cmpFlt();
+    /* Mf đủ mọi tháng. Khoảng ngày (sunday/range.js): M và sales chỉ còn các ngày đã chọn, mọi số của kỳ cộng từ đó */
+    const Mf = S.M, R = S.flt.preset === 'range' ? SD.sundayRange.of(S) : null;
+    const M = R ? R.M : Mf, sales = R ? R.sales : S.sales;
+    const f = S.cur(), cf = R ? R.cf : S.cmpFlt();
     const T = C.totals(M, f);
-    const T0 = cf ? C.totals(M, cf) : null;
-    const cmpHasData = T0 && C.monthsBetween(cf.from, cf.to).some((m) => M.info[m]);
+    const T0 = cf ? C.totals(R ? R.same.baseM : M, cf) : null;
+    const cmpHasData = T0 && (R || C.monthsBetween(cf.from, cf.to).some((m) => M.info[m]));
     let base = cmpHasData ? T0 : null;
-    const ser = C.series(M, { cm: f.cm, groups: f.groups });
+    const ser = C.series(Mf, { cm: f.cm, groups: f.groups });
     const inPeriod = ser.filter((s) => s.m >= f.from && s.m <= f.to);
     /* tháng chưa hết: % và bảng so chỉ lấy cùng số ngày ở cả hai kỳ (A đang xem, B đối chiếu) */
-    const same = base ? SD.sameDays.of(S, C.monthsBetween(f.from, f.to), C.monthsBetween(cf.from, cf.to), { sd: true }) : null;
-    if (!same && M.info[f.to] && M.info[f.to].partial && f.to === SD.periods.today().slice(0, 7)) base = null; // tháng đang chạy chưa đủ một ngày: không so với cả tháng trước
+    const same = !base ? null : R ? R.same : SD.sameDays.of(S, C.monthsBetween(f.from, f.to), C.monthsBetween(cf.from, cf.to), { sd: true });
+    if (!R && !same && M.info[f.to] && M.info[f.to].partial && f.to === SD.periods.today().slice(0, 7)) base = null; // tháng đang chạy chưa đủ một ngày: không so với cả tháng trước
     const perDay0 = base && base.days ? base.r / base.days : null;
     const online = T.r ? T.ch[5] / (T.ch[1] + T.ch[3] + T.ch[5]) : 0;
     /* biểu đồ nhỏ: các tháng trong kỳ; kỳ ngắn hơn 6 tháng thì lấy 12 tháng tính đến tháng cuối kỳ */
     const trail = inPeriod.length >= 6 ? inPeriod : ser.filter((s) => s.m <= f.to).slice(-12);
-    const per = trail.map((s) => C.totals(M, Object.assign({}, f, { from: s.m, to: s.m })));
+    const per = trail.map((s) => C.totals(Mf, Object.assign({}, f, { from: s.m, to: s.m })));
     const line = (get) => U.spark(per.map(get));
     const share = (t) => (t.r ? t.ch[5] / (t.ch[1] + t.ch[3] + t.ch[5]) : 0);
     const online0 = base && base.r ? base.ch[5] / (base.ch[1] + base.ch[3] + base.ch[5]) : null;
-    const cm = same ? same.M : M;
-    const A = same ? C.totals(cm, f) : T, B = same ? C.totals(cm, cf) : base;
+    const cm = same ? same.M : M, bm = (same && same.baseM) || cm;
+    const A = same ? C.totals(cm, f) : T, B = same ? C.totals(bm, cf) : base;
     const rate = same && T.partial && A.days ? A : T; // bình quân ngày không tính doanh thu của ngày chưa hết
     const perDay = rate.days ? rate.r / rate.days : 0;
     const cmpText = !base ? '' : same ? `${same.label} so ${same.baseLabel}` : 'vs ' + S.cmpLabel();
@@ -34,9 +37,10 @@
 
     const root = h('div');
     const lay = V.page(root);
-    V.periodNotes(S).forEach((n) => lay.alert(n));
+    if (R) R.notes.forEach((n) => lay.alert(V.banner(n[0], n[1])));
+    else V.periodNotes(S).forEach((n) => lay.alert(n));
 
-    const ctx = { S, f, cf: base ? cf : null, cmpName: base ? S.cmpLabel() : '', same };
+    const ctx = { S, M, sales, f, cf: base ? cf : null, cmpName: base ? S.cmpLabel() : '', same, periodName: R ? R.label : '' };
     const card = (o, key) => SD.drill.kpi(o, () => Object.assign(SD.sundayDrill.period(ctx, key), { reports }));
     lay.kpi(V.kpiGrid({ marginBottom: '14px' },
       card({ hero: true, title: `Doanh thu (${SD.vat.word()})`, value: U.short(T.r), sub: U.vnd(T.r) + ' đ', delta: B ? C.pct(A.r, B.r) : undefined, cmpText }, 'r'),
@@ -57,8 +61,8 @@
         add(dd >= 0 ? 'good' : 'warn', '≈', 'Tính theo ngày (công bằng khi kỳ chưa đủ tháng): ', h('b', null, U.short(perDay) + '/ngày'), ` so với ${U.short(perDay0)}/ngày (${U.pctF(dd)}).`);
       }
     }
-    const last = M.info[M.lastMonth];
-    if (last.partial && f.to === M.lastMonth) {
+    const last = Mf.info[Mf.lastMonth];
+    if (!R && last.partial && f.to === M.lastMonth) {
       const s = ser[ser.length - 1];
       const cut = same ? C.totals(cm, Object.assign({}, f, { from: last.m, to: last.m })) : null;
       const speed = cut && cut.days ? cut.r / cut.days : s.perDay; // tốc độ chỉ tính ngày đã hết
@@ -73,7 +77,7 @@
       const share = grp[0].r / T.r;
       add('info', U.ico('star'), 'Nhóm lớn nhất: ', h('b', null, grp[0].key), ` (${U.pct0(share)} doanh thu). Top 3 nhóm chiếm ${U.pct0(grp.slice(0, 3).reduce((a, g) => a + g.r, 0) / T.r)}.`);
       if (base && cf) {
-        const g0 = new Map(C.groupBy(cm, cf, (F) => F.group).map((x) => [x.key, x.r]));
+        const g0 = new Map(C.groupBy(bm, cf, (F) => F.group).map((x) => [x.key, x.r]));
         const g1 = same ? C.groupBy(cm, f, (F) => F.group).filter((g) => g.key !== C.OTHER_GROUP) : grp;
         const mv = g1.map((g) => ({ k: g.key, d: g.r - (g0.get(g.key) || 0) })).sort((a, b) => b.d - a.d);
         if (mv[0] && mv[0].d > 0) add('good', '▲', 'Nhóm đóng góp tăng nhiều nhất: ', h('b', null, mv[0].k), ` (${U.short(mv[0].d)}).`);
@@ -132,14 +136,14 @@
 
       lay.chart(
         h('div', { class: 'grid g21', style: { marginBottom: '14px' } },
-          V.card('Doanh thu theo tháng', 'Cột = từng kênh (cột nhạt = tháng chưa đủ ngày) · đường = cùng tháng năm trước', mainChart),
+          V.card('Doanh thu theo tháng', 'Cột = từng kênh (cột nhạt = tháng chưa đủ ngày) · đường = cùng tháng năm trước' + (R ? ' · cả tháng, không cắt theo khoảng ngày' : ''), mainChart),
           V.card('Nhận định tự động', 'Rút ra từ số liệu của bộ lọc hiện tại', h('div', { class: 'ins' }, ins.map((x) => x.cloneNode(true))))),
         h('div', { class: 'grid g2', style: { marginBottom: '14px' } },
           V.card('Top 10 nhóm hàng', 'Doanh thu trong kỳ', grpChart),
           V.card('Cơ cấu kênh bán', 'Doanh thu trong kỳ', chDonut)));
 
       /* --- cuối trang: chi tiết mặt hàng và doanh thu từng ngày, như trang moments --- */
-      lay.table(h('div', { class: 'grid g2' }, SD.sundayTables.cards({ S, f, cf: base ? cf : null, same, cmpText })));
+      lay.table(h('div', { class: 'grid g2' }, SD.sundayTables.cards({ S, sales, f: R ? Object.assign({}, f, { dayFrom: R.from, dayTo: R.to }) : f, cf: base ? cf : null, same, cmpText })));
     }
     return root;
   };
